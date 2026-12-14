@@ -7,8 +7,6 @@ provides_tools:
   - example_grant_create
   - example_grant_read
   - example_grant_revoke
-  - example_note_create
-  - example_note_read
 provides_hooks:
   - pre_tool_call
 config_schema:

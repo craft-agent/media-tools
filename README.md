@@ -50,13 +50,6 @@ and what each harness needs to know after installing.
 
 Each toolset comes with a skill that tells an agent how to use its tools.
 
-<!-- example -->
-
-- **Notes** (`notes`): an example toolset, Markdown notes in the working
-  tree's `notes/` folder.
-
-<!-- /example -->
-
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 

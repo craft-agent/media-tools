@@ -52,12 +52,6 @@ line, with double quotes and Python's `True` for `integer`:
 OPTIONS: dict[str, str | dict[str, object]] = {"notes_dir": "path", "note_limit": {"type": "number", "integer": True, "min": 1, "max": 50}}
 ```
 
-<!-- example -->
-
-`src/core/example/` is a worked example of all of them.
-
-<!-- /example -->
-
 ## What a grant can limit
 
 Every write tool can be granted for its targets, calls per hour and expiry.
@@ -66,12 +60,6 @@ A tool adds what a grant can also limit by declaring `bounds` and giving
 (`allow`), values from a list (`oneOf`) or the paths a value must sit under
 (`prefix`); see the
 [conventions](conventions.md#writes-no-one-is-there-to-approve).
-
-<!-- example -->
-
-The example `example_note_create` bounds `text_length`.
-
-<!-- /example -->
 
 ## Layout
 
