@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process"
+import type { Readable } from "node:stream"
+import { StringDecoder } from "node:string_decoder"
 
 /** How long a child that was sent SIGTERM may keep running before it is sent SIGKILL. */
 const KILL_GRACE_MS = 2000
@@ -15,6 +17,11 @@ export type ExecOptions = {
   signal?: AbortSignal
   /** Stops the child (SIGTERM, then SIGKILL) after this many milliseconds. */
   timeoutMs?: number
+  /**
+   * The most bytes the child may print on each of stdout and stderr, counted apart. The child is stopped as on a
+   * timeout when either passes it, and nothing more is kept of either; without it nothing is limited.
+   */
+  maxOutputBytes?: number
 }
 
 export type ExecResult = {
@@ -26,6 +33,8 @@ export type ExecResult = {
   signal?: string
   /** Set when `timeoutMs` elapsed and the child was stopped for it. */
   timedOut?: true
+  /** Set when an output passed `maxOutputBytes` and the child was stopped for it. */
+  outputLimit?: true
 }
 
 /** The `AbortError` that stands for an aborted signal, whatever reason the signal carries. */
@@ -35,6 +44,28 @@ export function abortError(signal: AbortSignal): Error {
   const error = new Error("The operation was aborted", { cause: reason })
   error.name = "AbortError"
   return error
+}
+
+/**
+ * Keeps a stream's bytes as UTF-8 text, a character split across chunks kept whole, and gives the text so far. Once
+ * the bytes passed `limit` nothing more is kept, and `onLimit` is called once.
+ */
+function collectText(stream: Readable | null, limit: number | undefined, onLimit: () => void): () => string {
+  const decoder = new StringDecoder("utf8")
+  let text = ""
+  let bytes = 0
+  let passed = false
+  stream?.on("data", (chunk: Buffer) => {
+    if (passed) return
+    bytes += chunk.length
+    if (limit !== undefined && bytes > limit) {
+      passed = true
+      onLimit()
+      return
+    }
+    text += decoder.write(chunk)
+  })
+  return () => text + decoder.end()
 }
 
 /**
@@ -66,10 +97,13 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       stdio: [options.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     })
 
-    let stdout = ""
-    let stderr = ""
-    child.stdout?.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk))
-    child.stderr?.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk))
+    let outputLimit = false
+    const onLimit = () => {
+      outputLimit = true
+      stop()
+    }
+    const stdout = collectText(child.stdout, options.maxOutputBytes, onLimit)
+    const stderr = collectText(child.stderr, options.maxOutputBytes, onLimit)
     if (options.stdin !== undefined) {
       // A child that exits without reading its stdin must not crash this process with EPIPE.
       child.stdin?.on("error", () => {})
@@ -109,7 +143,7 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
     signal?.addEventListener("abort", onAbort, { once: true })
     if (options.timeoutMs !== undefined) {
       timeoutTimer = setTimeout(() => {
-        timedOut = stop()
+        if (!outputLimit) timedOut = stop()
       }, options.timeoutMs)
     }
 
@@ -118,10 +152,11 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
         const { code, killedBy } = exitedWith ?? { code: null, killedBy: null }
         resolve({
           code: code ?? -1,
-          stdout,
-          stderr,
+          stdout: stdout(),
+          stderr: stderr(),
           ...(killedBy ? { signal: killedBy } : {}),
           ...(timedOut ? { timedOut: true as const } : {}),
+          ...(outputLimit ? { outputLimit: true as const } : {}),
         })
       })
 

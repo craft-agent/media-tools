@@ -108,6 +108,63 @@ describe("exec", () => {
     }
   })
 
+  test("an output past the limit stops the child with SIGTERM and says so", async () => {
+    const started = Date.now()
+    const script = 'process.stdout.write("x".repeat(100)); setTimeout(() => {}, 10000)'
+    const result = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 50 })
+    expect(result.outputLimit).toBe(true)
+    expect(result.signal).toBe("SIGTERM")
+    expect(result.stdout).toBe("")
+    expect(Date.now() - started).toBeLessThan(5000)
+  })
+
+  test("an error output past the limit stops the child too", async () => {
+    const script = 'process.stderr.write("x".repeat(100)); setTimeout(() => {}, 10000)'
+    const result = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 50 })
+    expect(result.outputLimit).toBe(true)
+    expect(result.stderr).toBe("")
+  })
+
+  test("an output exactly at the limit is kept whole", async () => {
+    const script = 'process.stdout.write("x".repeat(50)); process.stderr.write("y".repeat(50))'
+    const result = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 50 })
+    expect(result).toEqual({ code: 0, stdout: "x".repeat(50), stderr: "y".repeat(50) })
+  })
+
+  test("the two outputs are counted apart", async () => {
+    const script = 'process.stdout.write("x".repeat(40)); process.stderr.write("y".repeat(40))'
+    const result = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 50 })
+    expect(result.outputLimit).toBeUndefined()
+    expect(result.stdout.length + result.stderr.length).toBe(80)
+  })
+
+  test("the limit counts bytes, not characters", async () => {
+    const script = 'process.stdout.write("éé")'
+    const atLimit = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 4 })
+    expect(atLimit).toEqual({ code: 0, stdout: "éé", stderr: "" })
+    const past = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 3 })
+    expect(past.outputLimit).toBe(true)
+  })
+
+  test("a character split across two chunks is decoded whole", async () => {
+    const script = `
+      const bytes = Buffer.from("é日")
+      process.stdout.write(bytes.subarray(0, 1))
+      setTimeout(() => process.stdout.write(bytes.subarray(1, 3)), 50)
+      setTimeout(() => process.stdout.write(bytes.subarray(3)), 100)
+    `
+    const result = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 100 })
+    expect(result.stdout).toBe("é日")
+  })
+
+  test("a child that prints without end is stopped", async () => {
+    const script = 'setInterval(() => process.stdout.write("x".repeat(1000)), 1)'
+    const result = await exec(["node", "-e", script], { env: ENV, maxOutputBytes: 10_000, timeoutMs: 20_000 })
+    expect(result.outputLimit).toBe(true)
+    expect(result.timedOut).toBeUndefined()
+    expect(result.stdout.length).toBeLessThanOrEqual(10_000)
+  })
+
   test("settles when the child exits even if a grandchild keeps its output open", async () => {
     const script = `
       const { spawn } = require("child_process")
