@@ -12,6 +12,7 @@ import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { ToolContext, ToolOptions } from "../tool"
+import type { ListedProgram } from "./needs"
 
 /**
  * What a real build printed, from `fixtures/<build>/<file>.txt`. Each file is the output of the build's version or
@@ -49,7 +50,7 @@ export function fakeProgram(dir: string, name: string, body = "exit 0"): string 
  * A fake of ffmpeg or ffprobe in `dir` that answers the version and the listing commands with what `build`
  * printed (see `printed`), and adds the arguments of each run to `<dir>/<name>.runs`.
  */
-export function fakeBuild(dir: string, name: "ffmpeg" | "ffprobe", build: string): string {
+export function fakeBuild(dir: string, name: ListedProgram, build: string): string {
   const fixtures = fileURLToPath(new URL(`./fixtures/${build}/`, import.meta.url))
   return fakeProgram(
     dir,
