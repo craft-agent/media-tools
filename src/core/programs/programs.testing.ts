@@ -1,6 +1,16 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import type { ToolContext, ToolOptions } from "../tool"
 
 /**
@@ -33,6 +43,32 @@ export function fakeProgram(dir: string, name: string, body = "exit 0"): string 
   writeFileSync(path, `#!/bin/sh\n${body}\n`)
   chmodSync(path, 0o755)
   return path
+}
+
+/**
+ * A fake of ffmpeg or ffprobe in `dir` that answers the version and the listing commands with what `build`
+ * printed (see `printed`), and adds the arguments of each run to `<dir>/<name>.runs`.
+ */
+export function fakeBuild(dir: string, name: "ffmpeg" | "ffprobe", build: string): string {
+  const fixtures = fileURLToPath(new URL(`./fixtures/${build}/`, import.meta.url))
+  return fakeProgram(
+    dir,
+    name,
+    [
+      `echo "$*" >> "${join(dir, `${name}.runs`)}"`,
+      'case "$2" in',
+      `  -version) /bin/cat "${fixtures}${name}-version.txt" ;;`,
+      `  -protocols|-demuxers|-muxers|-decoders|-encoders|-filters) /bin/cat "${fixtures}\${2#-}.txt" ;;`,
+      "  *) echo \"Unrecognized option '$2'.\" >&2; exit 1 ;;",
+      "esac",
+    ].join("\n"),
+  )
+}
+
+/** The arguments of each run a fake build recorded, oldest first; none when it never ran. */
+export function runsOf(dir: string, name: string): string[] {
+  const log = join(dir, `${name}.runs`)
+  return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []
 }
 
 /** The context of a call in `place` whose `PATH` lists `directories`: the place's programs unless others are given. */
