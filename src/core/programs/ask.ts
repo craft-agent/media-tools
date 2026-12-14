@@ -3,7 +3,7 @@ import { isToolError, type ErrorCode } from "../errors"
 import { abortError, type ExecResult } from "../exec"
 import { exitFailure, run } from "../runner"
 import type { ToolContext } from "../tool"
-import type { FoundProgram, LookupContext, Search } from "./find"
+import { toldName, type FoundProgram, type LookupContext, type Search } from "./find"
 import { parseFilters, parseFlagged, parseProtocols, parseVersion, type ListName, type Protocols } from "./lists"
 import { START_DIRECTORY, type ProgramName } from "./names"
 
@@ -73,6 +73,7 @@ async function ask(
       cwd: START_DIRECTORY,
       timeoutMs,
       name: program.name,
+      argv0: toldName(program),
     })
   } catch (error) {
     live(basics)

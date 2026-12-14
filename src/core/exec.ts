@@ -57,6 +57,11 @@ export type ExecOptions = {
    * SIGTERM first.
    */
   group?: true
+  /**
+   * The name the child is told it was started under, in place of the program's path. A program that decides what
+   * it is from that name needs it when it is started by another path than the one it was found under.
+   */
+  argv0?: string
 }
 
 export type ExecResult = {
@@ -133,6 +138,7 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       shell: false,
       stdio: [options.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
       detached: options.group === true,
+      ...(options.argv0 === undefined ? {} : { argv0: options.argv0 }),
     })
     const group = options.group ? child.pid : undefined
     if (group !== undefined) watch(group)

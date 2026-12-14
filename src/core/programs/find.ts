@@ -1,6 +1,6 @@
 import { constants } from "node:fs"
 import { access, realpath, stat } from "node:fs/promises"
-import { delimiter, isAbsolute, join } from "node:path"
+import { basename, delimiter, isAbsolute, join } from "node:path"
 import { ToolError } from "../errors"
 import type { ToolContext } from "../tool"
 import { leadsOutside } from "./links"
@@ -22,6 +22,15 @@ export type FoundProgram = {
   file: string
   /** Where the path came from. */
   from: "setting" | "path"
+}
+
+/**
+ * The name a program is told it was started under, when the file that is started is not the path it was found
+ * under: the name it was found by, as a shell would give it. A launcher that serves several programs decides which
+ * one it is from that name, and would not know it from the file its link leads to.
+ */
+export function toldName(program: FoundProgram): string | undefined {
+  return program.file === program.path ? undefined : basename(program.path)
 }
 
 /** A program that cannot be started, and where it was looked for. */

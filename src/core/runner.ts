@@ -33,6 +33,8 @@ export type RunOptions = {
   name?: string
   /** The most bytes of each of stdout and stderr the program may print; `MAX_OUTPUT_BYTES` when left out. */
   maxOutputBytes?: number
+  /** The name the program is told it was started under, in place of `argv[0]`. */
+  argv0?: string
 }
 
 function childEnv(options: RunOptions): Record<string, string> {
@@ -88,6 +90,7 @@ export async function run(argv: readonly string[], options: RunOptions): Promise
       timeoutMs: options.timeoutMs,
       maxOutputBytes: limit,
       group: true,
+      argv0: options.argv0,
     })
   } catch (error) {
     throw spawnFailure(error, name)

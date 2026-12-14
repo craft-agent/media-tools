@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { isToolError } from "../errors"
-import { findProgram, planSearch } from "./find"
+import { findProgram, planSearch, toldName } from "./find"
 import { contextOf, fakeProgram, makePlace, type Place } from "./programs.testing"
 
 let place: Place
@@ -180,6 +180,22 @@ describe("a program on PATH", () => {
     fakeProgram(place.bin, "ffmpeg")
     const search = { cwd: place.cwd, directories: [second] }
     expect(await findProgram("ffmpeg", contextOf(place), search)).toMatchObject({ path: real })
+  })
+})
+
+describe("the name a found program is told", () => {
+  test("is the name it was found by, when the file that is started is another", async () => {
+    fakeProgram(another("cellar"), "launcher")
+    symlinkSync(join("..", "cellar", "launcher"), join(place.bin, "ffmpeg"))
+    const found = await findProgram("ffmpeg", contextOf(place))
+    expect("file" in found && found.file).toBe(join(place.root, "cellar", "launcher"))
+    expect("file" in found && toldName(found)).toBe("ffmpeg")
+  })
+
+  test("is left to the system when the program is started by the path it was found under", async () => {
+    fakeProgram(place.bin, "ffmpeg")
+    const found = await findProgram("ffmpeg", contextOf(place))
+    expect("file" in found && toldName(found)).toBeUndefined()
   })
 })
 
