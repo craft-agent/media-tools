@@ -7,6 +7,35 @@ const KILL_GRACE_MS = 2000
 /** How long output may still arrive after the child exited, for a grandchild that keeps the pipes open. */
 const DRAIN_MS = 100
 
+/** The process groups whose leader still runs, each by the ID of that child. */
+const liveGroups = new Set<number>()
+/** Whether this process's exit is listened for yet; one listener serves every call. */
+let watchingExit = false
+
+/** Kills the process group `leader` leads; a group with no process left in it takes no signal. */
+function killGroup(leader: number): void {
+  try {
+    process.kill(-leader, "SIGKILL")
+  } catch {
+    // No process is left in the group.
+  }
+}
+
+/**
+ * Has the group killed if this process exits while the group's leader still runs. A group of its own is not
+ * reached by a signal sent to this process's group, and a process that is ending has no later moment to stop it.
+ * A process that ends without running its listeners, killed outright or by a signal it does not handle, stops
+ * nothing.
+ */
+function watch(leader: number): void {
+  liveGroups.add(leader)
+  if (watchingExit) return
+  watchingExit = true
+  process.on("exit", () => {
+    for (const each of liveGroups) killGroup(each)
+  })
+}
+
 export type ExecOptions = {
   cwd?: string
   /** The child's whole environment; nothing is merged in from this process. */
@@ -22,6 +51,12 @@ export type ExecOptions = {
    * timeout when either passes it, and nothing more is kept of either; without it nothing is limited.
    */
   maxOutputBytes?: number
+  /**
+   * Makes the child the leader of a process group of its own, and stops that whole group with SIGKILL, at once:
+   * the child and every program it started that stayed in the group. Without it only the child is stopped, with
+   * SIGTERM first.
+   */
+  group?: true
 }
 
 export type ExecResult = {
@@ -75,7 +110,9 @@ function collectText(stream: Readable | null, limit: number | undefined, onLimit
  *
  * The call settles as soon as the child exits, not when its pipes close: a
  * grandchild that inherited them gets `DRAIN_MS` to finish its output and is
- * then left alone.
+ * then left alone. With `group`, a stop takes what the child started with it,
+ * and so does the exit of this process while the child runs; a child that has
+ * exited by itself leaves what it started, as before.
  */
 export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> {
   const { signal } = options
@@ -95,7 +132,10 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       env: options.env,
       shell: false,
       stdio: [options.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      detached: options.group === true,
     })
+    const group = options.group ? child.pid : undefined
+    if (group !== undefined) watch(group)
 
     let outputLimit = false
     const onLimit = () => {
@@ -123,14 +163,27 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       clearTimeout(timeoutTimer)
       clearTimeout(drainTimer)
       signal?.removeEventListener("abort", onAbort)
+      if (group !== undefined) liveGroups.delete(group)
       child.stdout?.destroy()
       child.stderr?.destroy()
       outcome()
     }
 
-    /** Sends SIGTERM and, if the child is still there after the grace period, SIGKILL; false when it had exited already. */
+    /**
+     * Stops the child; false when it had exited already, and nothing is signalled then. A child alone is sent
+     * SIGTERM and, if it is still there after the grace period, SIGKILL. A group is killed at once: what a stopped
+     * program was writing is not used, so it has nothing to finish, and a signal it could ignore would leave it
+     * running after this process, which a group of its own no longer ends with.
+     *
+     * A group is never signalled once its leader has exited. Its number is the leader's ID, which is the leader's
+     * only until this process has collected it: afterwards the number may come to name another group.
+     */
     const stop = (): boolean => {
       if (exitedWith || child.exitCode !== null || child.signalCode !== null) return false
+      if (group !== undefined) {
+        killGroup(group)
+        return true
+      }
       child.kill("SIGTERM")
       killTimer ??= setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS)
       return true
@@ -166,8 +219,9 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
     })
     child.on("exit", (code, killedBy) => {
       clearTimeout(killTimer)
+      if (group !== undefined) liveGroups.delete(group)
       exitedWith = { code, killedBy }
-      drainTimer = setTimeout(finish, DRAIN_MS)
+      if (!settled) drainTimer = setTimeout(finish, DRAIN_MS)
     })
     child.on("close", (code, killedBy) => {
       exitedWith ??= { code, killedBy }
