@@ -57,6 +57,35 @@ describe("the directories of PATH that are searched", () => {
     expect(await searched([join(shouted, "bin"), place.bin.toUpperCase()])).toEqual([place.bin])
   })
 
+  test("are directories: a file listed in PATH is not one", async () => {
+    const listed = join(place.root, "a-file")
+    writeFileSync(listed, "")
+    expect(await searched([listed, `${listed}/`, place.bin])).toEqual([place.bin])
+  })
+
+  test("are not those whose real name holds the separator of the list", async () => {
+    const odd = join(place.root, "odd:relative")
+    mkdirSync(odd)
+    symlinkSync(odd, join(place.root, "plain"))
+    expect(await searched([join(place.root, "plain"), place.bin])).toEqual([place.bin])
+  })
+
+  test("are told against the real working directory when a call names it by a link", async () => {
+    const inside = join(place.cwd, "bin")
+    mkdirSync(inside)
+    const alias = join(place.root, "alias")
+    symlinkSync(place.cwd, alias)
+    const ctx = { ...contextOf(place, [join(alias, "bin"), inside, place.bin]), cwd: alias }
+    expect((await planSearch(ctx)).directories).toEqual([place.bin])
+  })
+
+  test("are none when the working directory is the root, which holds every directory", async () => {
+    const ctx = { ...contextOf(place), cwd: "/" }
+    expect((await planSearch(ctx)).directories).toEqual([])
+    fakeProgram(place.bin, "ffmpeg")
+    expect(await findProgram("ffmpeg", ctx)).toEqual({ name: "ffmpeg", missing: "path" })
+  })
+
   test("are none when the working directory cannot be resolved", async () => {
     const ctx = contextOf(place)
     rmSync(place.cwd, { recursive: true })
@@ -122,6 +151,14 @@ describe("a program on PATH", () => {
       file: real,
       from: "path",
     })
+  })
+
+  test("is not a link that passes through a link of the working directory, wherever that ends", async () => {
+    const real = fakeProgram(another("cellar"), "ffmpeg-8")
+    const hop = join(place.cwd, "hop")
+    symlinkSync(real, hop)
+    symlinkSync(hop, join(place.bin, "ffmpeg"))
+    expect(await findProgram("ffmpeg", contextOf(place))).toEqual({ name: "ffmpeg", missing: "path" })
   })
 
   test("is neither a file the user may not execute, nor a directory, nor a link to nothing", async () => {

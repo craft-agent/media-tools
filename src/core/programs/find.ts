@@ -2,8 +2,8 @@ import { constants } from "node:fs"
 import { access, realpath, stat } from "node:fs/promises"
 import { delimiter, isAbsolute, join } from "node:path"
 import { ToolError } from "../errors"
-import { isInside } from "../paths"
 import type { ToolContext } from "../tool"
+import { leadsOutside } from "./links"
 import { PROGRAM_SETTINGS, type ProgramName } from "./names"
 
 /** The parts of a call's context the lookup reads. */
@@ -60,10 +60,23 @@ async function isProgram(file: string): Promise<boolean> {
 }
 
 /**
+ * Whether the real path `dir` can be an entry of a program's `PATH`: a directory, and one whose name holds no
+ * separator of the list, which would make one entry read as two.
+ */
+async function isSearchable(dir: string): Promise<boolean> {
+  if (dir.includes(delimiter)) return false
+  try {
+    return (await stat(dir)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/**
  * The directories of `PATH` a program is looked for in, in order and each once: those that are absolute, exist,
- * and are not inside the working directory by real path. A program in the tree a call works on is that tree's,
- * not the person's, and a relative directory would be read against that tree. Where the working directory cannot
- * be resolved, nothing can be told to be outside it, so nothing is searched.
+ * and lead outside the working directory with no link of that directory on the way. A program in the tree a call
+ * works on is that tree's, not the person's, and a relative directory would be read against that tree. Where the
+ * working directory cannot be resolved, nothing can be told to be outside it, so nothing is searched.
  */
 export async function planSearch(ctx: LookupContext): Promise<Search> {
   const cwd = await resolved(ctx.cwd)
@@ -71,8 +84,8 @@ export async function planSearch(ctx: LookupContext): Promise<Search> {
   if (cwd === undefined) return { cwd, directories }
   for (const listed of (ctx.runtime?.env.PATH ?? "").split(delimiter)) {
     if (listed === "" || !isAbsolute(listed)) continue
-    const dir = await resolved(listed)
-    if (dir === undefined || isInside(dir, cwd) || directories.includes(dir)) continue
+    const dir = await leadsOutside(listed, cwd)
+    if (dir === undefined || directories.includes(dir) || !(await isSearchable(dir))) continue
     directories.push(dir)
   }
   return { cwd, directories }
@@ -94,7 +107,8 @@ function settingOf(name: ProgramName, ctx: LookupContext): string | undefined {
 /**
  * Finds a program: at the path its setting names, or else in the searched directories of `PATH`, the first that
  * holds it. A setting that names no program that can be run is not made up for from `PATH`. A link in a searched
- * directory is followed to its file, and a file inside the working directory is passed over. Nothing is run.
+ * directory is followed to its file; one that ends in the working directory, or passes through a link of it, is
+ * passed over. Nothing is run.
  *
  * `search` is what `planSearch` gave for the call; left out, it is worked out here.
  */
@@ -107,8 +121,8 @@ export async function findProgram(name: ProgramName, ctx: LookupContext, search?
   if (cwd === undefined) return { name, missing: "path" }
   for (const dir of directories) {
     const path = join(dir, name)
-    const file = await resolved(path)
-    if (file === undefined || isInside(file, cwd) || !(await isProgram(file))) continue
+    const file = await leadsOutside(path, cwd)
+    if (file === undefined || !(await isProgram(file))) continue
     return { name, path, file, from: "path" }
   }
   return { name, missing: "path" }
