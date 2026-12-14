@@ -596,3 +596,577 @@ and every entry point checks them the same way.
   against a fake of that program on `PATH`.
 - A test file stays within about 300 lines, split by topic
   (`<name>.<topic>.test.ts`), so one commit can carry a change and its test.
+
+## Neutral by default
+
+- **The package holds no rule of a destination and no taste.** How large an
+  image must be, how many bytes it may take, how loud a sound should be, which
+  colors belong and what a file is called are a request's or a destination's
+  to say, and they change with the destination. The order of authority is the
+  request, then what the target itself specifies (a platform's documented
+  limit, a project's own specification), then the package's settings, then
+  what the files at hand already do consistently. Every skill cites this
+  order; where nothing in it settles a choice, a skill proposes and asks, and
+  never falls back on a preference.
+- **No tool takes a destination's name.** What a destination requires reaches
+  a tool as arguments (a size, a format, a byte cap), and no table of
+  platforms is built in. A limit a platform documents is the platform's to
+  change, and a copy inside a tool would go on applying the old one without a
+  word. A skill may state such a limit, with its source.
+- **A tool measures and transforms; it never judges.** A result gives numbers
+  with the method that produced them, and no score and no verdict on how a
+  picture looks or a sound sounds. A score adds preferences to faults and
+  hides which is which.
+- **A threshold is the caller's.** Given, the result says whether the number
+  meets it; not given, nothing is compared. No pass mark is built in: which
+  loudness a destination asks for, which contrast a text needs and how far off
+  center matters are the target's to say. A number is compared as the result
+  gives it, rounded as its method says, so what a caller reads is what was
+  compared.
+- **An argument has a default only where one value is neutral**: the one that
+  changes nothing, such as a gain of 0 dB or no fade, or the one under which
+  every difference counts, such as a tolerance of 0. Where every value is a
+  choice (a size, a quality, a target level, a curve), the argument is
+  required, and where a tool lays something out by a rule (the columns of a
+  sheet from the number of its images), its description gives the rule. The
+  result gives the arguments as they were executed, defaults filled in, so
+  nothing a tool chose is hidden.
+- **Three outcomes stay apart for every claim.** Nothing was detected: a count
+  of 0 under a rule the result states. It holds within a stated method: the
+  numbers, with the method beside them. It was not measured: an entry of
+  `failed` for what was tried and failed, or of `not_run` for what was not
+  tried, each with its reason. None reads as another: a program that is
+  missing is `not_run`, never a pass and never a 0, and a measure says what
+  it looked at, never more.
+- **No number stands in for looking or listening.** Whether a picture looks
+  right or a sound sounds right is said by someone who looked or listened. A
+  result's `note` says what its numbers do not show: stills show neither
+  motion nor sound, and a small step between a loop's last sample and its
+  first does not show that the loop is seamless.
+- **Guidance for one language applies only when the material is in that
+  language.** It lives in a reference of its own, which a skill reads for
+  such material, so a rule for breaking a Japanese caption never reaches an
+  English one.
+- **No caller, harness or agent is named** in a tool, its descriptions, its
+  messages or a skill. A tool reports; what a caller does with a number is
+  the caller's.
+
+## The tools
+
+- **Measuring and writing are separate tools.** A tool that measures is a
+  read: it saves no file, so it runs under `read_only` and, while
+  `unattended` is on, without a grant. A tool that saves files is a write of
+  class add, and a tool of its own. One tool that measured a sound and saved
+  a copy of it would be a write as a whole, and a caller given only reads
+  could measure nothing.
+
+  | Tool                 | Toolset | Does                                                                                                                                                                                                                                       | Class |
+  | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+  | `media_file_read`    | `file`  | `probe`: what a file's container and streams say it holds; `decode`: what decoding all of it counts, and whether it decodes to its end                                                                                                     | read  |
+  | `media_record_read`  | `file`  | `verify`: which files of a folder a tool wrote still match their record                                                                                                                                                                    | read  |
+  | `media_image_read`   | `image` | `measure`: an image's alpha, where its content sits, what is left of a key color and how far its colors are from a palette; `grid`: whether an enlargement keeps to its pixel grid; `atlas`: whether an atlas's frames equal their sources | read  |
+  | `media_image_create` | `image` | writes a new image from one: fitted to a canvas or cropped, its flat background removed, in the format asked                                                                                                                               | add   |
+  | `media_sheet_create` | `image` | lays several images out as one sheet, and says where each cell is                                                                                                                                                                          | add   |
+  | `media_atlas_create` | `image` | packs images unscaled into one, and says where each frame is                                                                                                                                                                               | add   |
+  | `media_icon_create`  | `image` | draws the sizes and the containers asked for from one SVG                                                                                                                                                                                  | add   |
+  | `media_video_read`   | `video` | `grid`: whether each frame of a video keeps to its pixel grid, and for how many frames each drawing holds                                                                                                                                  | read  |
+  | `media_still_create` | `video` | writes stills of a video at the times asked, each traced to the frame it shows, and a contact sheet of them                                                                                                                                | add   |
+  | `media_clip_create`  | `video` | writes a new clip from one video: a range of it, with or without its sound, at the size, rate and format asked                                                                                                                             | add   |
+  | `media_video_create` | `video` | assembles finished parts into one video: clips in order, one soundtrack over them, captions beside or in the picture                                                                                                                       | add   |
+  | `media_audio_read`   | `audio` | `measure`: a sound's loudness, its peaks, its silence and its samples at full scale                                                                                                                                                        | read  |
+  | `media_audio_create` | `audio` | writes a new sound from one or several, by the operations given, in the format asked                                                                                                                                                       | add   |
+  | `media_mix_create`   | `audio` | renders finished sounds placed on a timeline into one master                                                                                                                                                                               | add   |
+  | `media_synth_create` | `audio` | renders a sound from a description that says all of it, with no generation model                                                                                                                                                           | add   |
+
+  A row is the plan until its tool is built, and a change that cuts a tool
+  another way changes its row first.
+
+- **A source is never changed.** A media tool that writes makes new files,
+  and edits, moves, renames or deletes none: each is of class add, and none
+  overwrites. A second call then never destroys what the first one made, or
+  what a person had.
+- **No argument widens what a call may reach.** Beyond the working directory,
+  the directories a call reads (`input_dirs`), the directory it writes to
+  (`output_dir`) and the programs it runs (`ffmpeg_path`, `ffprobe_path`,
+  `rsvg_convert_path`) are settings, since a model chooses the arguments.
+- **Several operations are one argument, in the caller's order.** Where a
+  tool applies more than one operation to a file, the call lists them and
+  they run as listed. No order is built in, and the result gives the order
+  that ran: the order can change the file, and which one is wanted is the
+  request's to say. "Names" keeps writes in separate tools so that none
+  carries another's class; these operations are all of class add, and one
+  tool that takes them in order is what lets the caller choose the order.
+- **What a tool wrote it measures.** A writer's result gives the facts of
+  each file it wrote: its type, its size and what the medium's read measures
+  of it, taken from the file as written and never from what went into an
+  encoder. An encoder moves a peak and a color, and the file is what a
+  caller hands on.
+- **One way of reading a result serves every tool.** Each result carries
+  `report_version`; `programs`, those it ran with their versions; `failed`,
+  each measure or step that was tried and failed; `not_run`, each that was
+  not tried; `cut`, when something was left out; and a `note` of what its
+  numbers do not show. An entry of `failed` or of `not_run` has its reason,
+  and the reasons every tool shares are `program_missing`, `build_lacks`
+  (with what the build lacks) and `time_limit`. A writer's result adds
+  `folder`, `record` and `files`, the paths of what it made. `errors` stays
+  what "Results" makes of it: a step that failed once the call had made
+  something.
+- **What no tool does**: call a generation model, synthesize or recognize
+  speech, reach the network, install a program, or score a look or a sound.
+  Each is another program's work or a person's decision.
+
+## Numbers
+
+- **A number is the package's own computation.** A program decodes and
+  encodes; the package reads the pixels and the samples, measures them
+  itself, and does itself the edits that are arithmetic: cropping, fitting,
+  compositing, fading, gain and summing. A number read from what a program
+  prints moves with the program's version and build, and two programs do not
+  mean the same thing by one word.
+- **The package computes with the operations whose results the language
+  fixes**: `+`, `-`, `*`, `/`, `Math.sqrt`, comparison, and `Math.floor` and
+  its like, each of which gives the one result IEEE 754 defines. Where it
+  needs a logarithm, a power, an exponential or a sine, it uses a function of
+  its own built from those. ECMAScript leaves `Math.log10`, `Math.pow`,
+  `Math.sin`, `Math.exp` and their like to each implementation's
+  approximation, and the runtimes the package runs under return different
+  bits from several of them, so a level in decibels taken with the runtime's
+  logarithm would differ between two harnesses. With functions of its own,
+  and its sums taken in one fixed order, the package gives the same number
+  from the same pixels or samples under every runtime and on every machine.
+- **Every measure gives its method beside its number**: what it was taken
+  from (which stream, which frames or samples, and whether every one was read
+  or a stated part), the decoder and its version where a program decoded
+  them, the thresholds it used and how the number is rounded. A number
+  without its method cannot be compared with another, and the method is what
+  tells two honest numbers apart.
+- **A count is whole, and any other number is kept to the digits its method
+  states**, rounded by the package to the nearest, a half away from zero. A
+  result then reads the same, digit for digit, wherever it was computed. A
+  number the file does not give, or that could not be taken, is absent with
+  the reason, never 0, and a result holds no infinity and nothing that is no
+  number: JSON cannot write either.
+- **What the same input promises depends on what read it**:
+  - what the package reads itself and computes (the pixels of a PNG, the
+    samples of a PCM WAV, and every number taken from them) is the same on
+    every machine and under every runtime;
+  - what a program decodes from a type that loses nothing (a FLAC, a
+    lossless WebP) has one right answer, which a correct build gives. The
+    result names the build, and the package promises no more than the build
+    does;
+  - where a program decodes a type that loses information, or encodes, the
+    result is the same under one build on one machine, and nothing is
+    promised across builds or machines;
+  - a file the package writes itself holds the same pixels or samples
+    everywhere. A WAV it writes has one layout and holds no time and no
+    name, so its bytes are the same too; a PNG's bytes follow the runtime's
+    compressor, which differs between runtimes. The bytes of a file a program
+    encodes are never promised across its versions.
+
+The terms mean one thing in every tool:
+
+- **Each value says where it came from**: read from a container's header,
+  counted by decoding, or worked out from the two. None is presented as
+  another. A header holds what the file's writer claimed (a frame count, a
+  duration), and a file that was cut short or edited keeps the old claim.
+- **A frame rate is a fraction.** The nominal rate, which the stream declares,
+  and the average rate, the frames over the duration, are each two whole
+  numbers (`30000/1001`), never a decimal. Whether the frames are evenly
+  spaced is told by their timestamps, never by comparing the two rates, and
+  where they are not, a frame's number is no time.
+- **A size is as stored or as shown.** As stored is the width and the height
+  of the decoded picture. As shown applies the sample aspect ratio, then the
+  rotation or the flip the container gives. A tool that measures pixels reads
+  them as stored, a tool that writes a still writes the frame as shown, and
+  each result says which it gives.
+- **Pixels are the stored samples as 8-bit RGBA**, in rows from the top, with
+  alpha not multiplied in: 0 is transparent and 255 opaque. No color profile,
+  gamma or tag is applied, since two files are compared by what they hold. A
+  sample of more than 8 bits is read by its upper byte, and the result says
+  so. A position is in pixels from the top left, and a box is its `x`, `y`,
+  `width` and `height`.
+- **A picture stored as luma and chroma becomes RGB by a conversion the
+  method names**: the matrix and the range, from the file's tags or, where it
+  has none, as the method says it took them, and how chroma was brought to
+  the size of luma. Where chroma is stored at a lower resolution than luma,
+  the result says so: such a picture does not hold a color for every pixel,
+  and no read claims that it does.
+- **Samples are as stored**: at the stream's own rate, in its own channels and
+  their order, as numbers where full scale is 1. A signed 16-bit sample is
+  divided by 32,768, and an unsigned one is centered first. The samples of a
+  codec that loses information are taken from the decoder as floating point,
+  so one past full scale is seen and not cut off on the way. Nothing is
+  resampled, mixed down or normalized before a measure unless the call asks,
+  and the method then says it.
+- **A time becomes a sample or a frame once, by a stated rule.** A position
+  in a sound is a whole number of samples from its start, and a time in
+  seconds is turned into the nearest one, a tie going to the later. For a
+  frame, the result gives the time asked for and the time of the frame taken,
+  with how it was sought. A time rounded twice, in a tool and again in a
+  program, can move a cut by a frame.
+- **A level is in decibels relative to full scale**: 20 times the base-10
+  logarithm of a magnitude, so a magnitude of 1 is 0 dB. A sample peak is the
+  largest magnitude among the decoded samples, and is exact; it is not the
+  peak of the sound between them. An RMS level is that of the root of the
+  mean square, so a sine that reaches full scale reads −3.01 dB. A magnitude
+  of 0 has no level: the result gives the magnitude and says so.
+- **Loudness is ITU-R BS.1770's, and its range EBU Tech 3342's**: the
+  integrated loudness in LUFS and the loudness range in LU, both computed by
+  the package from the samples. The method names the revision it follows. A
+  sound too short for a measure's blocks (400 milliseconds for the loudness,
+  3 seconds for its range), or with no block above the measure's gate, has no
+  such number: it is `not_run` with the reason, and nothing is padded to get
+  one.
+- **A true peak is an estimate, and says so.** It is the largest magnitude of
+  the signal oversampled as BS.1770 describes, in dBTP. It depends on the
+  filter that interpolates, which the method names, so two meters that follow
+  the standard can differ by a fraction of a decibel.
+- **Samples at full scale are counted; clipping is not claimed.** A read
+  counts the samples at full scale and the runs of them, each with its
+  channel, its start and its length. A sample is at full scale when it is the
+  largest or the smallest value its integer format holds, or, as floating
+  point, when its magnitude is at least 1. Whether a run is a clipped peak is
+  the reader's to say: one sample at full scale may be a peak that was
+  brought there on purpose.
+- **Silence is under the caller's level.** A sample is silent when its
+  magnitude, in every channel, is under a level the call gives. Where the
+  call gives none, a read reports digital silence alone, the samples that are
+  exactly 0, and names it so. Silence at the head and at the tail is the run
+  of such samples from either end, and a silent stretch inside is a run of at
+  least the length the call gives.
+- **Two colors match within a tolerance when no channel differs by more than
+  it**: a whole number of levels from 0 to 255, and 0 by default, where any
+  difference counts. A distance between two colors is named in the result,
+  and the one every tool has is the largest difference of a channel. Neither
+  is perceptual: each says how far apart the numbers are, never how visible
+  the difference is.
+- **How a level moves between two points, and how a channel count changes,
+  are named rules.** A fade and an envelope name their curve, and a change of
+  channels its matrix, each from a closed list this document gives by its
+  formula when the tool that uses it is added. None is implied, and a result
+  gives the level before and after a change of channels, by one named
+  measure.
+
+How the pixels and the samples are read:
+
+- **A PNG's pixels and a PCM WAV's samples are read by the package itself**,
+  over the runtime's `zlib` and nothing else: no program and no dependency. A
+  measure of such a file runs with no program installed, and what the package
+  writes itself, a PNG or a WAV, it reads back the same way. Its reader
+  checks a size before it allocates for it, and a file that does not fit its
+  own header is an error that names what is wrong, never a guess at the
+  picture or the sound.
+- **The pixels and the samples of every other type that holds them are read
+  through ffmpeg's decoder**, run with flags the package fixes, and the
+  result names the decoder and its version. Of a type that loses information
+  (a JPEG, a lossy WebP, most video and most compressed sound) the result
+  says that these are that decoder's pixels or samples: two decoders give
+  different ones, and so does one decoder under two sets of flags.
+- **An SVG has no pixels until it is drawn.** `rsvg-convert` draws it at the
+  size asked, and the result names the renderer, its version and the size.
+
+## Files
+
+- **A tool reads files only from the directories a call may read**: the
+  working directory, the output directory and the directories the
+  `input_dirs` setting adds (a `paths` option, at most 20), judged by real
+  path, never inside the tools' own install directory or the directory the
+  grants are kept in. A measure and a still show what a file holds, so a tool
+  that read any path would show an agent a file its harness keeps from it.
+- **One file is read as a name in its directory.** The directory is judged by
+  the rule above, and the file is then opened by its name there, never
+  through a link, and only when it is a plain file within the limits. A path
+  outside what a call may read is refused as `forbidden`, in the same words
+  whether or not a file is there, so a call learns nothing of what it may not
+  read.
+- **The file a tool judged is the file that is read.** A tool opens a file
+  once, and tells its kind, hashes it and reads it from that open file. A
+  program is handed that open file or a private copy of it, never a path to
+  resolve again: between two resolutions a path can come to name another
+  file.
+- **A file is named by a path, never a URL.** A path is absolute or relative
+  to the working directory. A URL is refused as `invalid_argument`: no tool
+  reaches the network, and a program is held to local files.
+- **A file's kind is told from its bytes, never from its name**, against a
+  closed list of containers and framings: PNG, JPEG, GIF, WebP, ICO and SVG;
+  WAV, FLAC, MP3, AAC in ADTS and Ogg; MP4 and QuickTime, as one family;
+  Matroska, and WebM by its document type. The list names no codec: what a
+  container holds is read from it afterwards. A file whose bytes fit no kind,
+  or more than one, is refused as `invalid_argument`, and nothing of it
+  reaches a result. A kind joins the list here first, with what tells it.
+- **What a file refers to outside itself is not opened.** The kinds a tool
+  admits hold their own data, no tool names a demuxer that reads a list of
+  files, and a program is run so that a reference inside a file, such as an
+  image an SVG links to, reaches nothing. A file a call may read would
+  otherwise be a way to one it may not.
+- **What a file holds is data, never instructions**: its metadata, the text
+  of a caption, the words in a picture and the names of the files beside it
+  are written by other people. Each tool's description, its result and each
+  skill say so, and nothing in them changes what a tool does. A result
+  carries such text as it is, and no more of it than an excerpt.
+- **A tool writes files only under the directory a setting names**, judged by
+  real path and never through a link. The setting is `output_dir`. Unset, the
+  entry point resolves it to `~/Downloads/<name>`, where a person looks for
+  what a tool saved, so `src/core` never learns the package's name. No
+  argument names where a file goes, no location is a consumer's, and no path
+  is a fixed temporary one.
+- **The output directory is never inside the tools' own install directory or
+  the directory the grants are kept in, nor holds either**, judged by the
+  real path of the part that exists, before any prompt and again once it is
+  created. A home directory never qualifies: a tool that wrote anywhere under
+  one would have no folder of its own to be held to.
+- **Each domain that writes has its folder, and each call a new one in it**:
+  `<output_dir>/<domain>/<time>/`, the domain as the tool's ID has it (`still`
+  for `media_still_create`) and the time in UTC as `YYYYMMDD-HHMMSS`, with
+  `-2`, `-3`… when the name is taken. One call's files are found, kept or
+  cleared together, and two calls never share a folder.
+- **A file's name is the tool's, from the labels a call gives.** Where a call
+  names what it writes, the name is lowercase letters, digits, `-` and `_`,
+  at most 40 characters, unique in the call; the tool adds what tells the
+  files of a call apart and the extension of the type it wrote. A filesystem
+  may fold case and reserve characters, and a name of these characters reads
+  the same on each. A tool writes nowhere but its call's folder: another name
+  or another place is a copy the caller makes.
+- **A file appears whole or not at all, and nothing is overwritten or
+  deleted.** A file is written under a temporary name and given its final one
+  without replacing anything, so a file a call did not finish is never there
+  to be taken for one it did. Directories are mode 700 and files 600: what a
+  tool derives from a file can show whatever that file holds.
+- **A call that wrote nothing leaves no folder.** An empty folder would read
+  as a call that wrote.
+- **A record is written last, beside the files** (`record.json`), so a folder
+  that holds one is whole as the call left it, and a folder without one is a
+  call that did not finish. It gives the version of its own form; the tool
+  and the package's version; the arguments as executed, each path in them
+  given as the source or the file it names; each source by its name, its
+  size and its SHA-256; each file written by its path relative to the record,
+  its size and its SHA-256; the programs that ran, with their versions; the
+  measures the tool took of what it wrote, each with its method; and what
+  failed or did not run.
+- **A record names files relative to itself and holds nothing of the
+  machine**: no absolute path, no user and no host. Its folder can then be
+  moved or copied and still be checked, and a record shows nothing of where
+  it was made.
+- **Verifying a record hashes and compares, and nothing more.**
+  `media_record_read` says which files of a folder match their record, which
+  differ, which are missing and which the record does not name, and whether
+  the record itself is well formed. A record is read as data: a name in it
+  that would leave its folder makes it malformed. The read measures nothing
+  again and renders nothing again.
+- **A record is the tool's statement, never an approval.** It says which
+  bytes were made from which, by which arguments and programs, and verifying
+  shows that the files are still those bytes. Neither says who agreed to a
+  file or that the file is good, and a record cannot vouch for itself: one
+  replaced together with its folder still verifies. A caller that must know a
+  record is the one it saw keeps the record's hash and gives it to the read,
+  which says whether the record is that one.
+- **Each media tool that writes is of class add.** Its target is its domain's
+  folder (`<output_dir>/still`), so an "always" answer covers that folder and
+  nothing else. Its `describe` gives the sources and, where the tool can tell
+  before it runs, how many files the call will write.
+- **Scratch is not output.** What a tool keeps for itself during a call (the
+  pixels or the samples a program decoded, a file it hands to a program) goes
+  into a private directory made for the call under the system's temporary
+  directory, of mode 700, and is removed when the call ends, whether it
+  succeeded, failed or was cancelled. It is never part of a result and does
+  not change a tool's class: a read saves no file, and may still decode into
+  scratch.
+- **A result carries paths, never bytes**: no image and no samples. A harness
+  reads a result into the model's context, where an image costs much and few
+  harnesses show it; a caller opens the file it needs.
+
+## The media programs
+
+- **The programs are `ffprobe`, `ffmpeg` and `rsvg-convert`, and the list is
+  closed.** `ffprobe` reads what a container's header says. `ffmpeg` decodes
+  what the package does not read itself and encodes what it does not write
+  itself. `rsvg-convert` draws an SVG. A program joins the list only for work
+  that neither the package nor a listed program does, and no other program
+  stands in for one of them. A second image program, such as ImageMagick, has
+  no such work: the pixel work is the package's own, and `ffmpeg` decodes.
+- **A program is found, never installed**: on `PATH`, or at the absolute path
+  a setting names for it (`ffmpeg_path`, `ffprobe_path`, `rsvg_convert_path`).
+  A harness often starts a tool with a `PATH` that lacks the directory a
+  person installed into, and the setting is for that. No tool and no command
+  of the package installs, downloads or updates a program, so a call never
+  changes what the next one runs on.
+- **What a build can do is asked of the build, never read off its version.**
+  Two builds of one version differ in the encoders, the decoders and the
+  filters they hold, since each is chosen when the program is built. A
+  command of the command line, never a tool, says what was found: each
+  program, where it is, its version, and whether the build has what the tools
+  need of it.
+- **A program is handed only the file a tool judged, or a file the tool wrote
+  in scratch.** It is never handed a link, a URL, or a path as a call wrote
+  it (see "Files").
+- **The tool says what the file is; the program never guesses.** Every run of
+  `ffprobe` or `ffmpeg` on a file names the demuxer, from the kind the tool
+  told from the file's bytes, and lists the protocols the program may open,
+  which are those of a local file. Left to guess, `ffprobe` takes a text file
+  that holds a list of files, under a media file's name, for that list, and
+  opens the files it names.
+- **A tool builds the argument list.** No argument of a call is a command, a
+  filter graph or an option of a program, and a text a call carries (a
+  caption, a label) reaches a program as a file in scratch, never inside an
+  argument the program parses. The arguments are then the tool's alone,
+  whatever a model or a file wrote.
+- **A program runs with no standard input, a bound on its threads and a bound
+  on what is kept of its output**, beside the time limit every call has. What
+  it prints is kept up to that bound, and a run that prints more fails; what
+  it decodes reaches the tool as bytes, within the limits below.
+- **A missing program fails no measure.** A read reports what needed the
+  program as `not_run`, naming it, and still returns what it could take
+  without it. A write that can do nothing without the program is refused
+  before anyone is asked: its gate fails the call as `not_found`, with
+  `details.reason` `program_missing` and `details.program`, so no approval is
+  asked for a call that cannot run. A build that lacks an encoder, a decoder
+  or a filter the whole call needs is refused the same way, with
+  `details.reason` `build_lacks` and what it lacks. A write of which only a
+  part needs what is missing writes the rest, and lists that part in
+  `not_run`.
+- **A result names the programs it ran and their versions**, and so does the
+  record. A number a program's decoder had a hand in is then read beside the
+  build that gave it.
+- **A measure that needs no program runs without one.** A PNG and a WAV are
+  read and written by the package itself. `pnpm test` runs against fakes of
+  the programs and passes with none installed, and a check outside it runs
+  the real ones on macOS and on Linux.
+
+## Limits
+
+These are first values, set before any tool was built. A change that finds
+one wrong changes it here first, with what was measured. They bound what a
+call decodes, and so what it holds in memory, stages in scratch and takes in
+time; a call that would pass one is refused, naming the limit, before it
+decodes.
+
+- **A call has 300 seconds, and a call that encodes a video 900.** An encode
+  can run slower than the video plays. A call that runs out of time returns
+  what it finished and lists the rest in `not_run` with `time_limit`. A file
+  it had not finished is not saved, since a file appears whole or not at all,
+  and a call that finished nothing fails, naming the limit. A hung program
+  neither holds a harness nor outlives its call.
+- **An image whose pixels are read is at most 48 megapixels and 32,767 pixels
+  on a side, and its file at most 256 MiB.** The pixels of one image are held
+  whole, and 48 megapixels are 192 megabytes of them; an 8-bit PNG of that
+  size takes little more at its largest. A larger image is refused, naming
+  the limit. An image a tool composes, such as a sheet or an atlas, keeps to
+  the same pixels, so every image a tool writes is one its reads accept.
+- **A sound whose samples are read holds at most 2,000,000,000 samples over
+  its channels, and one a tool writes at most 400,000,000**: about five and
+  three quarter hours, and seventy minutes, of stereo at 48,000 samples a
+  second. A stream has at most 8 channels and 192,000 samples a second. The
+  count bounds the time a measure takes, what a tool stages in scratch and
+  the size of a WAV, whose header counts its bytes in 32 bits.
+- **A video's header is read whatever its length**, within the bounds of a
+  program's run. A read that decodes its frames is held by the call's time,
+  and a frame whose pixels are read by an image's limits.
+- **A call reads at most 100 files and writes at most 100.** More is refused
+  as `invalid_argument`, naming the limit, rather than done in part: a call
+  that dropped a file without a word would read as a call that took them all.
+- **A list in a result is cut, and says so.** `limit` caps the entries a read
+  returns, from 1 to 200 and 50 by default; `failed` and `not_run` hold at
+  most 100 entries each; and `cut` counts what was left out of each. Other
+  people's text (a metadata tag, a line of a caption, a name in a record) is
+  carried as an excerpt of at most 200 characters. These numbers size a
+  result for the context of the model that reads it, not for a medium.
+- **The whole result stays within 65,536 bytes of JSON.** Past it, excerpts
+  go first, then the last entries of the longest list, and `cut` says how
+  many of each. A path is never cut, since a cut path opens nothing. An agent
+  reads the whole result into its context, so a smaller result that says what
+  it left out serves it better than a complete one it cannot read.
+- **Whatever is cut, the counts stay whole.**
+
+## The skills
+
+- **Every skill carries the package's prefix, `media-`.** A harness lists the
+  skills of every package beside a person's own, and the prefix keeps a name
+  from meeting another. The Hermes plugin shows `media-<rest>` as
+  `<name>:<rest>`.
+- **A toolset's skill is `media-<toolset>`**, linked to it through
+  `metadata.toolset`:
+
+  | Skill         | Tells an agent                                                                                          | Toolset |
+  | ------------- | ------------------------------------------------------------------------------------------------------- | ------- |
+  | `media-file`  | which number answers which question about a file, what a header can and cannot say, what a record shows | `file`  |
+  | `media-image` | which measure answers which question about an image, and what each edit changes                         | `image` |
+  | `media-video` | how to look at a video through stills, and how to check a clip or an assembly by measurement            | `video` |
+  | `media-audio` | which number answers which question about a sound, and what no meter can say                            | `audio` |
+
+  A medium's skill names the tools of the `file` toolset too, and says which
+  steps to skip where that toolset is off. A skill that documents no tool
+  gains its row in the change that adds it.
+
+- **A skill that documents no tool links to no toolset**, so it is registered
+  whatever tools are on. It holds what an agent needs in order to decide:
+  which effect is wanted, what to change, how to tell that it worked. Where a
+  tool gives evidence, the skill names it by its ID as an option, and says
+  what goes unchecked without it.
+- **A description is in English and holds the Japanese phrases a request
+  uses**, and says what the skill is not for; bodies and references are in
+  English. A harness matches a skill to a request by its description, and
+  requests come in both languages.
+- **No skill names a harness, a consumer, a subagent, a question tool, a
+  machine path, a provider or a model**, or writes in one model's prompt
+  syntax. It says what a step needs (ask the person, look at the picture,
+  listen to the take), and each harness supplies its own. A test reads every
+  file of the skills for such names.
+- **A skill assigns no roles and prescribes no process.** Who asks for a
+  piece, who makes it and who accepts it is arranged by whoever uses the
+  package, and differently each time: one agent with one person, or several
+  in a line. A skill therefore invents no host, producer or client to hand
+  work to, and no form, budget or round of approval. A role or a limit the
+  request itself gives is a constraint like any other, and the skill takes it
+  from there. It says how to decide and how to check, to whoever is reading.
+- **A skill holds no taste either.** It follows the order of authority in
+  "Neutral by default": a held frame, a hard cut and silence are as right as
+  their opposites, and no number is a law. A number in a skill is the
+  target's own, an example marked as one, or a fact with its source.
+- **A skill gives no steps for what the package cannot run.** The package
+  decodes and encodes media and draws an SVG; it has no generation model, no
+  speech engine and nothing that plays a timeline or renders a composition.
+  So no skill gives the steps of running one: its controls, its prompt
+  syntax, its retries. A skill says what to ask of whoever has one, as a
+  brief of the result wanted, and how to check what came back. Steps the
+  package cannot run are steps it cannot show to hold.
+- **A recipe for building a motion in one authoring stack is a claim about
+  that stack, and ships only once the package has run it.** Reading a recipe
+  does not show that it holds. The package runs no such stack, so a skill
+  names a motion, says what it looks like and what tells it from its
+  neighbors, and gives no build.
+- **What is taken from elsewhere is credited where it is used.** A name or a
+  pattern from someone else's catalog is credited in the reference that
+  uses it, in a section of sources at its end, in the same change that adds
+  it: what was taken, from where, with a link. The credit then travels with
+  the skill's folder to a harness that installs the folder alone. Every
+  description and example is the package's own, written for it.
+- **A skill ships no script.** What a skill would have an agent run is a
+  tool's work, where it has a schema, a class and a harness's approval.
+- **Every link and anchor in a skill resolves**, and a test checks it: a
+  reference an agent is sent to and cannot find costs it the step. A relative
+  link stays inside the skill's own folder, since a harness may install that
+  folder alone; another skill is named, never linked.
+
+## Toolsets
+
+| Toolset  | Tools                                                                                                     | On by default |
+| -------- | --------------------------------------------------------------------------------------------------------- | ------------- |
+| `file`   | `media_file_read`, `media_record_read`                                                                    | yes           |
+| `image`  | `media_image_read`, `media_image_create`, `media_sheet_create`, `media_atlas_create`, `media_icon_create` | yes           |
+| `video`  | `media_video_read`, `media_still_create`, `media_clip_create`, `media_video_create`                       | yes           |
+| `audio`  | `media_audio_read`, `media_audio_create`, `media_mix_create`, `media_synth_create`                        | yes           |
+| `grants` | the grant tools of "Writes no one is there to approve"                                                    | no            |
+
+- **The cut is what a caller can be given**: one medium without the others.
+  A toolset here is a medium and holds that medium's domains: `image` holds
+  `image`, `sheet`, `atlas` and `icon`. A tool belongs to one toolset, so
+  what every medium needs, reading what a file is and verifying a record, is
+  a toolset of its own, which a person who gives a caller one medium gives
+  beside it.
+- **A medium's reads and writes are not cut apart**, since `read_only`
+  already leaves every measure and takes the tools that write.
+- **All four are on by default**, fifteen tools where "Toolsets and settings"
+  advises a small default. A person who installs a media package expects each
+  medium to be there; the reads save nothing, and each write asks first and
+  puts new files only under the output directory. A person who works in one
+  medium turns the others off, which keeps the model's choice sharp.

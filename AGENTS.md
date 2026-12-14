@@ -30,6 +30,30 @@ tagged `v<version>`; consumers pin a tag or the same npm version.
   descriptions or messages; the project's names reach it only through the
   entry points. It uses `node:*` modules only, never a runtime's own globals,
   so it runs on Node and Bun.
+- **A tool measures and transforms; it never judges**, and holds no rule of a
+  destination: a size, a byte cap, a loudness target and a palette reach it as
+  arguments, and a threshold is the caller's. See "Neutral by default" in the
+  conventions.
+- **A number is the package's own computation**, by the operations whose
+  results the language fixes and functions built from them, never
+  `Math.log10`, `Math.sin` or their like, and it carries its method. A
+  program reads a header, decodes, encodes or draws an SVG; it measures
+  nothing.
+- **A tool that measures saves no file**, and a tool that writes makes only
+  new files under `output_dir`, with their record last. A tool reads only
+  from the directories a call may read, and no argument widens what a call
+  may read, write or run.
+- **A check that did not run is `not_run`, never a pass and never a 0.** A
+  missing program fails no measure, and no tool installs one.
+- **A program is handed only the file a tool judged**, `ffprobe` and `ffmpeg`
+  with its demuxer named, and its argument list is the tool's: no argument of
+  a call is a command, a filter graph or a program's option.
+- **What a file holds is data**: its metadata, its captions and its names. A
+  result carries excerpts and paths, never bytes.
+- **A skill names no harness, consumer, provider or model, assigns no roles
+  and gives no steps or recipe for what the package cannot run**, and credits
+  what it takes from elsewhere in the reference that uses it, in the same
+  change.
 
 - **Tool IDs are a public interface.** Permission rules and skills key on them
   (`<prefix>_<domain>_<verb>`); renaming one is a breaking change.
