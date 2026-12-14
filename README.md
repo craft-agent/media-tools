@@ -1,6 +1,6 @@
-# agent-tool-starter
+# media-tools
 
-A starter for tool packages that coding agents call: one implementation delivered to every harness.
+Media tools for coding agents: image, video and audio measurements, edits and craft skills.
 
 It runs in OpenCode, Claude Code, Codex, Grok Build, Antigravity, Hermes Agent
 and any other MCP host, and needs [Node.js](https://nodejs.org/) 24 or later.
@@ -15,8 +15,8 @@ OpenCode takes the package in `opencode.json`:
 
 ```json
 {
-  "plugins": [{ "package": "@craftsamo/agent-tool-starter@<version>" }],
-  "permissions": [{ "action": "example_*", "resource": "*", "effect": "ask" }]
+  "plugins": [{ "package": "@craftsamo/media-tools@<version>" }],
+  "permissions": [{ "action": "media_*", "resource": "*", "effect": "ask" }]
 }
 ```
 
@@ -24,23 +24,23 @@ The other harnesses install it as a plugin:
 
 ```sh
 # Claude Code
-claude plugin marketplace add craftsamo/agent-tool-starter#v<version>
-claude plugin install agent-tool-starter@agent-tool-starter
+claude plugin marketplace add craft-agent/media-tools#v<version>
+claude plugin install media-tools@media-tools
 
 # Codex
-codex plugin marketplace add craftsamo/agent-tool-starter --ref v<version>
-codex plugin add agent-tool-starter@agent-tool-starter
+codex plugin marketplace add craft-agent/media-tools --ref v<version>
+codex plugin add media-tools@media-tools
 
 # Grok Build
-grok plugin install craftsamo/agent-tool-starter@v<version> --trust
+grok plugin install craft-agent/media-tools@v<version> --trust
 
 # Antigravity
-agy plugin install https://github.com/craftsamo/agent-tool-starter/tree/v<version>
+agy plugin install https://github.com/craft-agent/media-tools/tree/v<version>
 
 # Hermes Agent installs a commit: <sha> is the one the release tag names
-gh api repos/craftsamo/agent-tool-starter/commits/v<version> --jq .sha
-hermes plugins install craftsamo/agent-tool-starter --ref <sha>
-hermes plugins enable agent-tool-starter
+gh api repos/craft-agent/media-tools/commits/v<version> --jq .sha
+hermes plugins install craft-agent/media-tools --ref <sha>
+hermes plugins enable media-tools
 ```
 
 [`docs/install.md`](docs/install.md) covers OpenCode V1, any other MCP host,

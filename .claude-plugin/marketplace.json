@@ -1,16 +1,16 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "agent-tool-starter",
-  "description": "Plugins by craftsamo.",
+  "name": "media-tools",
+  "description": "Plugins by Craft Agent.",
   "owner": {
-    "name": "craftsamo",
-    "url": "https://github.com/craftsamo"
+    "name": "Craft Agent",
+    "url": "https://github.com/craft-agent"
   },
   "plugins": [
     {
-      "name": "agent-tool-starter",
+      "name": "media-tools",
       "source": "./",
-      "description": "A starter for tool packages that coding agents call: one implementation delivered to every harness.",
+      "description": "Media tools for coding agents: image, video and audio measurements, edits and craft skills.",
       "category": "development"
     }
   ]

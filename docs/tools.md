@@ -10,8 +10,8 @@ registers.
 Off by default. Delegates bounded writes for jobs where no person can answer;
 see [Writes no one is there to approve](permissions.md#writes-no-one-is-there-to-approve).
 
-| Tool                   | What it does                                             | Class          |
-| ---------------------- | -------------------------------------------------------- | -------------- |
-| `example_grant_create` | ask a person to delegate one tool's writes within limits | administrative |
-| `example_grant_read`   | list grants and their use, or read the usage log         | read           |
-| `example_grant_revoke` | remove a grant so no more calls run under it             | overwrite      |
+| Tool                 | What it does                                             | Class          |
+| -------------------- | -------------------------------------------------------- | -------------- |
+| `media_grant_create` | ask a person to delegate one tool's writes within limits | administrative |
+| `media_grant_read`   | list grants and their use, or read the usage log         | read           |
+| `media_grant_revoke` | remove a grant so no more calls run under it             | overwrite      |

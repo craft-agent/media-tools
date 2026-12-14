@@ -71,10 +71,10 @@ A tool adds what a grant can also limit by declaring `bounds` and giving
 - `src/words.ts` — the translations of the tools' words, per language, which
   the native plugins use in their approval prompts.
 - `src/mcp/` — the MCP server, built to `dist/mcp.js` and run by
-  `agent-tool-starter`.
+  `media-tools`.
 - `src/opencode/` — the OpenCode plugin, built to `dist/opencode.js`.
 - `src/cli/` — the command line the Hermes plugin calls, built to `dist/cli.js`
-  and run by `agent-tool-starter-cli`.
+  and run by `media-tools-cli`.
 - `src/hermes/`, `plugin.yaml` and `__init__.py` — the Hermes plugin.
 - `skills/` — one skill per toolset, `skills/<name>/SKILL.md`, which every
   harness that takes skills loads from the package or plugin root; the native
