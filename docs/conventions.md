@@ -582,9 +582,9 @@ and every entry point checks them the same way.
   and `pnpm run manifests` writes that list from the settings and
   `toolVariables`: a variable left out is set everywhere but in Codex.
 - **Every call has a time limit**, and a call that is stopped, by that limit
-  or by cancellation, has its child process killed: `SIGTERM`, then `SIGKILL`
-  after two seconds. A hung program neither holds a harness forever nor
-  outlives its call.
+  or by cancellation, has its child process killed, with every program that
+  process started ("The media programs" says how). A hung program neither
+  holds a harness forever nor outlives its call.
 - **The runner maps the program's failures to the error codes above.**
 
 ## Tests
@@ -984,16 +984,67 @@ How the pixels and the samples are read:
   that neither the package nor a listed program does, and no other program
   stands in for one of them. A second image program, such as ImageMagick, has
   no such work: the pixel work is the package's own, and `ffmpeg` decodes.
-- **A program is found, never installed**: on `PATH`, or at the absolute path
-  a setting names for it (`ffmpeg_path`, `ffprobe_path`, `rsvg_convert_path`).
-  A harness often starts a tool with a `PATH` that lacks the directory a
-  person installed into, and the setting is for that. No tool and no command
-  of the package installs, downloads or updates a program, so a call never
-  changes what the next one runs on.
+- **A program is found, never installed**: at the absolute path a setting
+  names for it (`ffmpeg_path`, `ffprobe_path`, `rsvg_convert_path`) or, where
+  the setting is unset, in the directories of `PATH`, in order. A harness
+  often starts a tool with a `PATH` that lacks the directory a person
+  installed into, and the setting is for that. A setting that names a program
+  that does not run is not made up for from `PATH`, or a person would never
+  learn that the setting is wrong. No tool and no command of the package
+  installs, downloads or updates a program, so a call never changes what the
+  next one runs on.
+- **A directory of `PATH` that is relative, or inside the working directory,
+  is not searched.** A program in the tree a call works on belongs to that
+  tree, not to the person: a read runs without anyone's approval, and would
+  run whatever a repository carries under a program's name. A person who
+  wants such a program names it with its setting. Where the working
+  directory's real path cannot be read, nothing can be told to be outside it,
+  so nothing is searched.
+- **Inside is told by what a directory is, not only by how it is spelled.**
+  One directory can go by several names: another spelling on a volume that
+  folds case, a firmlink, a mount of the same directory elsewhere. So a path
+  is inside the working directory when its real path says so, and also when
+  one of the directories above it is the working directory itself, by its
+  device and its number there. Under Node.js on macOS the real path of a
+  firmlink's other name is that other name.
+- **A searched directory is a directory whose name holds no separator of the
+  list.** A program is handed the searched directories as its `PATH`, and a
+  name that held the separator would read there as two entries.
+- **No link of the working directory decides what is started.** A directory
+  of `PATH`, and the program in it, are followed to where they lead one link
+  at a time, and a way that passes through a link the working directory holds
+  is not taken, wherever it ends: the tree could point that link at any
+  program. What is started is the file the way ends at, a plain file the user
+  may execute, and never the name it was found under, so no link is followed
+  again between the check and the start. It is told the name it was found by,
+  as a shell would tell it: a launcher that serves several programs decides
+  which one it is from that name. A program a setting names is started as the
+  person named it. All of this trusts what lies outside the working
+  directory, which is the person's own.
+- **A script is told its own path, whatever name it was found by**: the
+  system gives a script's interpreter the file it runs. A script that looks
+  for its files beside the name it was found under does not find them when
+  that name is a link, and a person names such a program with its setting.
+- **What is outside the working directory is not guarded against.** A file
+  there that is replaced between the check and the start, a hard link there
+  to a file of the working directory, and an entry of a searched directory
+  that a program finds when it looks a helper up by name are each the doing
+  of someone who can write outside the working directory, and whoever can do
+  that needs no tool to have a program run.
 - **What a build can do is asked of the build, never read off its version.**
   Two builds of one version differ in the encoders, the decoders and the
-  filters they hold, since each is chosen when the program is built. A
-  command of the command line, never a tool, says what was found: each
+  filters they hold, since each is chosen when the program is built. A tool
+  states what it needs of a build by name (a protocol, a demuxer, a muxer, a
+  decoder, an encoder, a filter), and a build that lacks one is reported as
+  lacking it, by that name.
+- **A build is asked on every call that needs it, and nothing is kept between
+  calls.** A call asks a program for its version and for the lists it needs,
+  each once. A question takes a few hundredths of a second, and an answer
+  kept longer would outlive a program a person replaced. A build is said to
+  lack only what a list it gave does not hold. A program that stops
+  answering, or prints in a list's place something that is none, is reported
+  as one that does not answer, never as a build without the item.
+- **A command of the command line, never a tool, says what was found**: each
   program, where it is, its version, and whether the build has what the tools
   need of it.
 - **A program is handed only the file a tool judged, or a file the tool wrote
@@ -1010,10 +1061,51 @@ How the pixels and the samples are read:
   caption, a label) reaches a program as a file in scratch, never inside an
   argument the program parses. The arguments are then the tool's alone,
   whatever a model or a file wrote.
-- **A program runs with no standard input, a bound on its threads and a bound
-  on what is kept of its output**, beside the time limit every call has. What
-  it prints is kept up to that bound, and a run that prints more fails; what
-  it decodes reaches the tool as bytes, within the limits below.
+- **A program runs with no standard input, at most 4 threads and a bound on
+  what is kept of its output**, beside the time limit every call has. The
+  threads are bounded for each of decoding, filtering and encoding, since
+  FFmpeg has no one bound and takes every core by default: a call then leaves
+  cores to whatever else the machine runs, and an encoder whose bytes change
+  with its threads is given the same number everywhere. Of each of a
+  program's two outputs 8 MiB is kept, and a run that prints more is stopped
+  and fails; what it decodes reaches the tool as bytes, within the limits
+  below.
+- **A program gets an environment the runner builds**: `HOME`, `TMPDIR`, the
+  locale and, as its `PATH`, the directories the lookup searched, and nothing
+  else of the harness's. A variable left in by chance could point a program
+  at other files or at another configuration. Where no directory was
+  searched, `PATH` is `/dev/null`, a name no directory can have: an empty
+  `PATH`, and in some shells a missing one, stands for the current directory.
+- **A program is started in a directory the tool chooses**, never in the one
+  a call happens to work in: a question is asked in the root. A relative name
+  that a program or its wrapper used would otherwise be read against the tree
+  the call works on.
+- **A tool reads the environment from its context, never from the process.**
+  An entry point hands a call the environment it was started with, as
+  `runtime.env`, and the lookup and the runner read that one. A test then
+  gives a tool an environment of its own, and nothing in `src/core` depends
+  on the process it happens to run in.
+- **A program is stopped with every program it started.** It runs as the
+  leader of a process group of its own, and a call that is cancelled, runs
+  out of time or prints past a bound kills that group at once, with
+  `SIGKILL`: the program and what it started that stayed in the group, such
+  as the program a wrapper script runs. What a stopped program was writing is
+  not used, so it has nothing to finish, and a signal it could ignore would
+  leave it running after the process that sent it, which a group of its own
+  no longer ends with.
+- **A group is signalled only while its program still runs.** The group's
+  number is the program's own, and once the program has exited and been
+  collected the number may come to name another group. So a program that
+  exits by itself is not followed: what it left running is not stopped, also
+  when the call is cancelled a moment later.
+- **A process that exits stops the programs its calls still run.** A signal
+  sent to the group of the process that runs a tool does not reach a program
+  in a group of its own, so that process kills the groups of the programs
+  still running as it exits. The MCP server exits when it is asked to end,
+  where the signal's own action would end it before it did, and the command
+  line cancels its call. A process that ends without running its listeners,
+  killed outright or by a signal its host does not handle, stops nothing:
+  what it had started then runs until it ends by itself.
 - **A missing program fails no measure.** A read reports what needed the
   program as `not_run`, naming it, and still returns what it could take
   without it. A write that can do nothing without the program is refused
@@ -1046,6 +1138,10 @@ decodes.
   it had not finished is not saved, since a file appears whole or not at all,
   and a call that finished nothing fails, naming the limit. A hung program
   neither holds a harness nor outlives its call.
+- **A question asked of a build has 15 seconds.** A build answers in a few
+  hundredths of a second, so the bound only keeps a program that hangs from
+  holding the call, and one that does not answer is reported as a program
+  that does not run.
 - **An image whose pixels are read is at most 48 megapixels and 32,767 pixels
   on a side, and its file at most 256 MiB.** The pixels of one image are held
   whole, and 48 megapixels are 192 megabytes of them; an 8-bit PNG of that
