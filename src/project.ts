@@ -15,7 +15,11 @@ export const PROJECT = {
   /** The toolsets on when a setting names none. */
   defaultToolsets: [] as readonly string[],
   /** The package's own settings, which the tools themselves read: each snake_case name and its type, with bounds when it needs them. */
-  options: {} as Readonly<Record<string, OptionSpec>>,
+  options: {
+    ffmpeg_path: "path",
+    ffprobe_path: "path",
+    rsvg_convert_path: "path",
+  } as Readonly<Record<string, OptionSpec>>,
   /** The environment variables the tools read besides the settings, which Codex forwards to the server after them. */
-  toolVariables: [] as readonly string[],
+  toolVariables: ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE"] as readonly string[],
 } as const

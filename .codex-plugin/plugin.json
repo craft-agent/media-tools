@@ -24,7 +24,16 @@
         "MEDIA_TOOLS_CONFIRM",
         "MEDIA_TOOLS_UNATTENDED",
         "MEDIA_TOOLS_GRANTS_DIR",
-        "MEDIA_TOOLS_GRANT_KEY"
+        "MEDIA_TOOLS_FFMPEG_PATH",
+        "MEDIA_TOOLS_FFPROBE_PATH",
+        "MEDIA_TOOLS_RSVG_CONVERT_PATH",
+        "MEDIA_TOOLS_GRANT_KEY",
+        "PATH",
+        "HOME",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE"
       ]
     }
   }
