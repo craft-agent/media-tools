@@ -5,41 +5,6 @@ A starter for tool packages that coding agents call: one implementation delivere
 It runs in OpenCode, Claude Code, Codex, Grok Build, Antigravity, Hermes Agent
 and any other MCP host, and needs [Node.js](https://nodejs.org/) 24 or later.
 
-<!-- starter -->
-
-## Using this starter
-
-This repository is a GitHub template. A project made from it implements its
-tools once in `src/core/`, and the skeleton delivers them to each harness.
-The setup renames everything that names the package in one step.
-
-1. On GitHub, choose **Use this template** and create the repository, then
-   clone it.
-2. Install, then run the setup once, from the clone:
-
-   ```sh
-   corepack enable
-   pnpm install
-   pnpm run setup -- --prefix <prefix> --description "<one line>" --dry-run
-   pnpm run setup -- --prefix <prefix> --description "<one line>"
-   ```
-
-   The setup shows every change and asks before writing; `--dry-run` writes
-   nothing.
-
-3. Rebuild and check, then commit the result:
-
-   ```sh
-   pnpm install
-   pnpm run build && pnpm run manifests
-   pnpm run typecheck && pnpm test && pnpm run smoke
-   ```
-
-[`scripts/setup/README.md`](scripts/setup/README.md) lists the options and
-what the setup changes.
-
-<!-- /starter -->
-
 ## Install
 
 Install from a release, never from the default branch: only a release tag
