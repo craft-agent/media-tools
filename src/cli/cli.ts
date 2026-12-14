@@ -17,6 +17,7 @@ import {
 import { errorBody } from "../entry/errors"
 import { approvalOf, checkPin } from "../entry/pin"
 import { PROJECT_PROFILE, type EntryProfile } from "../entry/profile"
+import { createToolRuntime } from "../entry/runtime"
 import { parseTargetSettings, parseToolSettings, promptLanguage, type ToolEntrySettings } from "../entry/settings"
 import { visible } from "../entry/visible"
 import { promptTranslator, promptWords } from "../entry/words"
@@ -176,6 +177,7 @@ async function runTool(command: Extract<Command, { name: "run" }>, io: CliIo): P
       ownDir: io.ownDir,
       options: command.options,
       grants: command.grants,
+      runtime: createToolRuntime(io),
       signal: io.signal,
     }
     await checkPin(spec, args, ctx, command.pin, io.describeTimeoutMs)
@@ -200,6 +202,7 @@ async function targetOf(command: Extract<Command, { name: "target" }>, io: CliIo
       ownDir: io.ownDir,
       options: command.options,
       grants: command.grants,
+      runtime: createToolRuntime(io),
       signal: io.signal,
     }
     const t = promptTranslator(io.translations ?? {}, command.language)

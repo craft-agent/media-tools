@@ -1,6 +1,7 @@
 export { ToolError, isAbortError, isToolError, type ErrorCode, type ErrorDetails, type JsonValue } from "./errors"
 export { abortError, exec, type ExecOptions, type ExecResult } from "./exec"
 export { exitFailure, run, type RunOptions } from "./runner"
+export type { ToolRuntime } from "./runtime"
 export {
   MAX_GRANT_DAYS,
   GRANTS_TOOLSET,

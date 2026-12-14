@@ -23,6 +23,7 @@ import {
 } from "../core"
 import { errorBody } from "../entry/errors"
 import { PROJECT_PROFILE } from "../entry/profile"
+import { createToolRuntime, type RuntimeOptions } from "../entry/runtime"
 import type { EntrySettings } from "../entry/settings"
 import { PROJECT } from "../project"
 import { elicitationConfirm } from "./confirm"
@@ -30,7 +31,7 @@ import { createWorkingDirResolver, SANDBOX_STATE_META } from "./roots"
 
 const DEFAULT_VERSION = "0.0.0"
 
-export type ServerOptions = {
+export type ServerOptions = RuntimeOptions & {
   /** The directory a call runs in when the client names no usable call directory or root; defaults to `process.cwd`. */
   cwd?: () => string
   /** Where the tools are installed: never a call's working tree, so client directories inside it are skipped. */
@@ -79,6 +80,7 @@ export function createServer(specs: ToolSpec[], settings: EntrySettings, options
     { capabilities: { tools: {}, experimental: { [SANDBOX_STATE_META]: {} } } },
   )
   const workingDir = createWorkingDirResolver(server, options.cwd ?? (() => process.cwd()), options.ownDir)
+  const runtime = createToolRuntime(options)
   const toolsets = options.toolsets ?? PROJECT_PROFILE.toolsets
   const selected = new Map(selectTools(specs, settings, toolsets).map((spec) => [spec.id, spec]))
   const tools = [...selected.values()].map(describeTool)
@@ -96,6 +98,7 @@ export function createServer(specs: ToolSpec[], settings: EntrySettings, options
         ownDir: options.ownDir,
         options: settings.options,
         grants: settings.grants,
+        runtime,
         signal: extra.signal,
         ...(confirm && { confirm }),
       }
