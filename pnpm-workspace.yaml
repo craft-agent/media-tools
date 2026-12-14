@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: false
+  msgpackr-extract: false
+minimumReleaseAgeExclude:
+  - "@craftsamo/repo-kit@1.4.0"
+overrides:
+  cross-spawn: 7.1.2
+  toml: 5.0.1
