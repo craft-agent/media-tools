@@ -1,0 +1,4 @@
+rsvg-convert version 2.62.3
+
+libraries used:
+  cairo 1.18.4

@@ -1,7 +1,16 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 import type { ToolContext, ToolOptions } from "../tool"
+
+/**
+ * What a real build printed, from `fixtures/<build>/<file>.txt`. Each file is the output of the build's version or
+ * listing command, shortened to the lines above the entries and the entries the tests name. The builds are those of
+ * Ubuntu 22.04 (FFmpeg 4.4.2), Debian 13 (7.1.6), Ubuntu 26.04 (8.0.1) and Homebrew (8.1.2).
+ */
+export function printed(build: string, file: string): string {
+  return readFileSync(new URL(`./fixtures/${build}/${file}.txt`, import.meta.url), "utf8")
+}
 
 /** Where a test runs: a working directory and, outside it, a directory of programs. `remove` deletes both. */
 export type Place = { root: string; cwd: string; bin: string; remove(): void }
