@@ -596,3 +596,271 @@ and every entry point checks them the same way.
   against a fake of that program on `PATH`.
 - A test file stays within about 300 lines, split by topic
   (`<name>.<topic>.test.ts`), so one commit can carry a change and its test.
+
+## Neutral by default
+
+- **The package holds no rule of a destination and no taste.** How large an
+  image must be, how many bytes it may take, how loud a sound should be, which
+  colors belong and what a file is called are a request's or a destination's
+  to say, and they change with the destination. The order of authority is the
+  request, then what the target itself specifies (a platform's documented
+  limit, a project's own specification), then the package's settings, then
+  what the files at hand already do consistently. Every skill cites this
+  order; where nothing in it settles a choice, a skill proposes and asks, and
+  never falls back on a preference.
+- **No tool takes a destination's name.** What a destination requires reaches
+  a tool as arguments (a size, a format, a byte cap), and no table of
+  platforms is built in. A limit a platform documents is the platform's to
+  change, and a copy inside a tool would go on applying the old one without a
+  word. A skill may state such a limit, with its source.
+- **A tool measures and transforms; it never judges.** A result gives numbers
+  with the method that produced them, and no score and no verdict on how a
+  picture looks or a sound sounds. A score adds preferences to faults and
+  hides which is which.
+- **A threshold is the caller's.** Given, the result says whether the number
+  meets it; not given, nothing is compared. No pass mark is built in: which
+  loudness a destination asks for, which contrast a text needs and how far off
+  center matters are the target's to say. A number is compared as the result
+  gives it, rounded as its method says, so what a caller reads is what was
+  compared.
+- **An argument has a default only where one value is neutral**: the one that
+  changes nothing, such as a gain of 0 dB or no fade, or the one under which
+  every difference counts, such as a tolerance of 0. Where every value is a
+  choice (a size, a quality, a target level, a curve), the argument is
+  required, and where a tool lays something out by a rule (the columns of a
+  sheet from the number of its images), its description gives the rule. The
+  result gives the arguments as they were executed, defaults filled in, so
+  nothing a tool chose is hidden.
+- **Three outcomes stay apart for every claim.** Nothing was detected: a count
+  of 0 under a rule the result states. It holds within a stated method: the
+  numbers, with the method beside them. It was not measured: an entry of
+  `failed` for what was tried and failed, or of `not_run` for what was not
+  tried, each with its reason. None reads as another: a program that is
+  missing is `not_run`, never a pass and never a 0, and a measure says what
+  it looked at, never more.
+- **No number stands in for looking or listening.** Whether a picture looks
+  right or a sound sounds right is said by someone who looked or listened. A
+  result's `note` says what its numbers do not show: stills show neither
+  motion nor sound, and a small step between a loop's last sample and its
+  first does not show that the loop is seamless.
+- **Guidance for one language applies only when the material is in that
+  language.** It lives in a reference of its own, which a skill reads for
+  such material, so a rule for breaking a Japanese caption never reaches an
+  English one.
+- **No caller, harness or agent is named** in a tool, its descriptions, its
+  messages or a skill. A tool reports; what a caller does with a number is
+  the caller's.
+
+## The tools
+
+- **Measuring and writing are separate tools.** A tool that measures is a
+  read: it saves no file, so it runs under `read_only` and, while
+  `unattended` is on, without a grant. A tool that saves files is a write of
+  class add, and a tool of its own. One tool that measured a sound and saved
+  a copy of it would be a write as a whole, and a caller given only reads
+  could measure nothing.
+
+  | Tool                 | Toolset | Does                                                                                                                                                                                                                                       | Class |
+  | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+  | `media_file_read`    | `file`  | `probe`: what a file's container and streams say it holds; `decode`: what decoding all of it counts, and whether it decodes to its end                                                                                                     | read  |
+  | `media_record_read`  | `file`  | `verify`: which files of a folder a tool wrote still match their record                                                                                                                                                                    | read  |
+  | `media_image_read`   | `image` | `measure`: an image's alpha, where its content sits, what is left of a key color and how far its colors are from a palette; `grid`: whether an enlargement keeps to its pixel grid; `atlas`: whether an atlas's frames equal their sources | read  |
+  | `media_image_create` | `image` | writes a new image from one: fitted to a canvas or cropped, its flat background removed, in the format asked                                                                                                                               | add   |
+  | `media_sheet_create` | `image` | lays several images out as one sheet, and says where each cell is                                                                                                                                                                          | add   |
+  | `media_atlas_create` | `image` | packs images unscaled into one, and says where each frame is                                                                                                                                                                               | add   |
+  | `media_icon_create`  | `image` | draws the sizes and the containers asked for from one SVG                                                                                                                                                                                  | add   |
+  | `media_video_read`   | `video` | `grid`: whether each frame of a video keeps to its pixel grid, and for how many frames each drawing holds                                                                                                                                  | read  |
+  | `media_still_create` | `video` | writes stills of a video at the times asked, each traced to the frame it shows, and a contact sheet of them                                                                                                                                | add   |
+  | `media_clip_create`  | `video` | writes a new clip from one video: a range of it, with or without its sound, at the size, rate and format asked                                                                                                                             | add   |
+  | `media_video_create` | `video` | assembles finished parts into one video: clips in order, one soundtrack over them, captions beside or in the picture                                                                                                                       | add   |
+  | `media_audio_read`   | `audio` | `measure`: a sound's loudness, its peaks, its silence and its samples at full scale                                                                                                                                                        | read  |
+  | `media_audio_create` | `audio` | writes a new sound from one or several, by the operations given, in the format asked                                                                                                                                                       | add   |
+  | `media_mix_create`   | `audio` | renders finished sounds placed on a timeline into one master                                                                                                                                                                               | add   |
+  | `media_synth_create` | `audio` | renders a sound from a description that says all of it, with no generation model                                                                                                                                                           | add   |
+
+  A row is the plan until its tool is built, and a change that cuts a tool
+  another way changes its row first.
+
+- **A source is never changed.** A media tool that writes makes new files,
+  and edits, moves, renames or deletes none: each is of class add, and none
+  overwrites. A second call then never destroys what the first one made, or
+  what a person had.
+- **No argument widens what a call may reach.** Beyond the working directory,
+  the directories a call reads (`input_dirs`), the directory it writes to
+  (`output_dir`) and the programs it runs (`ffmpeg_path`, `ffprobe_path`,
+  `rsvg_convert_path`) are settings, since a model chooses the arguments.
+- **Several operations are one argument, in the caller's order.** Where a
+  tool applies more than one operation to a file, the call lists them and
+  they run as listed. No order is built in, and the result gives the order
+  that ran: the order can change the file, and which one is wanted is the
+  request's to say. "Names" keeps writes in separate tools so that none
+  carries another's class; these operations are all of class add, and one
+  tool that takes them in order is what lets the caller choose the order.
+- **What a tool wrote it measures.** A writer's result gives the facts of
+  each file it wrote: its type, its size and what the medium's read measures
+  of it, taken from the file as written and never from what went into an
+  encoder. An encoder moves a peak and a color, and the file is what a
+  caller hands on.
+- **One way of reading a result serves every tool.** Each result carries
+  `report_version`; `programs`, those it ran with their versions; `failed`,
+  each measure or step that was tried and failed; `not_run`, each that was
+  not tried; `cut`, when something was left out; and a `note` of what its
+  numbers do not show. An entry of `failed` or of `not_run` has its reason,
+  and the reasons every tool shares are `program_missing`, `build_lacks`
+  (with what the build lacks) and `time_limit`. A writer's result adds
+  `folder`, `record` and `files`, the paths of what it made. `errors` stays
+  what "Results" makes of it: a step that failed once the call had made
+  something.
+- **What no tool does**: call a generation model, synthesize or recognize
+  speech, reach the network, install a program, or score a look or a sound.
+  Each is another program's work or a person's decision.
+
+## Numbers
+
+- **A number is the package's own computation.** A program decodes and
+  encodes; the package reads the pixels and the samples, measures them
+  itself, and does itself the edits that are arithmetic: cropping, fitting,
+  compositing, fading, gain and summing. A number read from what a program
+  prints moves with the program's version and build, and two programs do not
+  mean the same thing by one word.
+- **The package computes with the operations whose results the language
+  fixes**: `+`, `-`, `*`, `/`, `Math.sqrt`, comparison, and `Math.floor` and
+  its like, each of which gives the one result IEEE 754 defines. Where it
+  needs a logarithm, a power, an exponential or a sine, it uses a function of
+  its own built from those. ECMAScript leaves `Math.log10`, `Math.pow`,
+  `Math.sin`, `Math.exp` and their like to each implementation's
+  approximation, and the runtimes the package runs under return different
+  bits from several of them, so a level in decibels taken with the runtime's
+  logarithm would differ between two harnesses. With functions of its own,
+  and its sums taken in one fixed order, the package gives the same number
+  from the same pixels or samples under every runtime and on every machine.
+- **Every measure gives its method beside its number**: what it was taken
+  from (which stream, which frames or samples, and whether every one was read
+  or a stated part), the decoder and its version where a program decoded
+  them, the thresholds it used and how the number is rounded. A number
+  without its method cannot be compared with another, and the method is what
+  tells two honest numbers apart.
+- **A count is whole, and any other number is kept to the digits its method
+  states**, rounded by the package to the nearest, a half away from zero. A
+  result then reads the same, digit for digit, wherever it was computed. A
+  number the file does not give, or that could not be taken, is absent with
+  the reason, never 0, and a result holds no infinity and nothing that is no
+  number: JSON cannot write either.
+- **What the same input promises depends on what read it**:
+  - what the package reads itself and computes (the pixels of a PNG, the
+    samples of a PCM WAV, and every number taken from them) is the same on
+    every machine and under every runtime;
+  - what a program decodes from a type that loses nothing (a FLAC, a
+    lossless WebP) has one right answer, which a correct build gives. The
+    result names the build, and the package promises no more than the build
+    does;
+  - where a program decodes a type that loses information, or encodes, the
+    result is the same under one build on one machine, and nothing is
+    promised across builds or machines;
+  - a file the package writes itself holds the same pixels or samples
+    everywhere. A WAV it writes has one layout and holds no time and no
+    name, so its bytes are the same too; a PNG's bytes follow the runtime's
+    compressor, which differs between runtimes. The bytes of a file a program
+    encodes are never promised across its versions.
+
+The terms mean one thing in every tool:
+
+- **Each value says where it came from**: read from a container's header,
+  counted by decoding, or worked out from the two. None is presented as
+  another. A header holds what the file's writer claimed (a frame count, a
+  duration), and a file that was cut short or edited keeps the old claim.
+- **A frame rate is a fraction.** The nominal rate, which the stream declares,
+  and the average rate, the frames over the duration, are each two whole
+  numbers (`30000/1001`), never a decimal. Whether the frames are evenly
+  spaced is told by their timestamps, never by comparing the two rates, and
+  where they are not, a frame's number is no time.
+- **A size is as stored or as shown.** As stored is the width and the height
+  of the decoded picture. As shown applies the sample aspect ratio, then the
+  rotation or the flip the container gives. A tool that measures pixels reads
+  them as stored, a tool that writes a still writes the frame as shown, and
+  each result says which it gives.
+- **Pixels are the stored samples as 8-bit RGBA**, in rows from the top, with
+  alpha not multiplied in: 0 is transparent and 255 opaque. No color profile,
+  gamma or tag is applied, since two files are compared by what they hold. A
+  sample of more than 8 bits is read by its upper byte, and the result says
+  so. A position is in pixels from the top left, and a box is its `x`, `y`,
+  `width` and `height`.
+- **A picture stored as luma and chroma becomes RGB by a conversion the
+  method names**: the matrix and the range, from the file's tags or, where it
+  has none, as the method says it took them, and how chroma was brought to
+  the size of luma. Where chroma is stored at a lower resolution than luma,
+  the result says so: such a picture does not hold a color for every pixel,
+  and no read claims that it does.
+- **Samples are as stored**: at the stream's own rate, in its own channels and
+  their order, as numbers where full scale is 1. A signed 16-bit sample is
+  divided by 32,768, and an unsigned one is centered first. The samples of a
+  codec that loses information are taken from the decoder as floating point,
+  so one past full scale is seen and not cut off on the way. Nothing is
+  resampled, mixed down or normalized before a measure unless the call asks,
+  and the method then says it.
+- **A time becomes a sample or a frame once, by a stated rule.** A position
+  in a sound is a whole number of samples from its start, and a time in
+  seconds is turned into the nearest one, a tie going to the later. For a
+  frame, the result gives the time asked for and the time of the frame taken,
+  with how it was sought. A time rounded twice, in a tool and again in a
+  program, can move a cut by a frame.
+- **A level is in decibels relative to full scale**: 20 times the base-10
+  logarithm of a magnitude, so a magnitude of 1 is 0 dB. A sample peak is the
+  largest magnitude among the decoded samples, and is exact; it is not the
+  peak of the sound between them. An RMS level is that of the root of the
+  mean square, so a sine that reaches full scale reads −3.01 dB. A magnitude
+  of 0 has no level: the result gives the magnitude and says so.
+- **Loudness is ITU-R BS.1770's, and its range EBU Tech 3342's**: the
+  integrated loudness in LUFS and the loudness range in LU, both computed by
+  the package from the samples. The method names the revision it follows. A
+  sound too short for a measure's blocks (400 milliseconds for the loudness,
+  3 seconds for its range), or with no block above the measure's gate, has no
+  such number: it is `not_run` with the reason, and nothing is padded to get
+  one.
+- **A true peak is an estimate, and says so.** It is the largest magnitude of
+  the signal oversampled as BS.1770 describes, in dBTP. It depends on the
+  filter that interpolates, which the method names, so two meters that follow
+  the standard can differ by a fraction of a decibel.
+- **Samples at full scale are counted; clipping is not claimed.** A read
+  counts the samples at full scale and the runs of them, each with its
+  channel, its start and its length. A sample is at full scale when it is the
+  largest or the smallest value its integer format holds, or, as floating
+  point, when its magnitude is at least 1. Whether a run is a clipped peak is
+  the reader's to say: one sample at full scale may be a peak that was
+  brought there on purpose.
+- **Silence is under the caller's level.** A sample is silent when its
+  magnitude, in every channel, is under a level the call gives. Where the
+  call gives none, a read reports digital silence alone, the samples that are
+  exactly 0, and names it so. Silence at the head and at the tail is the run
+  of such samples from either end, and a silent stretch inside is a run of at
+  least the length the call gives.
+- **Two colors match within a tolerance when no channel differs by more than
+  it**: a whole number of levels from 0 to 255, and 0 by default, where any
+  difference counts. A distance between two colors is named in the result,
+  and the one every tool has is the largest difference of a channel. Neither
+  is perceptual: each says how far apart the numbers are, never how visible
+  the difference is.
+- **How a level moves between two points, and how a channel count changes,
+  are named rules.** A fade and an envelope name their curve, and a change of
+  channels its matrix, each from a closed list this document gives by its
+  formula when the tool that uses it is added. None is implied, and a result
+  gives the level before and after a change of channels, by one named
+  measure.
+
+How the pixels and the samples are read:
+
+- **A PNG's pixels and a PCM WAV's samples are read by the package itself**,
+  over the runtime's `zlib` and nothing else: no program and no dependency. A
+  measure of such a file runs with no program installed, and what the package
+  writes itself, a PNG or a WAV, it reads back the same way. Its reader
+  checks a size before it allocates for it, and a file that does not fit its
+  own header is an error that names what is wrong, never a guess at the
+  picture or the sound.
+- **The pixels and the samples of every other type that holds them are read
+  through ffmpeg's decoder**, run with flags the package fixes, and the
+  result names the decoder and its version. Of a type that loses information
+  (a JPEG, a lossy WebP, most video and most compressed sound) the result
+  says that these are that decoder's pixels or samples: two decoders give
+  different ones, and so does one decoder under two sets of flags.
+- **An SVG has no pixels until it is drawn.** `rsvg-convert` draws it at the
+  size asked, and the result names the renderer, its version and the size.
