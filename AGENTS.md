@@ -71,4 +71,5 @@ tagged `v<version>`; consumers pin a tag or the same npm version.
 - `pnpm test`, `pnpm run typecheck`, `pnpm run format`, `pnpm run format:check`
 - Single file: `bun test <path>`
 - `pnpm run build && pnpm run smoke`, `pnpm run manifests:check`
+- With the media programs installed: `pnpm run build && pnpm run check:programs`
 - Hermes plugin (Python): `python -m unittest discover -s src/hermes/tests`
