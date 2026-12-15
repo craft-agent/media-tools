@@ -48,9 +48,10 @@ export function fakeProgram(dir: string, name: string, body = "exit 0"): string 
 
 /**
  * A fake of ffmpeg or ffprobe in `dir` that answers the version and the listing commands with what `build`
- * printed (see `printed`), and adds the arguments of each run to `<dir>/<name>.runs`.
+ * printed (see `printed`), and adds the arguments of each run to `<dir>/<name>.runs`. Run with anything else it
+ * does `otherwise`, a line of shell, or fails as a build does on an option it does not know.
  */
-export function fakeBuild(dir: string, name: ListedProgram, build: string): string {
+export function fakeBuild(dir: string, name: ListedProgram, build: string, otherwise?: string): string {
   const fixtures = fileURLToPath(new URL(`./fixtures/${build}/`, import.meta.url))
   return fakeProgram(
     dir,
@@ -60,7 +61,7 @@ export function fakeBuild(dir: string, name: ListedProgram, build: string): stri
       'case "$2" in',
       `  -version) /bin/cat "${fixtures}${name}-version.txt" ;;`,
       `  -protocols|-demuxers|-muxers|-decoders|-encoders|-filters) /bin/cat "${fixtures}\${2#-}.txt" ;;`,
-      "  *) echo \"Unrecognized option '$2'.\" >&2; exit 1 ;;",
+      `  *) ${otherwise ?? "echo \"Unrecognized option '$2'.\" >&2; exit 1"} ;;`,
       "esac",
     ].join("\n"),
   )
