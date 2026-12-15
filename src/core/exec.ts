@@ -62,6 +62,12 @@ export type ExecOptions = {
    * it is from that name needs it when it is started by another path than the one it was found under.
    */
   argv0?: string
+  /**
+   * Open files the child gets as its descriptors 3, 4 and so on, in this order. Each is shared with this process,
+   * its position included, so a file is opened for the child alone, and closed by whoever opened it once the call
+   * has settled.
+   */
+  files?: readonly number[]
 }
 
 export type ExecResult = {
@@ -136,7 +142,7 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       cwd: options.cwd,
       env: options.env,
       shell: false,
-      stdio: [options.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      stdio: [options.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe", ...(options.files ?? [])],
       detached: options.group === true,
       ...(options.argv0 === undefined ? {} : { argv0: options.argv0 }),
     })

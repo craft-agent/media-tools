@@ -35,6 +35,8 @@ export type RunOptions = {
   maxOutputBytes?: number
   /** The name the program is told it was started under, in place of `argv[0]`. */
   argv0?: string
+  /** Open files the program gets as its descriptors 3, 4 and so on; see `ExecOptions.files`. */
+  files?: readonly number[]
 }
 
 function childEnv(options: RunOptions): Record<string, string> {
@@ -91,6 +93,7 @@ export async function run(argv: readonly string[], options: RunOptions): Promise
       maxOutputBytes: limit,
       group: true,
       argv0: options.argv0,
+      files: options.files,
     })
   } catch (error) {
     throw spawnFailure(error, name)
