@@ -1085,8 +1085,12 @@ How the pixels and the samples are read:
   answering, or prints in a list's place something that is none, is reported
   as one that does not answer, never as a build without the item.
 - **A command of the command line, never a tool, says what was found**: each
-  program, where it is, its version, and whether the build has what the tools
-  need of it.
+  program, where it is, its version, and what its build lacks of what the
+  tools need. It names the directories of `PATH` that were not searched for
+  being relative or in the working directory, since that is how a program a
+  person did install comes to be not found. It prints lines for a person, and
+  ends with 0 when every program is found, answers and lacks nothing, with 1
+  otherwise.
 - **A program is handed only the file a tool judged, or a file the tool wrote
   in scratch.** It gets a judged file as a descriptor of its own and is told
   `/dev/fd/3`, the name of that descriptor. It is never handed a link, a URL,
