@@ -22,6 +22,21 @@ commit its tag names:
 gh api repos/craft-agent/media-tools/commits/v<version> --jq .sha
 ```
 
+## After installing
+
+The tools run `ffprobe`, `ffmpeg` and `rsvg-convert`, which a person installs:
+the package installs nothing. With them installed, this command of the
+package's command line says what the package finds:
+
+```sh
+npx -y -p @craftsamo/media-tools@<version> media-tools-cli programs
+```
+
+It prints each program's version and where it is, and ends with 0 when every
+one is found, answers and lacks nothing the tools need.
+[The media programs](programs.md) says how to install them, and what to set
+when a harness does not find a program a terminal does.
+
 ## OpenCode
 
 OpenCode V2 takes the package and its options in `opencode.json`:

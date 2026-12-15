@@ -71,6 +71,8 @@ The tools measure and transform, and never judge a look or a sound: a size, a
 byte cap and a loudness target reach a tool as arguments. They read local
 files only, call no generation model, and run `ffmpeg`, `ffprobe` and
 `rsvg-convert` where a person installed them, installing nothing.
+[`docs/programs.md`](docs/programs.md) says how to install the three and how
+to see what the package finds of them.
 
 [`docs/tools.md`](docs/tools.md) lists every tool with what it does and its
 write class.
@@ -81,6 +83,7 @@ write class.
 | ---------------------------------- | ----------------------------------------------------------------------------- |
 | [Install](docs/install.md)         | every harness's install steps and what to know after installing               |
 | [Tools](docs/tools.md)             | every tool, by toolset, with what it does and its write class                 |
+| [Programs](docs/programs.md)       | the programs the tools run, installing them, and seeing what was found        |
 | [Settings](docs/settings.md)       | the settings, their flags and variables, and where each harness reads them    |
 | [Permissions](docs/permissions.md) | which calls each harness asks about, and grants for writes no one can approve |
 | [Development](docs/development.md) | adding a tool, declaring its options, and the repository's layout             |
