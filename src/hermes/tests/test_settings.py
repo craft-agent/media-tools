@@ -58,7 +58,12 @@ class OptionFlagsTest(unittest.TestCase):
     def test_the_package_has_its_own_options(self) -> None:
         self.assertEqual(
             project.OPTIONS,
-            {"ffmpeg_path": "path", "ffprobe_path": "path", "rsvg_convert_path": "path"},
+            {
+                "input_dirs": {"type": "paths", "max": 20},
+                "ffmpeg_path": "path",
+                "ffprobe_path": "path",
+                "rsvg_convert_path": "path",
+            },
         )
 
     def test_each_kind_becomes_a_flag(self) -> None:
