@@ -98,11 +98,40 @@ describe("the directories of PATH that are searched", () => {
   test("are none when the working directory cannot be resolved", async () => {
     const ctx = contextOf(place)
     rmSync(place.cwd, { recursive: true })
-    expect(await planSearch(ctx)).toEqual({ cwd: undefined, directories: [] })
+    expect(await planSearch(ctx)).toEqual({ cwd: undefined, directories: [], unsearched: [] })
   })
 
   test("are none without an environment", async () => {
     expect((await planSearch({ cwd: place.cwd })).directories).toEqual([])
+  })
+})
+
+describe("the entries of PATH that are not searched", () => {
+  test("are those that are relative, and those that are there and lie in the working directory, each once", async () => {
+    const inside = join(place.cwd, "node_modules", ".bin")
+    mkdirSync(inside, { recursive: true })
+    symlinkSync(inside, join(place.root, "in"))
+    const listed = ["node_modules/.bin", inside, place.bin, ".", "", join(place.root, "in"), inside, "."]
+    expect((await planSearch(contextOf(place, listed))).unsearched).toEqual([
+      { listed: "node_modules/.bin", why: "relative" },
+      { listed: inside, why: "working_directory" },
+      { listed: ".", why: "relative" },
+      { listed: "", why: "relative" },
+      { listed: join(place.root, "in"), why: "working_directory" },
+    ])
+  })
+
+  test("are not those that lead nowhere, or are no directory, or come twice: nothing was passed over there", async () => {
+    for (const dir of [place.root, place.cwd]) writeFileSync(join(dir, "a-file"), "")
+    const absent = [join(place.root, "absent"), join(place.cwd, "absent")]
+    const files = [join(place.root, "a-file"), join(place.cwd, "a-file")]
+    const listed = [...absent, ...files, place.bin, place.bin]
+    expect(await planSearch(contextOf(place, listed))).toMatchObject({ directories: [place.bin], unsearched: [] })
+  })
+
+  test("hold the empty entry an empty PATH is, which stands for the current directory", async () => {
+    const empty = { directories: [], unsearched: [{ listed: "", why: "relative" }] }
+    for (const listed of [[], ["", ""]]) expect(await planSearch(contextOf(place, listed))).toMatchObject(empty)
   })
 })
 
@@ -187,7 +216,7 @@ describe("a program on PATH", () => {
     const second = another("second")
     const real = fakeProgram(second, "ffmpeg")
     fakeProgram(place.bin, "ffmpeg")
-    const search = { cwd: await treeOf(place.cwd), directories: [second] }
+    const search = { cwd: await treeOf(place.cwd), directories: [second], unsearched: [] }
     expect(await findProgram("ffmpeg", contextOf(place), search)).toMatchObject({ path: real })
   })
 })

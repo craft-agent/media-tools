@@ -44,10 +44,18 @@ export type MissingProgram = {
 export type ProgramLookup = FoundProgram | MissingProgram
 
 /**
- * What a lookup in `PATH` goes by, worked out once for a call: the working directory as the tree it is, undefined
- * when it cannot be resolved, and the directories that are searched, each by its real path.
+ * An entry of `PATH` that is not searched, as it is written, and why: it is relative, or it is a directory that
+ * lies in the working directory or is reached through a link of it. An empty entry stands for the current
+ * directory, and so does an empty `PATH`.
  */
-export type Search = { cwd: Tree | undefined; directories: readonly string[] }
+export type Unsearched = { listed: string; why: "relative" | "working_directory" }
+
+/**
+ * What a lookup in `PATH` goes by, worked out once for a call: the working directory as the tree it is, undefined
+ * when it cannot be resolved, the directories that are searched, each by its real path, and the entries that are
+ * not, for whoever tells a person why a program was not found.
+ */
+export type Search = { cwd: Tree | undefined; directories: readonly string[]; unsearched: readonly Unsearched[] }
 
 /** Whether `file` is a plain file the user may execute. */
 async function isProgram(file: string): Promise<boolean> {
@@ -60,17 +68,21 @@ async function isProgram(file: string): Promise<boolean> {
   }
 }
 
+/** Whether the path leads to a directory. */
+async function isDirectory(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 /**
  * Whether the real path `dir` can be an entry of a program's `PATH`: a directory, and one whose name holds no
  * separator of the list, which would make one entry read as two.
  */
 async function isSearchable(dir: string): Promise<boolean> {
-  if (dir.includes(delimiter)) return false
-  try {
-    return (await stat(dir)).isDirectory()
-  } catch {
-    return false
-  }
+  return !dir.includes(delimiter) && (await isDirectory(dir))
 }
 
 /**
@@ -82,14 +94,27 @@ async function isSearchable(dir: string): Promise<boolean> {
 export async function planSearch(ctx: LookupContext): Promise<Search> {
   const cwd = await treeOf(ctx.cwd)
   const directories: string[] = []
-  if (cwd === undefined) return { cwd, directories }
-  for (const listed of (ctx.runtime?.env.PATH ?? "").split(delimiter)) {
-    if (listed === "" || !isAbsolute(listed)) continue
+  const unsearched: Unsearched[] = []
+  const pass = (listed: string, why: Unsearched["why"]) => {
+    if (!unsearched.some((one) => one.listed === listed)) unsearched.push({ listed, why })
+  }
+  const path = ctx.runtime?.env.PATH
+  if (cwd === undefined || path === undefined) return { cwd, directories, unsearched }
+  for (const listed of path.split(delimiter)) {
+    if (!isAbsolute(listed)) {
+      pass(listed, "relative")
+      continue
+    }
     const dir = await leadsOutside(listed, cwd)
-    if (dir === undefined || directories.includes(dir) || !(await isSearchable(dir))) continue
+    if (dir === undefined) {
+      // One that leads to no directory is none to tell a person of; one that does was passed over for the tree.
+      if (await isDirectory(listed)) pass(listed, "working_directory")
+      continue
+    }
+    if (directories.includes(dir) || !(await isSearchable(dir))) continue
     directories.push(dir)
   }
-  return { cwd, directories }
+  return { cwd, directories, unsearched }
 }
 
 /** The program a setting names, when the setting is set: an absolute path, as the entry points already require. */
