@@ -23,6 +23,9 @@ export {
   type GrantRefusal,
 } from "./grant"
 export { isWithin } from "./paths"
+export { createPrograms } from "./programs/call"
+export { PROGRAM_SETTINGS, type ProgramName } from "./programs/names"
+export { reportPrograms, type ProgramReport, type ProgramsReport } from "./programs/report"
 export { ANY_TARGET, writeTargets } from "./targets"
 export {
   REQUIRES_USER_INTERACTION,
