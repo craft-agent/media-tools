@@ -869,24 +869,64 @@ How the pixels and the samples are read:
 
 - **A tool reads files only from the directories a call may read**: the
   working directory, the output directory and the directories the
-  `input_dirs` setting adds (a `paths` option, at most 20), judged by real
-  path, never inside the tools' own install directory or the directory the
-  grants are kept in. A measure and a still show what a file holds, so a tool
-  that read any path would show an agent a file its harness keeps from it.
-- **One file is read as a name in its directory.** The directory is judged by
-  the rule above, and the file is then opened by its name there, never
-  through a link, and only when it is a plain file within the limits. A path
-  outside what a call may read is refused as `forbidden`, in the same words
-  whether or not a file is there, so a call learns nothing of what it may not
-  read.
+  `input_dirs` setting adds (a `paths` option, at most 20), never the tools'
+  own install directory or the directory the grants are kept in. A measure
+  and a still show what a file holds, so a tool that read any path would show
+  an agent a file its harness keeps from it. Each of these directories is a
+  person's to answer for, with every directory on the way to it.
+- **A path is inside such a directory when it is spelled inside it**, as the
+  directory was given or by its real path. Nothing is looked at to tell, so a
+  path outside is refused as `forbidden` in the same words whatever is there,
+  and a call learns nothing of what it may not read. A path spelled outside
+  can still lead in, by a name the system or the person keeps outside these
+  directories, such as `/tmp` on macOS. Its names are taken one at a time
+  from the top and a link met out there is followed, up to the first name
+  that is spelled inside one of the directories or is one; the names after
+  that are followed by nobody, and refused when they lead out of it again.
+  Of such a path a call learns whether it leads in, and nothing else.
+- **From there a file is reached by names alone: no name on the way to it is
+  a link, and neither is its own.** A link is refused as a link, in the same
+  words whatever it leads to, and the caller names the file by where the link
+  leads. Following one would mean looking at what it leads to, and judging a
+  directory by where a path leads leaves a moment before the open in which a
+  name can come to lead elsewhere. A file is read only when it is a plain
+  file within the limits.
+- **The system itself keeps the open to those names.** On macOS one open follows
+  no link anywhere on the way and fails where one is. On Linux each directory
+  is held open and the next name is opened in it, through the name the system
+  keeps for the held directory itself, so no name is resolved twice. A system
+  that offers neither, and a Linux with no `/proc`, reads no file: an open
+  that could be led elsewhere is not made.
+- **What the tools keep is told by what a directory is**, by its device and
+  its number there, so another spelling of the tools' install directory or of
+  the grants' directory opens nothing in it. Each directory on the way to a
+  file is told so before anything in it is looked for: on Linux as it is
+  held, and on macOS by an open of its own that follows no link either. On
+  macOS the file is then opened by its whole path, so a kept directory
+  renamed onto the way in between is not told there. What is kept is the
+  directory a setting names as the call starts: one that lies in the working
+  directory and is given another name there is kept no longer, so the tools'
+  own directories belong outside it.
+- **A file is what a name in a directory holds, whatever else names it.** A
+  hard link in a directory a call may read is a file of that directory, also
+  when the same file has another name outside it.
 - **The file a tool judged is the file that is read.** A tool opens a file
-  once, and tells its kind, hashes it and reads it from that open file. A
-  program is handed that open file or a private copy of it, never a path to
-  resolve again: between two resolutions a path can come to name another
-  file.
+  and tells its kind, hashes it and reads it from that open file, by reads
+  that name their position. A name resolved twice can come to name another
+  file, so whatever opens the file again by its name takes it only when it is
+  the same file, by its device and its number there, and the call fails as
+  `stale` when it is another.
+- **Each reader of a file has an open of its own.** A program that reads the
+  file is handed a descriptor opened for it, under that check. One open file
+  cannot serve two readers: on macOS a program that opens the descriptor it
+  was handed shares its position with the tool and with the program before
+  it, so the second starts where the first stopped, while on Linux each open
+  has a position of its own.
 - **A file is named by a path, never a URL.** A path is absolute or relative
-  to the working directory. A URL is refused as `invalid_argument`: no tool
-  reaches the network, and a program is held to local files.
+  to the working directory. What starts with a scheme and `://` is a URL and
+  is refused as `invalid_argument`, before anything is looked at: no tool
+  reaches the network, and a program is held to local files. Anything else is
+  a path, also a name that starts with `data:`, and is judged as one.
 - **A file's kind is told from its bytes, never from its name**, against a
   closed list of containers and framings: PNG, JPEG, GIF, WebP, ICO and SVG;
   WAV, FLAC, MP3, AAC in ADTS and Ogg; MP4 and QuickTime, as one family;
@@ -1048,28 +1088,50 @@ How the pixels and the samples are read:
   program, where it is, its version, and whether the build has what the tools
   need of it.
 - **A program is handed only the file a tool judged, or a file the tool wrote
-  in scratch.** It is never handed a link, a URL, or a path as a call wrote
-  it (see "Files").
+  in scratch.** It gets a judged file as a descriptor of its own and is told
+  `/dev/fd/3`, the name of that descriptor. It is never handed a link, a URL,
+  or a path as a call wrote it (see "Files").
 - **The tool says what the file is; the program never guesses.** Every run of
   `ffprobe` or `ffmpeg` on a file names the demuxer, from the kind the tool
   told from the file's bytes, and lists the protocols the program may open,
   which are those of a local file. Left to guess, `ffprobe` takes a text file
   that holds a list of files, under a media file's name, for that list, and
   opens the files it names.
+- **The demuxers are a closed list, one for each kind of file the tools
+  admit**, and each reads the one file it is handed. The protocol keeps a
+  program to local files, not to this file: a demuxer that reads a list of
+  files or a pattern of names would open others, and is not on the list. The
+  demuxer of a QuickTime file is told to follow no track the file keeps
+  elsewhere. Every file a run of `ffprobe` or `ffmpeg` reads is an input
+  with its demuxer, and what is asked of the build and what the program is
+  told both come from those inputs.
 - **A tool builds the argument list.** No argument of a call is a command, a
   filter graph or an option of a program, and a text a call carries (a
   caption, a label) reaches a program as a file in scratch, never inside an
   argument the program parses. The arguments are then the tool's alone,
   whatever a model or a file wrote.
+- **A run is put together from its parts, in one place.** A tool gives the
+  options of a run, its inputs and what follows them, and the package writes
+  what every run of the program starts with and what makes each input one.
+  No tool writes the name a program opens a file by, or can leave out what
+  holds the program to that file.
 - **A program runs with no standard input, at most 4 threads and a bound on
   what is kept of its output**, beside the time limit every call has. The
   threads are bounded for each of decoding, filtering and encoding, since
   FFmpeg has no one bound and takes every core by default: a call then leaves
   cores to whatever else the machine runs, and an encoder whose bytes change
-  with its threads is given the same number everywhere. Of each of a
-  program's two outputs 8 MiB is kept, and a run that prints more is stopped
-  and fails; what it decodes reaches the tool as bytes, within the limits
-  below.
+  with its threads is given the same number everywhere. Of what a program
+  prints as text 8 MiB is kept of each output, and a run that prints more is
+  stopped and fails.
+- **What a program decodes reaches the tool from the program's standard
+  output**, as bytes in order, within a bound the tool gives from the limits
+  below. The tool is handed one chunk at a time and the next is read only
+  once it took the one before, so the program waits for a slow reader, and a
+  run that prints past the bound is stopped and fails whatever a header
+  claimed. A run counts only when its output came to its end: bytes that
+  stopped arriving are a failure, never a shorter result. A file in scratch
+  would do as well for speed, and would leave a half-written file to tell
+  from a whole one.
 - **A program gets an environment the runner builds**: `HOME`, `TMPDIR`, the
   locale and, as its `PATH`, the directories the lookup searched, and nothing
   else of the harness's. A variable left in by chance could point a program
