@@ -23,6 +23,7 @@ export {
   type GrantRefusal,
 } from "./grant"
 export { isWithin } from "./paths"
+export type { RunContext } from "./programs/ask"
 export { createPrograms } from "./programs/call"
 export { PROGRAM_SETTINGS, type ProgramName } from "./programs/names"
 export { reportPrograms, type ProgramReport, type ProgramsReport } from "./programs/report"

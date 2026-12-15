@@ -25,6 +25,7 @@ async function main(): Promise<void> {
     translations: ALL_TRANSLATIONS,
     env: process.env,
     ownDir: packageRoot(import.meta.url),
+    cwd: () => process.cwd(),
     readStdin,
     stdout: (text) => process.stdout.write(text),
     stderr: (text) => process.stderr.write(text),

@@ -363,6 +363,26 @@ function grantsFromText(flags: Record<string, string>, env: Environment, profile
 }
 
 /**
+ * Reads only the named tool options, as flags or their variables. Any other flag is refused, and the variables of
+ * other settings are not read, so a mistake in one of them cannot stop a command that does not use it.
+ */
+export function parseNamedOptions(
+  argv: string[],
+  env: Record<string, string | undefined>,
+  names: readonly string[],
+  profile: EntryProfile = PROJECT_PROFILE,
+): ToolOptions {
+  const declared = Object.entries(profileOptions(profile)).filter(([name]) => names.includes(name))
+  const only: EntryProfile = { ...profile, options: Object.fromEntries(declared) }
+  const flags = readFlags(argv, only)
+  const other = Object.keys(flags).find((name) => !names.includes(name))
+  if (other !== undefined) {
+    throw new ToolError("invalid_argument", `Unknown option "${settingOptions(only)[other]!.flag}".`)
+  }
+  return optionsFrom(flags, env, only)
+}
+
+/**
  * Reads the values of the package's own settings and the grants' context from
  * the command line and environment of a command that takes no other setting
  * (`target`): any other flag is `invalid_argument`.
