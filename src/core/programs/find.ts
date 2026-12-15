@@ -1,8 +1,9 @@
 import { constants } from "node:fs"
-import { access, realpath, stat } from "node:fs/promises"
+import { access, stat } from "node:fs/promises"
 import { basename, delimiter, isAbsolute, join } from "node:path"
 import { ToolError } from "../errors"
 import type { ToolContext } from "../tool"
+import { treeOf, type Tree } from "../paths"
 import { leadsOutside } from "./links"
 import { PROGRAM_SETTINGS, type ProgramName } from "./names"
 
@@ -43,19 +44,10 @@ export type MissingProgram = {
 export type ProgramLookup = FoundProgram | MissingProgram
 
 /**
- * What a lookup in `PATH` goes by, worked out once for a call: the real path of the working directory, undefined
+ * What a lookup in `PATH` goes by, worked out once for a call: the working directory as the tree it is, undefined
  * when it cannot be resolved, and the directories that are searched, each by its real path.
  */
-export type Search = { cwd: string | undefined; directories: readonly string[] }
-
-/** The real path of `path`; undefined when it cannot be resolved. */
-async function resolved(path: string): Promise<string | undefined> {
-  try {
-    return await realpath(path)
-  } catch {
-    return undefined
-  }
-}
+export type Search = { cwd: Tree | undefined; directories: readonly string[] }
 
 /** Whether `file` is a plain file the user may execute. */
 async function isProgram(file: string): Promise<boolean> {
@@ -88,7 +80,7 @@ async function isSearchable(dir: string): Promise<boolean> {
  * working directory cannot be resolved, nothing can be told to be outside it, so nothing is searched.
  */
 export async function planSearch(ctx: LookupContext): Promise<Search> {
-  const cwd = await resolved(ctx.cwd)
+  const cwd = await treeOf(ctx.cwd)
   const directories: string[] = []
   if (cwd === undefined) return { cwd, directories }
   for (const listed of (ctx.runtime?.env.PATH ?? "").split(delimiter)) {

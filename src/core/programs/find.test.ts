@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { isToolError } from "../errors"
+import { treeOf } from "../paths"
 import { findProgram, planSearch, toldName } from "./find"
 import { contextOf, fakeProgram, makePlace, type Place } from "./programs.testing"
 
@@ -57,6 +58,14 @@ describe("the directories of PATH that are searched", () => {
     expect(await searched([join(shouted, "bin"), place.bin.toUpperCase()])).toEqual([place.bin])
   })
 
+  test("leave out the working directory under a firmlink's other name, where the system has one", async () => {
+    const inside = join(place.cwd, "bin")
+    mkdirSync(inside)
+    const other = join("/System/Volumes/Data", inside)
+    if (!existsSync(other)) return
+    expect(await searched([other, place.bin])).toEqual([place.bin])
+  })
+
   test("are directories: a file listed in PATH is not one", async () => {
     const listed = join(place.root, "a-file")
     writeFileSync(listed, "")
@@ -93,7 +102,7 @@ describe("the directories of PATH that are searched", () => {
   })
 
   test("are none without an environment", async () => {
-    expect(await planSearch({ cwd: place.cwd })).toEqual({ cwd: place.cwd, directories: [] })
+    expect((await planSearch({ cwd: place.cwd })).directories).toEqual([])
   })
 })
 
@@ -178,7 +187,7 @@ describe("a program on PATH", () => {
     const second = another("second")
     const real = fakeProgram(second, "ffmpeg")
     fakeProgram(place.bin, "ffmpeg")
-    const search = { cwd: place.cwd, directories: [second] }
+    const search = { cwd: await treeOf(place.cwd), directories: [second] }
     expect(await findProgram("ffmpeg", contextOf(place), search)).toMatchObject({ path: real })
   })
 })

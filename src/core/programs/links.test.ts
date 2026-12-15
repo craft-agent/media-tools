@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { treeOf, type Tree } from "../paths"
 import { leadsOutside } from "./links"
 import { makePlace, type Place } from "./programs.testing"
 
 let place: Place
+/** The working directory of the place, as the tree it is. */
+let tree: Tree
 
-beforeEach(() => {
+beforeEach(async () => {
   place = makePlace()
+  tree = (await treeOf(place.cwd))!
 })
 
 afterEach(() => {
@@ -33,8 +37,8 @@ function link(target: string, ...at: string[]): string {
 describe("where a path leads", () => {
   test("is the path itself when no link is on the way", async () => {
     const real = file("cellar", "ffmpeg")
-    expect(await leadsOutside(real, place.cwd)).toBe(real)
-    expect(await leadsOutside(`${place.root}//cellar/./../cellar/ffmpeg`, place.cwd)).toBe(real)
+    expect(await leadsOutside(real, tree)).toBe(real)
+    expect(await leadsOutside(`${place.root}//cellar/./../cellar/ffmpeg`, tree)).toBe(real)
   })
 
   test("takes a `..` from where a link led, not from the path as it is written", async () => {
@@ -43,8 +47,8 @@ describe("where a path leads", () => {
     file("ffmpeg-beside")
     link(join(place.root, "store", "pack"), "current")
     // Written, `current/..` is the root of the place; followed, it is `store`.
-    expect(await leadsOutside(`${place.root}/current/../pack/ffmpeg`, place.cwd)).toBe(real)
-    expect(await leadsOutside(`${place.root}/current/../ffmpeg-beside`, place.cwd)).toBe(
+    expect(await leadsOutside(`${place.root}/current/../pack/ffmpeg`, tree)).toBe(real)
+    expect(await leadsOutside(`${place.root}/current/../ffmpeg-beside`, tree)).toBe(
       join(place.root, "store", "ffmpeg-beside"),
     )
   })
@@ -54,24 +58,24 @@ describe("where a path leads", () => {
     file("work", "ffmpeg")
     link(join(place.cwd, "sub"), "aside")
     // Written, `aside/../ffmpeg` is a file of the place's root, which is not there; followed, it is the tree's.
-    expect(await leadsOutside(`${place.root}/aside/../ffmpeg`, place.cwd)).toBeUndefined()
+    expect(await leadsOutside(`${place.root}/aside/../ffmpeg`, tree)).toBeUndefined()
   })
 
   test("is nowhere where a file is read as a directory, as the system has it", async () => {
     const note = file("cellar", "note")
     mkdirSync(join(place.root, "cellar", "bin"))
     for (const after of ["/", "/.", "/..", "/../bin", "/x"]) {
-      expect(await leadsOutside(`${note}${after}`, place.cwd)).toBeUndefined()
+      expect(await leadsOutside(`${note}${after}`, tree)).toBeUndefined()
     }
     // Through a link the same holds for the file the link leads to.
     const linked = link(note, "bin", "note")
-    expect(await leadsOutside(linked, place.cwd)).toBe(note)
-    expect(await leadsOutside(`${linked}/../bin`, place.cwd)).toBeUndefined()
+    expect(await leadsOutside(linked, tree)).toBe(note)
+    expect(await leadsOutside(`${linked}/../bin`, tree)).toBeUndefined()
   })
 
   test("is nowhere for a relative path", async () => {
-    expect(await leadsOutside("bin/ffmpeg", place.cwd)).toBeUndefined()
-    expect(await leadsOutside("", place.cwd)).toBeUndefined()
+    expect(await leadsOutside("bin/ffmpeg", tree)).toBeUndefined()
+    expect(await leadsOutside("", tree)).toBeUndefined()
   })
 
   test("is the end of a chain of links outside the tree, absolute or relative", async () => {
@@ -79,37 +83,56 @@ describe("where a path leads", () => {
     link(join("..", "cellar", "8.1", "bin", "ffmpeg"), "opt", "ffmpeg")
     link(join(place.root, "opt", "ffmpeg"), "alternatives", "ffmpeg")
     const first = link(join("..", "alternatives", "ffmpeg"), "bin", "ffmpeg")
-    expect(await leadsOutside(first, place.cwd)).toBe(real)
+    expect(await leadsOutside(first, tree)).toBe(real)
   })
 
   test("goes through a directory that is a link outside the tree", async () => {
     const real = file("store", "abc", "bin", "ffmpeg")
     link(join(place.root, "store", "abc"), "profile")
-    expect(await leadsOutside(join(place.root, "profile", "bin", "ffmpeg"), place.cwd)).toBe(real)
+    expect(await leadsOutside(join(place.root, "profile", "bin", "ffmpeg"), tree)).toBe(real)
   })
 
   test("is nowhere when the end is inside the tree", async () => {
     const carried = file("work", "tools", "ffmpeg")
-    expect(await leadsOutside(carried, place.cwd)).toBeUndefined()
-    expect(await leadsOutside(link(carried, "bin", "ffmpeg"), place.cwd)).toBeUndefined()
-    expect(await leadsOutside(link(join(place.cwd, "tools"), "bin", "tools"), place.cwd)).toBeUndefined()
+    expect(await leadsOutside(carried, tree)).toBeUndefined()
+    expect(await leadsOutside(link(carried, "bin", "ffmpeg"), tree)).toBeUndefined()
+    expect(await leadsOutside(link(join(place.cwd, "tools"), "bin", "tools"), tree)).toBeUndefined()
   })
 
   test("is nowhere when a link of the tree is on the way, though the end is outside it", async () => {
     const real = file("cellar", "ffmpeg")
     link(real, "work", "hop")
-    expect(await leadsOutside(link(join(place.cwd, "hop"), "bin", "ffmpeg"), place.cwd)).toBeUndefined()
+    expect(await leadsOutside(link(join(place.cwd, "hop"), "bin", "ffmpeg"), tree)).toBeUndefined()
     link(join(place.root, "cellar"), "work", "dir")
-    expect(await leadsOutside(link(join(place.cwd, "dir", "ffmpeg"), "bin", "ffprobe"), place.cwd)).toBeUndefined()
-    expect(await leadsOutside(join(place.cwd, "dir"), place.cwd)).toBeUndefined()
+    expect(await leadsOutside(link(join(place.cwd, "dir", "ffmpeg"), "bin", "ffprobe"), tree)).toBeUndefined()
+    expect(await leadsOutside(join(place.cwd, "dir"), tree)).toBeUndefined()
   })
 
   test("is nowhere for a link to nothing, a loop of links and a path that is not there", async () => {
-    expect(await leadsOutside(link(join(place.root, "absent"), "bin", "dangling"), place.cwd)).toBeUndefined()
+    expect(await leadsOutside(link(join(place.root, "absent"), "bin", "dangling"), tree)).toBeUndefined()
     link(join(place.root, "bin", "b"), "bin", "a")
     link(join(place.root, "bin", "a"), "bin", "b")
-    expect(await leadsOutside(join(place.root, "bin", "a"), place.cwd)).toBeUndefined()
-    expect(await leadsOutside(join(place.root, "none", "ffmpeg"), place.cwd)).toBeUndefined()
+    expect(await leadsOutside(join(place.root, "bin", "a"), tree)).toBeUndefined()
+    expect(await leadsOutside(join(place.root, "none", "ffmpeg"), tree)).toBeUndefined()
+  })
+
+  test("is nowhere under another name of the tree, which its real path does not show", async () => {
+    const carried = file("work", "tools", "ffmpeg")
+    const real = file("cellar", "ffmpeg")
+    link(real, "work", "hop")
+    // The same directory, as if it were known by a path that is not the one its files resolve to.
+    const renamed: Tree = { ...tree, path: join(place.root, "another-name") }
+    expect(await leadsOutside(carried, renamed)).toBeUndefined()
+    expect(await leadsOutside(link(join(place.cwd, "hop"), "bin", "ffmpeg"), renamed)).toBeUndefined()
+    expect(await leadsOutside(real, renamed)).toBe(real)
+  })
+
+  test("is nowhere through a firmlink's other name of the tree, where the system has one", async () => {
+    const carried = file("work", "tools", "ffmpeg")
+    const other = join("/System/Volumes/Data", carried)
+    if (!existsSync(other)) return
+    expect(await leadsOutside(other, tree)).toBeUndefined()
+    expect(await leadsOutside(join("/System/Volumes/Data", file("cellar", "ffmpeg")), tree)).toBeDefined()
   })
 
   test("tells a link of the tree by the directory it lies in, however that is spelled", async () => {
@@ -117,6 +140,6 @@ describe("where a path leads", () => {
     if (shouted === place.cwd || !existsSync(shouted)) return
     const real = file("cellar", "ffmpeg")
     link(real, "work", "hop")
-    expect(await leadsOutside(link(join(shouted, "hop"), "bin", "ffmpeg"), place.cwd)).toBeUndefined()
+    expect(await leadsOutside(link(join(shouted, "hop"), "bin", "ffmpeg"), tree)).toBeUndefined()
   })
 })
