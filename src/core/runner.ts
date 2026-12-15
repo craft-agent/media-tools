@@ -1,7 +1,7 @@
 import { basename } from "node:path"
 import { cut } from "./describe"
 import { ToolError } from "./errors"
-import { exec, type ExecResult } from "./exec"
+import { exec, type ByteSink, type ExecResult } from "./exec"
 
 /** The variables every program gets when they are set and not empty: enough to find itself and its files. */
 const BASE_PASS = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE"] as const
@@ -37,6 +37,8 @@ export type RunOptions = {
   argv0?: string
   /** Open files the program gets as its descriptors 3, 4 and so on; see `ExecOptions.files`. */
   files?: readonly number[]
+  /** Takes the program's stdout as bytes, within the sink's bound; `maxOutputBytes` then bounds stderr alone. */
+  bytes?: ByteSink
 }
 
 function childEnv(options: RunOptions): Record<string, string> {
@@ -71,8 +73,9 @@ function spawnFailure(error: unknown, name: string): unknown {
  * variables and the `pass` names read from `options.env` when set, `NO_COLOR`
  * and `TERM` switched to a plain terminal, then `set` over all of it.
  *
- * A program that is not found, cannot be run, outlives `timeoutMs` or prints
- * more than `maxOutputBytes` on one output throws a `ToolError`; an abort
+ * A program that is not found, cannot be run, outlives `timeoutMs`, prints
+ * more than `maxOutputBytes` on one output, or gives a sink more than its
+ * bound or less than all of its output throws a `ToolError`; an abort
  * rethrows its `AbortError`. A non-zero exit is returned, since what it means
  * is the caller's to decide (see `exitFailure`).
  *
@@ -82,6 +85,21 @@ function spawnFailure(error: unknown, name: string): unknown {
 export async function run(argv: readonly string[], options: RunOptions): Promise<ExecResult> {
   const name = options.name ?? basename(argv[0] ?? "")
   const limit = options.maxOutputBytes ?? MAX_OUTPUT_BYTES
+  // What a sink throws is the sink's failure, and says nothing of the program: a sink that found no file of its
+  // own must not read as a program that was not found. So it is kept, to be told from a failure to start.
+  let thrownBySink: { error: unknown } | undefined
+  const sink = options.bytes
+  const bytes: ByteSink | undefined = sink && {
+    max: sink.max,
+    async take(chunk) {
+      try {
+        await sink.take(chunk)
+      } catch (error) {
+        thrownBySink = { error }
+        throw error
+      }
+    },
+  }
   let result: ExecResult
   try {
     result = await exec([...argv], {
@@ -94,8 +112,10 @@ export async function run(argv: readonly string[], options: RunOptions): Promise
       group: true,
       argv0: options.argv0,
       files: options.files,
+      bytes,
     })
   } catch (error) {
+    if (thrownBySink?.error === error) throw error
     throw spawnFailure(error, name)
   }
   if (result.timedOut) {
@@ -108,6 +128,16 @@ export async function run(argv: readonly string[], options: RunOptions): Promise
     const mebibytes = Number((limit / MEBIBYTE).toPrecision(LIMIT_DIGITS))
     throw new ToolError("upstream_error", `${name} printed more than ${mebibytes} MiB.`, {
       details: { program: name, limit_bytes: limit },
+    })
+  }
+  if (result.bytesLimit && options.bytes) {
+    throw new ToolError("upstream_error", `${name} gave more than the ${options.bytes.max} bytes it may.`, {
+      details: { program: name, limit_bytes: options.bytes.max },
+    })
+  }
+  if (result.incomplete) {
+    throw new ToolError("upstream_error", `${name} did not give its output to the end.`, {
+      details: { program: name },
     })
   }
   return result

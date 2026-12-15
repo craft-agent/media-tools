@@ -68,7 +68,19 @@ export type ExecOptions = {
    * has settled.
    */
   files?: readonly number[]
+  /** Takes what the child prints on stdout as bytes, in place of keeping it as text: see `ByteSink`. */
+  bytes?: ByteSink
 }
+
+/**
+ * Where the bytes a child prints on stdout go, in order. While a promise `take` returned is pending nothing more
+ * is read, so the child waits for a slow taker and no more than a chunk is held. `max` is the most bytes the child
+ * may print: it is stopped when it prints more, and the chunk that passes the bound is not handed on.
+ *
+ * The call then waits for stdout to come to its end, however long the child has been gone, since every byte
+ * counts: the time limit is what ends a wait for an output something else keeps open.
+ */
+export type ByteSink = { take(chunk: Uint8Array): void | Promise<void>; max: number }
 
 export type ExecResult = {
   /** The exit code, or -1 when the child ended on a signal. */
@@ -77,10 +89,16 @@ export type ExecResult = {
   stderr: string
   /** The signal that ended the child, when one did. */
   signal?: string
-  /** Set when `timeoutMs` elapsed and the child was stopped for it. */
+  /** Set when `timeoutMs` elapsed and the child was stopped for it, or its stdout had not ended for a sink. */
   timedOut?: true
   /** Set when an output passed `maxOutputBytes` and the child was stopped for it. */
   outputLimit?: true
+  /** With `bytes`: how many bytes the sink was handed. */
+  bytes?: number
+  /** Set when stdout passed the sink's `max` and the child was stopped for it. */
+  bytesLimit?: true
+  /** Set when a sink's stdout closed without coming to its end, so the bytes handed on are not all of them. */
+  incomplete?: true
 }
 
 /** The `AbortError` that stands for an aborted signal, whatever reason the signal carries. */
@@ -153,9 +171,13 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
     const onLimit = () => {
       outputLimit = true
       stop()
+      // With a sink the call does not wait for the sink once the child is gone: nothing more is handed on.
+      if (sink) sinkDone()
     }
-    const stdout = collectText(child.stdout, options.maxOutputBytes, onLimit)
+    const sink = options.bytes
+    const stdout = sink ? () => "" : collectText(child.stdout, options.maxOutputBytes, onLimit)
     const stderr = collectText(child.stderr, options.maxOutputBytes, onLimit)
+
     if (options.stdin !== undefined) {
       // A child that exits without reading its stdin must not crash this process with EPIPE.
       child.stdin?.on("error", () => {})
@@ -164,6 +186,14 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
 
     let settled = false
     let timedOut = false
+    /** With a sink: the bytes handed on, and whether they passed the bound. */
+    let handed = 0
+    let bytesLimit = false
+    /** With a sink: whether every byte was taken to the end of stdout, or stdout broke off before it. */
+    let ended = false
+    let broke = false
+    /** Whether the child is gone and each of its outputs has closed. */
+    let closed = false
     let exitedWith: { code: number | null; killedBy: NodeJS.Signals | null } | undefined
     let killTimer: ReturnType<typeof setTimeout> | undefined
     let drainTimer: ReturnType<typeof setTimeout> | undefined
@@ -206,9 +236,26 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       settle(() => reject(abortError(signal!)))
     }
     signal?.addEventListener("abort", onAbort, { once: true })
+
+    /** Stops the child and rejects with what a sink threw. */
+    function fail(error: unknown) {
+      stop()
+      settle(() => reject(error))
+    }
+
     if (options.timeoutMs !== undefined) {
       timeoutTimer = setTimeout(() => {
-        if (!outputLimit) timedOut = stop()
+        if (outputLimit || bytesLimit) return
+        const stopped = stop()
+        if (!sink) {
+          timedOut = stopped
+          return
+        }
+        if (!stopped && ended) return
+        timedOut = true
+        // A child that was gone already has no exit to wait for: its output is kept open by something else, or
+        // held back by a taker, and the wait ends here.
+        if (!stopped) finish()
       }, options.timeoutMs)
     }
 
@@ -222,8 +269,58 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
           ...(killedBy ? { signal: killedBy } : {}),
           ...(timedOut ? { timedOut: true as const } : {}),
           ...(outputLimit ? { outputLimit: true as const } : {}),
+          ...(sink ? { bytes: handed } : {}),
+          ...(bytesLimit ? { bytesLimit: true as const } : {}),
+          ...(sink && !ended && !timedOut && !bytesLimit && !outputLimit ? { incomplete: true as const } : {}),
         })
       })
+
+    /**
+     * With a sink: settles once the child is gone and nothing more will be handed on, because every byte was
+     * taken, stdout broke off, or the child was stopped. Outputs that are still open get the drain time.
+     */
+    const sinkDone = () => {
+      if (settled || !exitedWith || !(ended || broke || bytesLimit || outputLimit || timedOut)) return
+      if (closed) finish()
+      else drainTimer ??= setTimeout(finish, DRAIN_MS)
+    }
+
+    if (sink && child.stdout) {
+      const stream: AsyncIterable<Buffer> = child.stdout
+      /**
+       * Hands stdout on chunk by chunk. The next chunk is read only once the sink has taken the one before, which
+       * is what makes the child wait: pausing the stream from a listener does not hold back a runtime that has
+       * more chunks at hand. The end counts only once the last chunk was taken, which can be after the child and
+       * its outputs are gone.
+       */
+      const handOn = async () => {
+        for await (const chunk of stream) {
+          if (settled || timedOut || outputLimit) return
+          if (handed + chunk.length > sink.max) {
+            bytesLimit = true
+            stop()
+            return
+          }
+          handed += chunk.length
+          try {
+            await sink.take(chunk)
+          } catch (error) {
+            // A stop that is under way keeps its reason: the call had given up on the sink before it failed.
+            if (!outputLimit && !timedOut) fail(error)
+            return
+          }
+        }
+        ended = true
+      }
+      handOn()
+        .catch(() => {
+          // The stream was destroyed or failed under the loop. No more of it can be handed on, so a child that
+          // still runs is stopped.
+          broke = true
+          if (!settled) stop()
+        })
+        .then(sinkDone)
+    }
 
     child.on("error", (error) => {
       clearTimeout(killTimer)
@@ -233,11 +330,15 @@ export function exec(argv: string[], options: ExecOptions): Promise<ExecResult> 
       clearTimeout(killTimer)
       if (group !== undefined) liveGroups.delete(group)
       exitedWith = { code, killedBy }
-      if (!settled) drainTimer = setTimeout(finish, DRAIN_MS)
+      if (settled) return
+      if (sink) sinkDone()
+      else drainTimer = setTimeout(finish, DRAIN_MS)
     })
     child.on("close", (code, killedBy) => {
       exitedWith ??= { code, killedBy }
-      finish()
+      closed = true
+      if (sink) sinkDone()
+      else finish()
     })
   })
 }
