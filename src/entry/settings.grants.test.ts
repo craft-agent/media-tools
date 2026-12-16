@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { homedir } from "node:os"
+import { userInfo } from "node:os"
 import { join } from "node:path"
 import {
   forwardedVariables,
@@ -51,7 +51,7 @@ describe.each(readers)("the grant settings of %s", (_name, read) => {
 
   test("expand ~ with HOME when absolute, else with the account's home", () => {
     expect(read(["--grants-dir=~/g"], { HOME: "/home/me" }).dir).toBe("/home/me/g")
-    expect(read(["--grants-dir=~/g"], { HOME: "relative" }).dir).toBe(join(homedir(), "g"))
+    expect(read(["--grants-dir=~/g"], { HOME: "relative" }).dir).toBe(join(userInfo().homedir, "g"))
   })
 
   test("take the default directory under XDG_STATE_HOME when it is absolute, else under the home", () => {

@@ -1,5 +1,5 @@
 import { expect } from "bun:test"
-import { homedir } from "node:os"
+import { userInfo } from "node:os"
 import { join } from "node:path"
 import { isToolError, type GrantContext } from "../core"
 import { NOTE_OPTION } from "./options.testing"
@@ -17,7 +17,7 @@ export const profile: EntryProfile = {
 /** The grants' context of settings that name no grant setting, read from an environment without `HOME` or `XDG_STATE_HOME`. */
 export const DEFAULT_GRANTS: GrantContext = {
   unattended: false,
-  dir: join(homedir(), ".local", "state", profile.name, "grants"),
+  dir: join(userInfo().homedir, ".local", "state", profile.name, "grants"),
   key: undefined,
 }
 

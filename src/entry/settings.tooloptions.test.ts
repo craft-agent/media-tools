@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { homedir } from "node:os"
+import { userInfo } from "node:os"
 import { join } from "node:path"
 import type { EntryProfile } from "./profile"
 import {
@@ -192,7 +192,9 @@ describe("path tool options", () => {
   test("takes the home directory from an absolute HOME in the given environment, else from the system", () => {
     expect(parseSettings(["--notes-dir=~/x"], { HOME: "/other" }, pathProfile).options.notes_dir).toBe("/other/x")
     for (const variables of [{ HOME: "relative/home" }, { HOME: "" }, {}]) {
-      expect(parseSettings(["--notes-dir=~/x"], variables, pathProfile).options.notes_dir).toBe(join(homedir(), "x"))
+      expect(parseSettings(["--notes-dir=~/x"], variables, pathProfile).options.notes_dir).toBe(
+        join(userInfo().homedir, "x"),
+      )
     }
   })
 

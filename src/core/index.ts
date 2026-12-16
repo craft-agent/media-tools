@@ -22,6 +22,7 @@ export {
   type GrantMatch,
   type GrantRefusal,
 } from "./grant"
+export { homeOf } from "./home"
 export { isWithin } from "./paths"
 export type { RunContext } from "./programs/ask"
 export { createPrograms } from "./programs/call"
