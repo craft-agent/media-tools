@@ -34,9 +34,11 @@ const START: Readonly<Record<ListedProgram, readonly string[]>> = {
 }
 
 /**
- * The demuxers a tool may name, one for each kind of file the tools admit ("Files" in the conventions). Each reads
- * the one file it is handed. A demuxer that reads a list of files, or a pattern of names, would open others, and
- * is none of these: the one protocol an input may be opened by keeps a program to local files, not to this file.
+ * The demuxers a tool may name, one for each kind of file the tools admit ("Files" in the conventions), and a
+ * second for a PNG: `png_pipe` gives the still picture of an animated one alone, and `apng` reads its frames.
+ * Each reads the one file it is handed. A demuxer that reads a list of files, or a pattern of names, would open
+ * others, and is none of these: the one protocol an input may be opened by keeps a program to local files, not to
+ * this file.
  */
 export const DEMUXERS = [
   "wav",
@@ -47,6 +49,7 @@ export const DEMUXERS = [
   "mov",
   "matroska",
   "png_pipe",
+  "apng",
   "jpeg_pipe",
   "gif",
   "webp_pipe",

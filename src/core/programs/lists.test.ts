@@ -66,7 +66,7 @@ describe("the formats and the codecs a build lists", () => {
 
   test("are read past two flags, as FFmpeg 4.4 prints them", () => {
     expect(sorted(parseFlagged(printed(OLD, "demuxers")))).toEqual(demuxers)
-    expect(sorted(parseFlagged(printed(OLD, "muxers")))).toEqual(muxers)
+    expect(sorted(parseFlagged(printed(OLD, "muxers")))).toEqual(["framecrc", ...muxers])
   })
 
   test("are read past three flags, one of them a device's, as FFmpeg 7.1 prints them", () => {

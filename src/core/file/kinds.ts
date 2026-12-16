@@ -77,6 +77,13 @@ export const DEMUXER_OF: Readonly<Record<DemuxedKind, Demuxer>> = {
   webm: "matroska",
 }
 
+/**
+ * The demuxer that reads the frames of an animated PNG. The one of its kind gives the still picture alone, and
+ * this one reads no PNG that holds no animation, so a decode picks between the two by what the file's header
+ * says.
+ */
+export const ANIMATED_PNG_DEMUXER = "apng" satisfies Demuxer
+
 /** The kinds as a sentence lists them: `PNG, JPEG or GIF`. */
 export function listKinds(kinds: readonly Kind[], last: "or" | "and"): string {
   const names = kinds.map((kind) => KIND_NAMES[kind])

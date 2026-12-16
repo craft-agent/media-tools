@@ -4,10 +4,10 @@ import { join } from "node:path"
 import { createPrograms } from "./call"
 import type { Need } from "./needs"
 import { contextOf, fakeBuild, fakeProgram, makePlace, type Place } from "./programs.testing"
-import { NEEDS, reportPrograms } from "./report"
+import { DECODE_NEED, NEEDS, reportPrograms } from "./report"
 import { DEMUXERS } from "./run"
 
-/** A build whose lists hold a WAV's demuxer and lack six of those the tools need. */
+/** A build whose lists hold a WAV's demuxer and lack seven of those the tools need. */
 const BUILD = "ffmpeg-7.1.6"
 const VERSION = "7.1.6-0+deb13u1"
 /** What a tool that reads a WAV needs of each program. */
@@ -34,9 +34,40 @@ describe("what the tools need of every build", () => {
   test("is to read each kind of file as a local file, and of ffmpeg to give what it decodes", () => {
     expect(NEEDS).toEqual([
       { program: "ffprobe", inputProtocols: ["file"], demuxers: DEMUXERS },
-      { program: "ffmpeg", inputProtocols: ["file"], outputProtocols: ["pipe"], demuxers: DEMUXERS },
+      {
+        program: "ffmpeg",
+        inputProtocols: ["file"],
+        outputProtocols: ["pipe"],
+        demuxers: DEMUXERS,
+        muxers: ["framecrc"],
+        encoders: ["rawvideo", "pcm_s16le"],
+        options: ["copyts", "autorotate", "enc_time_base", "fps_mode|vsync"],
+      },
       { program: "rsvg-convert" },
     ])
+  })
+
+  test("is of ffmpeg what a decode needs: a line for each frame, as stored, in a time base it is told", () => {
+    expect(DECODE_NEED).toEqual({
+      program: "ffmpeg",
+      outputProtocols: ["pipe"],
+      muxers: ["framecrc"],
+      encoders: ["rawvideo", "pcm_s16le"],
+      options: ["copyts", "autorotate", "enc_time_base", "fps_mode|vsync"],
+    })
+  })
+
+  test("is the option that turns the frame sync off by either of its names, whichever a build has", async () => {
+    for (const build of ["ffmpeg-4.4.2", "ffmpeg-9.1"]) {
+      const within = makePlace()
+      try {
+        fakeBuild(within.bin, "ffmpeg", build)
+        const ready = await createPrograms(contextOf(within)).check(DECODE_NEED)
+        expect([build, ready.ready]).toEqual([build, true])
+      } finally {
+        within.remove()
+      }
+    }
   })
 })
 
@@ -73,7 +104,7 @@ describe("what a person is told of the programs", () => {
   test("is what a build lacks of what the tools need, by name", async () => {
     fakeBuild(place.bin, "ffprobe", BUILD)
     const told = await report()
-    const lacks = ["mp3", "ogg", "jpeg_pipe", "gif", "webp_pipe", "ico"].map((name) => `demuxer ${name}`)
+    const lacks = ["mp3", "ogg", "apng", "jpeg_pipe", "gif", "webp_pipe", "ico"].map((name) => `demuxer ${name}`)
     expect(told.ok).toBe(false)
     expect(told.programs[0]).toMatchObject({
       name: "ffprobe",

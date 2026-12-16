@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { DEMUXERS } from "../programs/run"
-import { DEMUXER_OF, isPicture, KIND_NAMES, KINDS, listKinds, PICTURE_KINDS } from "./kinds"
+import { ANIMATED_PNG_DEMUXER, DEMUXER_OF, isPicture, KIND_NAMES, KINDS, listKinds, PICTURE_KINDS } from "./kinds"
 
 describe("the kinds of file", () => {
   test("are each named once, by a word a tool ID could hold", () => {
@@ -33,8 +33,9 @@ describe("the kinds of file", () => {
     expect(Object.keys(DEMUXER_OF).sort()).toEqual(KINDS.filter((kind) => kind !== "svg").sort())
   })
 
-  test("leave no demuxer of the closed list without a kind", () => {
-    expect([...new Set(Object.values(DEMUXER_OF))].sort()).toEqual([...DEMUXERS].sort())
+  test("leave no demuxer of the closed list without a kind: a PNG has a second, for its frames", () => {
+    expect(ANIMATED_PNG_DEMUXER).toBe("apng")
+    expect([...new Set([...Object.values(DEMUXER_OF), ANIMATED_PNG_DEMUXER])].sort()).toEqual([...DEMUXERS].sort())
   })
 
   test("are pictures or not: the six whose headers the package reads itself", () => {
