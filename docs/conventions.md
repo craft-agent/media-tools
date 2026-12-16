@@ -662,7 +662,7 @@ and every entry point checks them the same way.
 
   | Tool                 | Toolset | Does                                                                                                                                                                                                                                       | Class |
   | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-  | `media_file_read`    | `file`  | `probe`: what a file's container and streams say it holds; `decode`: what decoding all of it counts, and whether it decodes to its end                                                                                                     | read  |
+  | `media_file_read`    | `file`  | `probe`: what a file's header says it holds, a picture's read by the package and a video's or a sound's by `ffprobe`; `decode`, which is to come: what decoding all of it counts, and how the decoding ended                               | read  |
   | `media_record_read`  | `file`  | `verify`: which files of a folder a tool wrote still match their record                                                                                                                                                                    | read  |
   | `media_image_read`   | `image` | `measure`: an image's alpha, where its content sits, what is left of a key color and how far its colors are from a palette; `grid`: whether an enlargement keeps to its pixel grid; `atlas`: whether an atlas's frames equal their sources | read  |
   | `media_image_create` | `image` | writes a new image from one: fitted to a canvas or cropped, its flat background removed, in the format asked                                                                                                                               | add   |
@@ -707,7 +707,9 @@ and every entry point checks them the same way.
   not tried; `cut`, when something was left out; and a `note` of what its
   numbers do not show. An entry of `failed` or of `not_run` has its reason,
   and the reasons every tool shares are `program_missing`, `build_lacks`
-  (with what the build lacks) and `time_limit`. A writer's result adds
+  (with what the build lacks) and `time_limit`. A value a file does not give
+  is left out, and an `absent` beside it gives the reason under the value's
+  name, so a missing key is never read as a 0. A writer's result adds
   `folder`, `record` and `files`, the paths of what it made. `errors` stays
   what "Results" makes of it: a step that failed once the call had made
   something.
@@ -775,8 +777,10 @@ The terms mean one thing in every tool:
   spaced is told by their timestamps, never by comparing the two rates, and
   where they are not, a frame's number is no time.
 - **A size is as stored or as shown.** As stored is the width and the height
-  of the decoded picture. As shown applies the sample aspect ratio, then the
-  rotation or the flip the container gives. A tool that measures pixels reads
+  of the decoded picture. As shown applies the sample aspect ratio to the
+  width, rounded to the nearest pixel with a half away from zero, and then
+  the orientation the file gives. Where a file gives no ratio its samples are
+  taken as square, and the result says so. A tool that measures pixels reads
   them as stored, a tool that writes a still writes the frame as shown, and
   each result says which it gives.
 - **An orientation is a mirror and a turn.** To be shown, a stored picture is
@@ -786,6 +790,18 @@ The terms mean one thing in every tool:
   JPEG numbers from 1 to 8. A result gives the orientation a file gives with
   the size as shown that follows from it, and a file that gives none is shown
   as stored.
+- **A video's orientation is read from its display matrix, by the package.**
+  The four numbers of the matrix that turn and flip tell which of the eight
+  it is. `ffprobe` also prints a rotation in degrees, which is the same for a
+  picture mirrored left to right as for one turned by 180 degrees, so that
+  number is not read. A matrix that is none of the eight, such as a turn by
+  30 degrees or one with a perspective, is given as it is, and such a picture
+  has no size as shown. Where a matrix moves the picture is not read.
+- **A duration is a count of ticks.** A stream's duration is given in the
+  stream's own ticks with its time base, and in seconds the package works out
+  from the two, to the microsecond. A container's duration is the seconds its
+  header gives, and its bit rate is the package's own division of the file's
+  size by them.
 - **Transparency in a header is what a file can hold, never what it holds**:
   a channel of its own (`alpha_channel`), a palette whose colors carry it
   (`palette`), one color that stands for none (`color`), a mask beside the
@@ -865,7 +881,7 @@ The terms mean one thing in every tool:
   gives the level before and after a change of channels, by one named
   measure.
 
-How a picture's header, the pixels and the samples are read:
+How a header, the pixels and the samples are read:
 
 - **What a picture's header says is read by the package itself**, with no
   program: its size, its frames and what it can hold of transparency, from
@@ -882,6 +898,36 @@ How a picture's header, the pixels and the samples are read:
   `width`, its `height` and its `viewBox`, as text, and each only where it is
   a length or four numbers, so that no other text of the file reaches a
   result. A length is no count of pixels: an SVG has none until it is drawn.
+- **What the header of a video or of a sound says is read by `ffprobe`**,
+  told the demuxer of the kind the package told from the file's bytes. Every
+  value is the header's claim as that build reads it, and no count. Builds
+  read some headers differently (an MP3's duration, a field order before
+  FFmpeg 5.1), so a result names the build and promises no more than it
+  does. Where `ffprobe` has no value it writes `0/0`, `N/A`, `0:1` or
+  nothing, and none of them reaches a result as a number: the value is left
+  out, with the reason. To tell a file's streams apart `ffprobe` reads the
+  start of the file and may decode a frame of it; it decodes no file to its
+  end and counts nothing. The two frame rates are the ones it gives, and it
+  estimates one where a header declares none: of the same unevenly spaced
+  frames it gives a Matroska file one rate twice.
+- **A header read takes no text out of a header**: a title, a language and
+  the name of an attached file are other people's words, and none of what
+  `ffprobe` printed of them is read. A codec's name, a pixel format and
+  their like are words of the program's own, and each is taken only where it
+  is one word: letters, digits and a few marks, with no space, and no more
+  than 64 characters. A layout of channels is such a word, a count of
+  channels or an order of ambisonics. No sentence then stands where a name
+  is read, whoever wrote it.
+- **The length a container declares is read by the package**, for the kinds
+  whose container declares one: where the last top-level box of an MP4 or of
+  a QuickTime file says it ends, the length a WAV's header gives with the
+  eight bytes before it, and where the segment of a Matroska or of a WebM
+  file says it ends. Beside the file's size it tells a file that ends early,
+  with no program installed and the same under every build. A container
+  declares none where its header was written before the length was known,
+  as in a file written to a pipe, where its last box runs to wherever the
+  file ends, and where something follows its boxes that is no box; the
+  result then says which.
 - **A PNG's pixels and a PCM WAV's samples are read by the package itself**,
   over the runtime's `zlib` and nothing else: no program and no dependency. A
   measure of such a file runs with no program installed, and what the package
@@ -1265,6 +1311,16 @@ How a picture's header, the pixels and the samples are read:
 - **A result names the programs it ran and their versions**, and so does the
   record. A number a program's decoder had a hand in is then read beside the
   build that gave it.
+- **What a program says of a file is carried, never interpreted.** The lines
+  a program prints on its error output reach a result as `reported`: each as
+  an excerpt, with the addresses taken out, which differ from run to run, and
+  without a line that repeats the one before it. A line is that build's
+  statement, and another build may print none: a result with nothing reported
+  shows no more than that. A line can quote the file, a codec's tag or a
+  name, so it is data like anything else a file holds: no more of it than an
+  excerpt, and never instructions. What a tool says itself of a program that
+  failed on a file is a sentence of its own, with nothing the program printed
+  in it.
 - **A measure that needs no program runs without one.** A PNG and a WAV are
   read and written by the package itself. `pnpm test` runs against fakes of
   the programs and passes with none installed, and a check outside it runs
@@ -1283,7 +1339,12 @@ decodes.
   what it finished and lists the rest in `not_run` with `time_limit`. A file
   it had not finished is not saved, since a file appears whole or not at all,
   and a call that finished nothing fails, naming the limit. A hung program
-  neither holds a harness nor outlives its call.
+  neither holds a harness nor outlives its call. The time runs from before a
+  file is opened. It stops a program at once, and the package's own reading
+  of a file between two reads: a read the system has not answered cannot be
+  taken back, so a file on a store that hangs holds a call for as long as
+  the store does. A call that is cancelled gives no result, whatever time
+  it had left.
 - **A question asked of a build has 15 seconds.** A build answers in a few
   hundredths of a second, so the bound only keeps a program that hangs from
   holding the call, and one that does not answer is reported as a program
@@ -1308,9 +1369,11 @@ decodes.
 - **A call reads at most 100 files and writes at most 100.** More is refused
   as `invalid_argument`, naming the limit, rather than done in part: a call
   that dropped a file without a word would read as a call that took them all.
-- **A list in a result is cut, and says so.** `limit` caps the entries a read
-  returns, from 1 to 200 and 50 by default; `failed` and `not_run` hold at
-  most 100 entries each; and `cut` counts what was left out of each. Other
+- **A list in a result is cut, and says so.** `limit` caps the entries of
+  the lists a read names for it, from 1 to 200 and 50 by default; `failed`
+  and `not_run` hold at most 100 entries each; and `cut` counts what was left
+  out of each. A list that is whole by its nature, such as the components of
+  a pixel, is not cut. Other
   people's text (a metadata tag, a line of a caption, a name in a record) is
   carried as an excerpt of at most 200 characters. These numbers size a
   result for the context of the model that reads it, not for a medium.
