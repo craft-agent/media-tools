@@ -1,6 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { makePlace, runsOf, type Place } from "../programs/programs.testing"
-import { NEWEST, OLDEST, VERSIONS, fakeDecode, put, recordingPath } from "./file.testing"
+import { isAbortError } from "../errors"
+import { contextOf, fakeBuild, fakeProgram, makePlace, runsOf, type Place } from "../programs/programs.testing"
+import { decodeFile } from "./decode"
+import {
+  NEWEST,
+  OLDEST,
+  VERSIONS,
+  decodingPath,
+  fakeDecode,
+  put,
+  recordingPath,
+  replay,
+  untilStarted,
+} from "./file.testing"
 import { read } from "./read.testing"
 import { DECODE_NOTE, type FileReadOutput } from "./schemas"
 
@@ -322,5 +334,177 @@ describe("decode of a file there is nothing to decode in", () => {
     expect([result.stream_count, result.not_run.length, result.cut]).toEqual([130, 100, { not_run: 30 }])
     expect(result.not_run.at(-1)).toMatchObject({ index: 99, reason: "build_lacks" })
     expect([result.decoded, result.ended, runOnFile("ffmpeg")]).toEqual([undefined, undefined, undefined])
+  })
+})
+
+describe("decode without its programs", () => {
+  const missing = (program: "ffprobe" | "ffmpeg"): FileReadOutput["not_run"][number] => ({
+    what: "decode",
+    reason: "program_missing",
+    program,
+    detail: `${program} is in no directory of PATH that is searched. A person installs it, or names it with the ${program}_path setting.`,
+  })
+
+  test("still gives what the package read itself, and names both programs in one result", async () => {
+    const path = put(place, "cut.mp4")
+    expect(await decode(path)).toEqual({
+      report_version: 1,
+      method: "decode",
+      path,
+      kind: "mp4",
+      size_bytes: 2172,
+      declared_bytes: 2715,
+      reported: [],
+      programs: [],
+      failed: [],
+      not_run: [missing("ffprobe"), missing("ffmpeg")],
+      note: DECODE_NOTE,
+    })
+  })
+
+  test("names ffprobe alone where ffmpeg is there, and decodes nothing without the streams it reads", async () => {
+    const path = put(place, "clip.mp4")
+    fakeBuild(place.bin, "ffmpeg", NEWEST, replay("clip.mp4"))
+    const result = await decode(path)
+    expect(result.not_run).toEqual([missing("ffprobe")])
+    expect([result.decoded, result.ended, runOnFile("ffmpeg")]).toEqual([undefined, undefined, undefined])
+    expect(result.programs).toEqual([RAN[1]!])
+  })
+
+  test("names ffmpeg alone where ffprobe is there, and still counts the file's streams", async () => {
+    const path = put(place, "clip.mp4")
+    fakeBuild(place.bin, "ffprobe", NEWEST, `/bin/cat "${recordingPath("clip.mp4", NEWEST)}"`)
+    const result = await decode(path)
+    expect(result.not_run).toEqual([missing("ffmpeg")])
+    expect([result.stream_count, result.decoded, result.ended, result.programs]).toEqual([
+      2,
+      undefined,
+      undefined,
+      [RAN[0]!],
+    ])
+  })
+
+  test("says that the time passed before ffmpeg had said what its build holds, where ffprobe is missing", async () => {
+    const path = put(place, "clip.mp4")
+    // It says its version, and takes longer than the call has for anything else it is asked.
+    fakeProgram(place.bin, "ffmpeg", 'case "$2" in -version) echo "ffmpeg version 9.1" ;; *) /bin/sleep 30 ;; esac')
+    const started = performance.now()
+    const result = await decodeFile({ method: "decode", path }, contextOf(place), 1500)
+    expect(performance.now() - started).toBeLessThan(10_000)
+    expect(result.not_run).toEqual([
+      missing("ffprobe"),
+      {
+        what: "decode",
+        reason: "time_limit",
+        program: "ffmpeg",
+        detail: "The call's time of 2 seconds passed before ffmpeg was started.",
+      },
+    ])
+    expect([result.decoded, result.ended]).toEqual([undefined, undefined])
+  })
+
+  test("still gives a picture's facts", async () => {
+    const path = put(place, "animated.gif")
+    const result = await decode(path)
+    expect(result.picture).toMatchObject({ frames: 5 })
+    expect(result.not_run.map(({ what, program }) => [what, program])).toEqual([
+      ["decode", "ffprobe"],
+      ["decode", "ffmpeg"],
+    ])
+  })
+})
+
+describe("decode with an ffprobe that gives no streams", () => {
+  test("lists the decode as failed, carries what the program said, and does not start ffmpeg", async () => {
+    const path = put(place, "clip.mp4")
+    const said = "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x55d0c8a3e2c0] moov atom not found"
+    fakeDecode(place, "clip.mp4", { probe: `echo "${said}" >&2; echo "{}"; exit 1` })
+    const result = await decode(path)
+    expect(result.failed).toEqual([
+      { what: "decode", reason: "program_failed", program: "ffprobe", detail: "ffprobe ended with exit 1." },
+    ])
+    expect(result.reported).toEqual(["[mov,mp4,m4a,3gp,3g2,mj2 @ 0x*] moov atom not found"])
+    expect([result.not_run, result.stream_count, result.decoded, result.ended]).toEqual([
+      [],
+      undefined,
+      undefined,
+      undefined,
+    ])
+    expect(runsOf(place.bin, "ffmpeg")).toEqual([])
+  })
+
+  test("says that ffprobe printed no header, where its streams are not numbered as they are listed", async () => {
+    const path = put(place, "clip.mp4")
+    fakeDecode(place, "clip.mp4", { probe: `echo '{"streams": [{"index": 4, "codec_type": "video"}], "format": {}}'` })
+    expect((await decode(path)).failed).toEqual([
+      {
+        what: "decode",
+        reason: "unreadable_output",
+        program: "ffprobe",
+        detail: "ffprobe printed no header that can be read.",
+      },
+    ])
+  })
+})
+
+describe("decode within the call's time", () => {
+  test("gives what it counted up to there, says that the time stopped it, and lists the rest as not run", async () => {
+    const path = put(place, "clip.mp4")
+    fakeDecode(place, "clip.mp4", { decode: `/bin/cat "${decodingPath("clip.mp4", NEWEST)}"; /bin/sleep 30` })
+    const started = performance.now()
+    const result = await decodeFile({ method: "decode", path }, contextOf(place), 1500)
+    expect(performance.now() - started).toBeLessThan(10_000)
+    expect(result).toMatchObject({ ended: "time_limit", stream_count: 2, failed: [], reported: [] })
+    expect(result.decoded?.map(({ frames, samples }) => frames ?? samples)).toEqual([10, 22050])
+    expect(result.not_run).toMatchObject([{ what: "decode", reason: "time_limit", program: "ffmpeg" }])
+  })
+
+  test("decodes nothing where no time is left, and still says what the file is", async () => {
+    const path = put(place, "clip.mp4")
+    fakeDecode(place, "clip.mp4")
+    const result = await decodeFile({ method: "decode", path }, contextOf(place), 0)
+    expect(result).toMatchObject({ kind: "mp4", size_bytes: 4729, declared_bytes: 4729, programs: [] })
+    expect(result.not_run).toEqual([
+      {
+        what: "decode",
+        reason: "time_limit",
+        program: "ffprobe",
+        detail: "The call's time of 0 seconds passed before ffprobe had read the header.",
+      },
+    ])
+    expect([runsOf(place.bin, "ffprobe"), runsOf(place.bin, "ffmpeg")]).toEqual([[], []])
+  })
+
+  test("gives no result where the call was cancelled", async () => {
+    const call = new AbortController()
+    const path = put(place, "clip.mp4")
+    fakeDecode(place, "clip.mp4", { decode: "/bin/sleep 30" })
+    const result = decodeFile({ method: "decode", path }, { ...contextOf(place), signal: call.signal }).catch(
+      (error: unknown) => error,
+    )
+    await untilStarted(place, "ffmpeg")
+    call.abort()
+    expect(isAbortError(await result)).toBe(true)
+  })
+
+  test("keeps what stopped the whole decoding where the streams it left out fill the list", async () => {
+    const path = put(place, "clip.mp4")
+    const unknown = Array.from({ length: 130 }, (_, index) => ({
+      index: index + 1,
+      codec_type: "audio",
+      codec_name: "nope",
+    }))
+    const video = { index: 0, codec_type: "video", codec_name: "h264", time_base: "1/10240" }
+    fakeDecode(place, "clip.mp4", {
+      probe: `echo '${JSON.stringify({ streams: [video, ...unknown], format: {} })}'`,
+      decode: `/bin/cat "${decodingPath("silent.mp4", NEWEST)}"; /bin/sleep 30`,
+    })
+    const result = await decodeFile({ method: "decode", path }, contextOf(place), 1500)
+    expect(result).toMatchObject({ ended: "time_limit", stream_count: 131, cut: { not_run: 31 } })
+    expect(result.decoded).toMatchObject([{ index: 0, frames: 10 }])
+    expect(result.not_run).toHaveLength(100)
+    expect(result.not_run[0]).toMatchObject({ what: "decode", reason: "time_limit", program: "ffmpeg" })
+    expect(result.not_run[0]).not.toHaveProperty("index")
+    expect(result.not_run[1]).toMatchObject({ index: 1, reason: "build_lacks" })
   })
 })
