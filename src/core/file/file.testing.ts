@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { fakeBuild, type Place } from "../programs/programs.testing"
 import { sourceOfBytes, type ByteSource } from "./source"
 import type { Rule, Told } from "./tell/rule"
 
@@ -22,6 +24,30 @@ export function recordingPath(name: string, build: RecordedBuild = OLDEST): stri
 /** What a build of ffprobe printed for a fixture: a recording, which the README of the fixtures describes. */
 export function recorded(build: RecordedBuild, name: string): string {
   return readFileSync(recordingPath(name, build), "utf8")
+}
+
+/** The build a fake ffprobe answers as when it is asked what it is and holds, and the version it says. */
+const FAKE_BUILD = OLDEST
+export const FAKE_VERSION = "4.4.2-0ubuntu0.22.04.1"
+
+/**
+ * Puts a fake ffprobe into a place. It answers the questions a build is asked as FFmpeg 4.4.2 did, and run on a
+ * file it does `run`, a line of shell: unless told otherwise, it prints what that build printed for `name`.
+ */
+export function fakeFfprobe(place: Place, name: string, run = `/bin/cat "${recordingPath(name)}"`): void {
+  fakeBuild(place.bin, "ffprobe", FAKE_BUILD, run)
+}
+
+/** Puts a fixture into the working directory of a place, under its own name or another, and gives its path. */
+export function put(place: Place, name: string, as = name): string {
+  return putBytes(place, as, fixture(name))
+}
+
+/** Puts a file of these bytes into the working directory of a place, and gives its path. */
+export function putBytes(place: Place, name: string, bytes: Uint8Array | string): string {
+  const path = join(place.cwd, name)
+  writeFileSync(path, bytes)
+  return path
 }
 
 /** Bytes put together from single bytes, texts of ASCII and runs of bytes, in the order given. */
