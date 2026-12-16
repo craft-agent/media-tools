@@ -43,6 +43,16 @@ export const KIND_NAMES: Readonly<Record<Kind, string>> = {
   webm: "WebM",
 }
 
+/** The kinds that are pictures: the package reads what their headers say itself, with no program. */
+export const PICTURE_KINDS = ["png", "jpeg", "gif", "webp", "ico", "svg"] as const satisfies readonly Kind[]
+
+export type PictureKind = (typeof PICTURE_KINDS)[number]
+
+/** Whether a kind is a picture. */
+export function isPicture(kind: Kind): kind is PictureKind {
+  return (PICTURE_KINDS as readonly Kind[]).includes(kind)
+}
+
 /** A kind that ffprobe and ffmpeg read. An SVG is none: it is drawn, and has no demuxer. */
 export type DemuxedKind = Exclude<Kind, "svg">
 

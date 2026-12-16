@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { DEMUXERS } from "../programs/run"
-import { DEMUXER_OF, KIND_NAMES, KINDS, listKinds } from "./kinds"
+import { DEMUXER_OF, isPicture, KIND_NAMES, KINDS, listKinds, PICTURE_KINDS } from "./kinds"
 
 describe("the kinds of file", () => {
   test("are each named once, by a word a tool ID could hold", () => {
@@ -35,6 +35,11 @@ describe("the kinds of file", () => {
 
   test("leave no demuxer of the closed list without a kind", () => {
     expect([...new Set(Object.values(DEMUXER_OF))].sort()).toEqual([...DEMUXERS].sort())
+  })
+
+  test("are pictures or not: the six whose headers the package reads itself", () => {
+    expect(KINDS.filter(isPicture)).toEqual(["png", "jpeg", "gif", "webp", "ico", "svg"])
+    expect([...PICTURE_KINDS]).toEqual(KINDS.filter(isPicture))
   })
 
   test("are listed as a sentence lists them", () => {
