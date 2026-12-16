@@ -1,6 +1,7 @@
 import { lstat, readlink } from "node:fs/promises"
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path"
-import { ToolError } from "./errors"
+import { ToolError, isToolError } from "./errors"
+import { judgeOutputDir, outputDirOf } from "./output/dir"
 import { isInTree, isInside, treeOf, type Tree } from "./paths"
 import type { ToolContext } from "./tool"
 
@@ -8,7 +9,7 @@ import type { ToolContext } from "./tool"
 export const INPUT_DIRS_OPTION = "input_dirs"
 
 /** The parts of a call's context the rule reads. */
-export type ReadableContext = Pick<ToolContext, "cwd" | "ownDir" | "options" | "grants">
+export type ReadableContext = Pick<ToolContext, "cwd" | "ownDir" | "options" | "grants" | "runtime">
 
 /** The most links that are followed outside the roots before a path is given up, as a system gives one up. */
 const MAX_LINKS = 40
@@ -41,7 +42,7 @@ export function pathIn(place: Pick<Place, "root">, names: readonly string[]): st
 export function outside(): ToolError {
   return new ToolError(
     "forbidden",
-    "The directory is outside those a call may read: the working directory and the directories the input_dirs setting adds. A person adds it to the setting to allow it.",
+    "The directory is outside those a call may read: the working directory, the output directory and the directories the input_dirs setting adds. A person adds it to that setting to allow it.",
     { details: { setting: INPUT_DIRS_OPTION } },
   )
 }
@@ -62,6 +63,20 @@ function addedDirs(options: ToolContext["options"]): string[] {
   return value.filter((entry): entry is string => typeof entry === "string" && isAbsolute(entry))
 }
 
+/**
+ * The output directory as a directory a call may read: what one call wrote there is a source of the next. One
+ * that is not there yet, or does not qualify as an output directory, holds nothing to read.
+ */
+async function outputRoot(ctx: ReadableContext): Promise<Root | undefined> {
+  if (outputDirOf(ctx.options) === undefined) return undefined
+  const judged = await judgeOutputDir(ctx).catch((error: unknown) => {
+    if (isToolError(error) && error.code === "forbidden") return undefined
+    throw error
+  })
+  if (judged === undefined || judged.missing.length > 0) return undefined
+  return { given: judged.given, real: judged.existing.path, tree: judged.existing }
+}
+
 /** The directories a call may read, each resolved once; one that is no directory that can be resolved holds nothing. */
 async function roots(ctx: ReadableContext): Promise<Root[]> {
   const found: Root[] = []
@@ -69,6 +84,8 @@ async function roots(ctx: ReadableContext): Promise<Root[]> {
     const tree = await treeOf(dir)
     if (tree !== undefined) found.push({ given: resolve(dir), real: tree.path, tree })
   }
+  const output = await outputRoot(ctx)
+  if (output !== undefined) found.push(output)
   return found
 }
 
@@ -154,10 +171,11 @@ async function ledIn(dir: string, all: readonly Root[]): Promise<Lying | undefin
 }
 
 /**
- * Finds where the absolute directory `dir` lies among those a call may read: the working directory and the
- * directories the `input_dirs` setting adds. A path is inside one when it is spelled inside it, as the directory
- * was given or by its real path, so a path outside them is refused with nothing looked at, in the same words
- * whatever is there. A directory the tools are installed in or keep their grants in holds nothing a call may read.
+ * Finds where the absolute directory `dir` lies among those a call may read: the working directory, the output
+ * directory and the directories the `input_dirs` setting adds. A path is inside one when it is spelled inside it,
+ * as the directory was given or by its real path, so a path outside them is refused with nothing looked at, in
+ * the same words whatever is there. A directory the tools are installed in or keep their grants in holds nothing
+ * a call may read.
  */
 export async function placeOf(dir: string, ctx: ReadableContext): Promise<Place> {
   if (!isAbsolute(dir)) {
