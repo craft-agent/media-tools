@@ -929,11 +929,57 @@ How the pixels and the samples are read:
   a path, also a name that starts with `data:`, and is judged as one.
 - **A file's kind is told from its bytes, never from its name**, against a
   closed list of containers and framings: PNG, JPEG, GIF, WebP, ICO and SVG;
-  WAV, FLAC, MP3, AAC in ADTS and Ogg; MP4 and QuickTime, as one family;
+  WAV, FLAC, MP3, AAC in ADTS and Ogg; MP4, and QuickTime by its brand;
   Matroska, and WebM by its document type. The list names no codec: what a
   container holds is read from it afterwards. A file whose bytes fit no kind,
   or more than one, is refused as `invalid_argument`, and nothing of it
   reaches a result. A kind joins the list here first, with what tells it.
+- **Each kind has one rule, and a result names the kind by the word beside
+  it:**
+
+  | Kind        | Named       | Told by                                                                                                                                                                                                                                                                                  |
+  | ----------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | PNG         | `png`       | its first eight bytes, the signature every PNG starts with                                                                                                                                                                                                                               |
+  | JPEG        | `jpeg`      | its first three bytes, `FF D8 FF`: the marker that starts an image, and the start of the marker after it                                                                                                                                                                                 |
+  | GIF         | `gif`       | its first six bytes, `GIF87a` or `GIF89a`                                                                                                                                                                                                                                                |
+  | WebP        | `webp`      | `RIFF`, four bytes of length, then `WEBP`                                                                                                                                                                                                                                                |
+  | ICO         | `ico`       | a directory that fits its file: two zero bytes, the type 1, a count of at least one image, and for each image an entry whose bytes lie in the file, after the directory                                                                                                                  |
+  | SVG         | `svg`       | UTF-8 text whose root element is named `svg`, with no prefix. Before it stand only a byte order mark, white space, an XML declaration, comments, processing instructions and a document type                                                                                             |
+  | WAV         | `wav`       | `RIFF` or `RF64`, four bytes of length, then `WAVE`                                                                                                                                                                                                                                      |
+  | FLAC        | `flac`      | its first four bytes, `fLaC`                                                                                                                                                                                                                                                             |
+  | MP3         | `mp3`       | after at most eight ID3v2 tags, the header of a frame of MPEG audio Layer III with a fixed bit rate; and where that frame's length puts the next one, a header of the same version and sample rate, or the file's end                                                                    |
+  | AAC in ADTS | `adts`      | after at most eight ID3v2 tags, the header of an ADTS frame; and where that frame's length puts the next one, a header of the same profile, sample rate and channels, or the file's end                                                                                                  |
+  | Ogg         | `ogg`       | its first five bytes: `OggS` and the version 0                                                                                                                                                                                                                                           |
+  | MP4         | `mp4`       | boxes from the first byte on, the first of them a `ftyp`, `moov`, `mdat`, `free`, `skip`, `wide` or `pnot`, with a whole `moov` among the first 1,024 of them. The first box is a `ftyp` of another brand than `qt  `, which the other files of the family have too, such as M4A and 3GP |
+  | QuickTime   | `quicktime` | the same boxes, where the first box is a `ftyp` of the brand `qt  `, or is no `ftyp`                                                                                                                                                                                                     |
+  | Matroska    | `matroska`  | an EBML header, whole within the first 65,536 bytes, whose document type is `matroska`                                                                                                                                                                                                   |
+  | WebM        | `webm`      | such a header whose document type is `webm`                                                                                                                                                                                                                                              |
+
+- **A signature tells a kind where the format has one, and its structure
+  where it has none.** MP3 and AAC in ADTS start with a frame, and the bits
+  that start a frame can stand anywhere by chance, so a second frame must
+  stand where the first one's length puts it, or the file must end there. A
+  frame of no fixed bit rate does not say how long it is, and is told as
+  none. An ICO starts with four bytes that other files share, so its
+  directory must fit the file. The boxes of MP4 also hold still pictures
+  (AVIF, HEIF), which are no kind of the list and which a program told to
+  read a movie takes for a video of one frame; a `moov` box holds a movie's
+  tracks, and such a picture has none. The `moov` must lie whole in the file:
+  one the file ends inside holds no movie a program could read, and bytes
+  that only start as one are no movie at all.
+- **Every rule is tried, and a file is the kind of the one rule it fits.** No
+  rule comes before another, so a file made to fit two is refused rather than
+  read as the first. A refusal names kinds and no byte of the file. It says
+  what the file came close to where that tells a caller why: boxes without a
+  whole `moov` or with a `ftyp` too short for a brand, an EBML header that is
+  not whole or names another document type, a RIFF file of another form.
+- **The rules read little**: the first 65,536 bytes, and past them only what
+  a rule's structure leads to. That is sixteen bytes at each top-level box,
+  the ten bytes a tag starts with, nine at the first frame and nine where the
+  next one should stand, and the directory of an ICO, whose length its count
+  gives. Every read is cut to the file's size and to a mebibyte. A kind is
+  then told as fast for a file of gigabytes as for a small one, and no length
+  a header claims is trusted for a read.
 - **What a file refers to outside itself is not opened.** The kinds a tool
   admits hold their own data, no tool names a demuxer that reads a list of
   files, and a program is run so that a reference inside a file, such as an
@@ -1101,14 +1147,15 @@ How the pixels and the samples are read:
   which are those of a local file. Left to guess, `ffprobe` takes a text file
   that holds a list of files, under a media file's name, for that list, and
   opens the files it names.
-- **The demuxers are a closed list, one for each kind of file the tools
-  admit**, and each reads the one file it is handed. The protocol keeps a
-  program to local files, not to this file: a demuxer that reads a list of
-  files or a pattern of names would open others, and is not on the list. The
-  demuxer of a QuickTime file is told to follow no track the file keeps
-  elsewhere. Every file a run of `ffprobe` or `ffmpeg` reads is an input
-  with its demuxer, and what is asked of the build and what the program is
-  told both come from those inputs.
+- **The demuxers are a closed list, one for each kind of file `ffprobe` and
+  `ffmpeg` read**, and each reads the one file it is handed. MP4 and QuickTime
+  share one, as Matroska and WebM do, and an SVG has none: it is drawn. The
+  protocol keeps a program to local files, not to this file: a demuxer that
+  reads a list of files or a pattern of names would open others, and is not
+  on the list. The demuxer of a QuickTime file is told to follow no track the
+  file keeps elsewhere. Every file a run of `ffprobe` or `ffmpeg` reads is an
+  input with its demuxer, and what is asked of the build and what the program
+  is told both come from those inputs.
 - **A tool builds the argument list.** No argument of a call is a command, a
   filter graph or an option of a program, and a text a call carries (a
   caption, a label) reaches a program as a file in scratch, never inside an
