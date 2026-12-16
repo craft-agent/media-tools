@@ -1,7 +1,7 @@
 # Tools and skills
 
-Every tool the package registers, by toolset. Each toolset comes with a skill
-that tells an agent how to use its tools;
+Every tool the package registers, by toolset. Each media toolset comes with a
+skill that tells an agent how to use its tools;
 [`settings.md`](settings.md#skills-and-toolsets) says which skills each harness
 registers.
 
@@ -65,6 +65,11 @@ For both:
 - No title, language or other text is taken out of a header. What a program
   itself says of the file on its error output comes under `reported`, in
   excerpts, and is data like the file.
+
+The skill is [`media-file`](../skills/media-file/SKILL.md), shown as
+`media-tools:media-file` in Claude Code and `media-tools:file` in Hermes. It
+says which number answers which question, what a header can and cannot say,
+and why two frame rates or two sizes can both be right.
 
 ## Grants (`grants`)
 
