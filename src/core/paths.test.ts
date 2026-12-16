@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { isWithin } from "./paths"
+import { isInTree, isWithin, treeOf } from "./paths"
 
 let root: string
 
@@ -39,5 +39,51 @@ describe("isWithin", () => {
   test("a path that cannot be resolved is not within", async () => {
     expect(await isWithin(join(root, "missing"), join(root, "inside"))).toBe(false)
     expect(await isWithin(join(root, "inside"), join(root, "missing"))).toBe(false)
+  })
+})
+
+describe("a tree", () => {
+  test("is a directory by its real path, whatever name led to it", async () => {
+    const inside = realpathSync.native(join(root, "inside"))
+    symlinkSync(join(root, "inside"), join(root, "link"))
+    expect((await treeOf(join(root, "inside")))?.path).toBe(inside)
+    expect(await treeOf(join(root, "link"))).toEqual((await treeOf(inside))!)
+  })
+
+  test.skipIf(process.platform !== "linux")(
+    "is none when its real path, read as text, is another directory's",
+    async () => {
+      // A name that is no text reads with a stand-in for what it could not, and a directory has that very name.
+      const real = Buffer.concat([Buffer.from(`${realpathSync(root)}/`), Buffer.from([0xff])])
+      mkdirSync(real)
+      mkdirSync(join(root, "\ufffd"))
+      symlinkSync(real, join(root, "to-it"))
+      expect(await treeOf(join(root, "to-it"))).toBeUndefined()
+      expect(await treeOf(join(root, "\ufffd"))).toMatchObject({ path: join(realpathSync(root), "\ufffd") })
+    },
+  )
+
+  test("is nothing that is no directory", async () => {
+    writeFileSync(join(root, "file"), "")
+    expect(await treeOf(join(root, "file"))).toBeUndefined()
+    expect(await treeOf(join(root, "absent"))).toBeUndefined()
+  })
+
+  test("holds itself and what is inside it, and nothing beside or above it", async () => {
+    const tree = (await treeOf(join(root, "inside")))!
+    const real = realpathSync.native(root)
+    expect(await isInTree(join(real, "inside"), tree)).toBe(true)
+    expect(await isInTree(join(real, "inside", "deeper"), tree)).toBe(true)
+    expect(await isInTree(join(real, "outside"), tree)).toBe(false)
+    expect(await isInTree(real, tree)).toBe(false)
+  })
+
+  test("holds what is inside it under another name of it, which the real path does not show", async () => {
+    const tree = (await treeOf(join(root, "inside")))!
+    const real = realpathSync.native(root)
+    // The same directory, as if it were known by a path its files do not resolve to.
+    const renamed = { ...tree, path: join(real, "another-name") }
+    expect(await isInTree(join(real, "inside", "deeper"), renamed)).toBe(true)
+    expect(await isInTree(join(real, "outside"), renamed)).toBe(false)
   })
 })

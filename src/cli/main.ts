@@ -4,7 +4,8 @@ import { PACKAGE_TOOLS } from "../entry/tools"
 import { ALL_TRANSLATIONS } from "../words"
 import { EXIT_FAILED, runCli } from "./cli"
 
-const CANCEL_SIGNALS = ["SIGTERM", "SIGINT"] as const
+/** The signals that cancel the running tool. A program it runs leads a group of its own, which none of them reaches. */
+const CANCEL_SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"] as const
 
 /** Standard input read to its end; a terminal has nothing to read, so it counts as empty. */
 async function readStdin(): Promise<string> {
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
     translations: ALL_TRANSLATIONS,
     env: process.env,
     ownDir: packageRoot(import.meta.url),
+    cwd: () => process.cwd(),
     readStdin,
     stdout: (text) => process.stdout.write(text),
     stderr: (text) => process.stderr.write(text),

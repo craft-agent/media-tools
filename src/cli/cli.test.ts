@@ -182,6 +182,7 @@ describe("usage", () => {
   test.each([
     [[], "No command given"],
     [["bogus"], 'Unknown command "bogus"'],
+    [["constructor"], 'Unknown command "constructor"'],
     [["list", "--confirm", "harness"], "--confirm"],
     [["list", "--confirm=elicitation"], "--confirm"],
     [["list", "--nope"], "--nope"],

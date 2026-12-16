@@ -29,6 +29,18 @@ config_schema:
     description: Single tools to remove by id. Wins over tools and toolsets.
   language:
     description: The language of the approval card, such as ja. Defaults to Hermes's display language, else English.
+  input_dirs:
+    type: list
+    description: "The directories a call may read files from besides the working directory, at most 20 absolute paths."
+  ffmpeg_path:
+    type: str
+    description: "The absolute path of the ffmpeg program, for a harness whose PATH lacks it; default the ffmpeg on PATH."
+  ffprobe_path:
+    type: str
+    description: "The absolute path of the ffprobe program, for a harness whose PATH lacks it; default the ffprobe on PATH."
+  rsvg_convert_path:
+    type: str
+    description: "The absolute path of the rsvg-convert program, for a harness whose PATH lacks it; default the rsvg-convert on PATH."
   require_plugins:
     type: list
     description: The Hermes plugins that must be loaded; while one is not, every write is refused before it is approved.

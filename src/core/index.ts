@@ -1,5 +1,7 @@
 export { ToolError, isAbortError, isToolError, type ErrorCode, type ErrorDetails, type JsonValue } from "./errors"
 export { abortError, exec, type ExecOptions, type ExecResult } from "./exec"
+export { exitFailure, run, type RunOptions } from "./runner"
+export type { ToolRuntime } from "./runtime"
 export {
   MAX_GRANT_DAYS,
   GRANTS_TOOLSET,
@@ -21,6 +23,10 @@ export {
   type GrantRefusal,
 } from "./grant"
 export { isWithin } from "./paths"
+export type { RunContext } from "./programs/ask"
+export { createPrograms } from "./programs/call"
+export { PROGRAM_SETTINGS, type ProgramName } from "./programs/names"
+export { reportPrograms, type ProgramReport, type ProgramsReport } from "./programs/report"
 export { ANY_TARGET, writeTargets } from "./targets"
 export {
   REQUIRES_USER_INTERACTION,

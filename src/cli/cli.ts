@@ -17,18 +17,17 @@ import {
 import { errorBody } from "../entry/errors"
 import { approvalOf, checkPin } from "../entry/pin"
 import { PROJECT_PROFILE, type EntryProfile } from "../entry/profile"
+import { createToolRuntime } from "../entry/runtime"
 import { parseTargetSettings, parseToolSettings, promptLanguage, type ToolEntrySettings } from "../entry/settings"
 import { visible } from "../entry/visible"
 import { promptTranslator, promptWords } from "../entry/words"
 import { PROJECT } from "../project"
+import { CWD_FLAG, EXIT_FAILED, EXIT_OK, EXIT_USAGE, takeFlag, usageError } from "./command"
+import { PROGRAMS_USAGE, runProgramsCommand } from "./programs"
 
-/** The exit codes of a command: it did its work, the work failed, or the command line was wrong. */
-export const EXIT_OK = 0
-export const EXIT_FAILED = 1
-export const EXIT_USAGE = 2
+export { EXIT_FAILED, EXIT_OK, EXIT_USAGE }
 
 const PROGRAM = PROJECT.cli
-const CWD_FLAG = "--cwd"
 const LANGUAGE_FLAG = "--language"
 const HARNESS_LANGUAGE_FLAG = "--harness-language"
 const PIN_FLAG = "--pin"
@@ -51,6 +50,11 @@ export type CliIo = {
   ownDir?: string
   /** Stops a running tool when it aborts. */
   signal?: AbortSignal
+  /**
+   * Gives the directory the command line was started in, which a person's command looks from unless it names
+   * another. It is asked only then: a process can outlive its directory, and cannot name it afterwards.
+   */
+  cwd?: () => string
   /** How long a call's description may take; defaults to DESCRIBE_TIMEOUT_MS. */
   describeTimeoutMs?: number
   /** The translations of the tools' words, per language, for `target`; defaults to none, which keeps its answer in English. */
@@ -65,27 +69,9 @@ type Command =
   | ({ name: "run"; toolId: string; cwd: string; pin: string | undefined; selected: ToolSpec[] } & CallSettings)
   | ({ name: "target"; toolId: string; cwd: string; language: string | undefined } & CallSettings)
 
-function usageError(message: string): ToolError {
-  return new ToolError("invalid_argument", message)
-}
-
-/** Splits `<flag> <value>` or `<flag>=<value>` from the remaining arguments; the last one given wins. */
-function takeFlag(argv: string[], flag: string): { value: string | undefined; rest: string[] } {
-  let value: string | undefined
-  const rest: string[] = []
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]!
-    if (arg.startsWith(`${flag}=`)) {
-      value = arg.slice(flag.length + 1)
-    } else if (arg === flag) {
-      value = argv[++i]
-      if (value === undefined || value.startsWith("--")) throw usageError(`Option ${flag} needs a value.`)
-    } else {
-      rest.push(arg)
-    }
-  }
-  if (value === "") throw usageError(`Option ${flag} needs a value.`)
-  return { value, rest }
+/** The commands a person runs: they answer in lines for a person, and are no tool a harness can call. */
+const PERSON_COMMANDS: Partial<Record<string, (argv: string[], io: CliIo) => Promise<number>>> = {
+  programs: runProgramsCommand,
 }
 
 /** Reads the command line; a mistake in it, in the settings or in the tool selection is `invalid_argument`. */
@@ -106,7 +92,7 @@ function parseCommand(argv: string[], io: Pick<CliIo, "specs" | "env" | "profile
   if (name !== "run" && name !== "target") {
     const given = name === undefined ? "No command given" : `Unknown command "${name}"`
     throw usageError(
-      `${given}; use list, run <tool-id> --cwd <dir> [${PIN_FLAG} <hex>] or target <tool-id> --cwd <dir> [${LANGUAGE_FLAG} <tag>] [${HARNESS_LANGUAGE_FLAG} <tag>].`,
+      `${given}; use list, run <tool-id> --cwd <dir> [${PIN_FLAG} <hex>], target <tool-id> --cwd <dir> [${LANGUAGE_FLAG} <tag>] [${HARNESS_LANGUAGE_FLAG} <tag>] or ${PROGRAMS_USAGE}.`,
     )
   }
 
@@ -176,6 +162,7 @@ async function runTool(command: Extract<Command, { name: "run" }>, io: CliIo): P
       ownDir: io.ownDir,
       options: command.options,
       grants: command.grants,
+      runtime: createToolRuntime(io),
       signal: io.signal,
     }
     await checkPin(spec, args, ctx, command.pin, io.describeTimeoutMs)
@@ -200,6 +187,7 @@ async function targetOf(command: Extract<Command, { name: "target" }>, io: CliIo
       ownDir: io.ownDir,
       options: command.options,
       grants: command.grants,
+      runtime: createToolRuntime(io),
       signal: io.signal,
     }
     const t = promptTranslator(io.translations ?? {}, command.language)
@@ -263,9 +251,14 @@ function errorDetail(error: unknown): string {
  * as flags or `<envPrefix>_<OPTION>` variables, and `run` and `target` hand their
  * values to the tool as `options`. Standard output carries only the JSON document; a
  * mistake in the command line is one line on standard error and `EXIT_USAGE`.
+ * `programs` is a person's command and answers in lines: see `runProgramsCommand`.
  * Resolves to the exit code.
  */
 export async function runCli(argv: string[], io: CliIo): Promise<number> {
+  const [name, ...rest] = argv
+  const personCommand = name !== undefined && Object.hasOwn(PERSON_COMMANDS, name) ? PERSON_COMMANDS[name] : undefined
+  if (personCommand) return personCommand(rest, io)
+
   let command: Command
   try {
     command = parseCommand(argv, io)

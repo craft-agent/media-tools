@@ -1,5 +1,6 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { isToolError } from "../core"
+import { exitOnEndSignals } from "../entry/end-signals"
 import { packageRoot } from "../entry/package-root"
 import { parseSettings } from "../entry/settings"
 import { PROJECT } from "../project"
@@ -23,6 +24,7 @@ async function main(): Promise<void> {
     process.exitCode = EXIT_USAGE
     return
   }
+  exitOnEndSignals()
   await server.connect(new StdioServerTransport())
 }
 

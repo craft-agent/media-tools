@@ -1,0 +1,10 @@
+File formats:
+ D. = Demuxing supported
+ .E = Muxing supported
+ --
+  E matroska        Matroska
+  E mp4             MP4 (MPEG-4 Part 14)
+  E rawvideo        raw video
+  E sdl,sdl2        SDL2 output device
+  E wav             WAV / WAVE (Waveform Audio)
+  E webp            WebP

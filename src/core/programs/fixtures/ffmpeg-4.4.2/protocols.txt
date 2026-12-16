@@ -1,0 +1,10 @@
+Supported file protocols:
+Input:
+  concat
+  crypto
+  file
+  pipe
+Output:
+  file
+  pipe
+  tee

@@ -1,0 +1,94 @@
+name: Programs
+
+# The check with the real media programs: it installs ffmpeg, ffprobe and
+# rsvg-convert with the system's package manager and runs them through the
+# package on macOS and on Linux, under Node.js and under Bun. It is not among
+# the required checks, and runs by hand or when something changes that the
+# command line it runs is built from: the sources but for the Hermes plugin,
+# the build, and the versions of the runtimes. The two lists of paths are the
+# same.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - "!src/hermes/**"
+      - scripts/build.mjs
+      - scripts/check-programs.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - .node-version
+      - .bun-version
+      - .github/workflows/programs.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - src/**
+      - "!src/hermes/**"
+      - scripts/build.mjs
+      - scripts/check-programs.mjs
+      - package.json
+      - pnpm-lock.yaml
+      - .node-version
+      - .bun-version
+      - .github/workflows/programs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its running checks, which no longer
+# match its head. A push to main waits instead, so no run on main is cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Let Corepack download the pinned pnpm without an interactive prompt.
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+jobs:
+  programs:
+    name: Programs (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      # The tools run inside Bun as well as Node.js, and the two differ in how
+      # they hand a program its files and read what it prints.
+      - name: Use Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm run build
+      - name: Install the programs
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg librsvg2-bin
+          else
+            brew install ffmpeg librsvg
+          fi
+      - name: Say what the package finds
+        run: node dist/cli.js programs
+      - name: Check the programs under Node.js
+        run: pnpm run check:programs
+      - name: Check the programs under Bun
+        run: bun scripts/check-programs.mjs

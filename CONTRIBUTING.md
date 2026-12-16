@@ -46,6 +46,16 @@ python scripts/hermes_scan.py --scanner <hermes-agent checkout> "$tree"
 HERMES_AGENT_DIR=<hermes-agent checkout> python -m unittest discover -s scripts -p 'test_*.py'
 ```
 
+`pnpm test` runs against fakes of `ffprobe`, `ffmpeg` and `rsvg-convert`, and passes with none installed. After a change to how a program is found, run or handed a file, also run the check against the real ones, [once they are installed](docs/programs.md#installing-them):
+
+```sh
+pnpm run build
+pnpm run check:programs         # under Node.js
+bun scripts/check-programs.mjs  # under Bun
+```
+
+The check ends with 2 when a program is not found. CI runs it on macOS and on Linux when the sources, the build or the versions of the runtimes change; it is not among the required checks.
+
 ## Commits
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, in the imperative.
