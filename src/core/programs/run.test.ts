@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { readFileSync, renameSync, writeFileSync } from "node:fs"
 import type { FileHandle } from "node:fs/promises"
 import { join } from "node:path"
-import { isToolError } from "../errors"
+import { isAbortError, isToolError } from "../errors"
 import { openJudged, type JudgedFile } from "../judged"
 import { createPrograms } from "./call"
 import { contextOf, fakeBuild, fakeProgram, makePlace, runsOf, type Place } from "./programs.testing"
@@ -245,5 +245,62 @@ describe("a program that is not ready", () => {
     const ran = await runProgram(createPrograms(contextOf(place)), { need, rest: ["encode"], timeoutMs: LIMIT })
     expect(ran).toMatchObject({ ran: false, why: { reason: "build_lacks", lacks: ["encoder libwebp"] } })
     expect(() => readFileSync(join(place.root, "ran"))).toThrow()
+  })
+})
+
+describe("a run that says when its program is about to be started", () => {
+  test("says so once, after the build was asked and the file was opened for it, and before the program ran", async () => {
+    const ran = join(place.root, "ran")
+    fakeBuild(place.bin, "ffprobe", BUILD, `echo ran >> "${ran}"`)
+    const seen: string[] = []
+    const starting = () => {
+      seen.push(`asked ${runsOf(place.bin, "ffprobe").length}`)
+      seen.push(
+        `ran ${(() => {
+          try {
+            return readFileSync(ran, "utf8").length > 0
+          } catch {
+            return false
+          }
+        })()}`,
+      )
+    }
+    const one = { need: PROBE, inputs: [await wav("letters")], timeoutMs: LIMIT, starting }
+    expect(await runProgram(createPrograms(contextOf(place)), one)).toMatchObject({ ran: true })
+    // The version, the protocols and the demuxers were asked for, and the program had not run on the file yet.
+    expect(seen).toEqual(["asked 3", "ran false"])
+    expect(readFileSync(ran, "utf8")).toBe("ran\n")
+  })
+
+  test("does not say so of a program that is not ready, nor of one whose file cannot be opened again", async () => {
+    let started = 0
+    const starting = () => void started++
+    const programs = createPrograms(contextOf(place))
+    expect(await runProgram(programs, { need: PROBE, timeoutMs: LIMIT, starting })).toMatchObject({ ran: false })
+    prints("ffprobe", 3)
+    const input = await wav("letters")
+    writeFileSync(join(place.cwd, "other"), "another file")
+    renameSync(join(place.cwd, "other"), join(place.cwd, "letters"))
+    const one = { need: PROBE, inputs: [input], timeoutMs: LIMIT, starting }
+    const error = await runProgram(createPrograms(contextOf(place)), one).catch((e: unknown) => e)
+    expect([isToolError(error) && error.code, started]).toEqual(["stale", 0])
+  })
+
+  test("does not say so of a call that was stopped while its file was opened, and starts nothing then", async () => {
+    prints("ffprobe", 3)
+    const call = new AbortController()
+    const input = await wav("letters")
+    // The open succeeds, and the call was stopped by the time it did.
+    const reopen = async () => {
+      const handle = await input.file.reopen()
+      call.abort()
+      return handle
+    }
+    let started = 0
+    const programs = createPrograms({ ...contextOf(place), signal: call.signal })
+    const one = { need: PROBE, inputs: [{ ...input, file: { ...input.file, reopen } }], timeoutMs: LIMIT }
+    const error = await runProgram(programs, { ...one, starting: () => void started++ }).catch((e: unknown) => e)
+    expect([isAbortError(error), started]).toEqual([true, 0])
+    expect(runsOf(place.bin, "ffprobe").some((run) => run.includes("-i"))).toBe(false)
   })
 })

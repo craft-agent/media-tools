@@ -1,6 +1,6 @@
 import type { FileHandle } from "node:fs/promises"
 import { ToolError } from "../errors"
-import type { ByteSink, ExecResult } from "../exec"
+import { abortError, type ByteSink, type ExecResult } from "../exec"
 import type { JudgedFile } from "../judged"
 import { run } from "../runner"
 import type { NotReady, Programs, ProgramUse } from "./call"
@@ -108,6 +108,12 @@ type RunBounds = {
   timeoutMs: number
   /** The directory the program is started in; the root when left out, never the working directory by default. */
   cwd?: string
+  /**
+   * Called once the program is about to be started: its build holds what the run needs, its files were opened
+   * for it, and the call was not stopped meanwhile. What is thrown before the call says nothing of the program
+   * on the file; after it, a program that could not be started is a failure of the runner's.
+   */
+  starting?: () => void
 }
 
 /**
@@ -202,8 +208,13 @@ export async function runProgram(programs: Programs, one: ProgramRun): Promise<R
   const opens: FileHandle[] = []
   try {
     for (const file of files) opens.push(await file.reopen())
+    const basics = await programs.basics()
+    // A call that was stopped while its files were opened starts nothing; from here on nothing is waited for
+    // before the program is started, so what is told as starting is.
+    if (basics.signal?.aborted) throw abortError(basics.signal)
+    one.starting?.()
     const result = await run([ready.program.file, ...args], {
-      ...(await programs.basics()),
+      ...basics,
       cwd: one.cwd ?? START_DIRECTORY,
       timeoutMs: one.timeoutMs,
       name: ready.program.name,
