@@ -112,6 +112,9 @@ export async function readGif(source: ByteSource, signal?: AbortSignal): Promise
     cursor.skip(tableBytes(bytes[10]!))
     return viewOf(bytes)
   })
+  const screen = { width: start.getUint16(6, true), height: start.getUint16(8, true) }
+  // No image lies on a screen of no pixels, and a decoder refuses one.
+  if (screen.width === 0 || screen.height === 0) throw unfit("Its screen has a side of no pixels.")
   const images = delays()
   const pending: Pending = { delay: undefined, transparent: false }
   let transparent = false
@@ -140,8 +143,7 @@ export async function readGif(source: ByteSource, signal?: AbortSignal): Promise
   }
   if (images.frames === 0) throw unfit("It holds no image.")
   return {
-    width: start.getUint16(6, true),
-    height: start.getUint16(8, true),
+    ...screen,
     frames: images.frames,
     transparency: transparent ? "color" : "none",
     ...(images.frames > 1 ? { animation: images.animation(loops) } : {}),

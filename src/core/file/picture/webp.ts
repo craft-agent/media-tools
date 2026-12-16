@@ -93,6 +93,7 @@ function lossyOf(data: Uint8Array): Coded {
   }
   const view = viewOf(data)
   const sides = { width: view.getUint16(6, true) & SIDE_BITS, height: view.getUint16(8, true) & SIDE_BITS }
+  if (sides.width === 0 || sides.height === 0) throw unfit("Its lossy picture data gives a side of no pixels.")
   return { ...sides, coding: "lossy", transparency: "none" }
 }
 

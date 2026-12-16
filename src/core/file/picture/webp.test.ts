@@ -202,6 +202,9 @@ describe("a WebP whose chunks do not fit its file", () => {
     const first = "Its first chunk is neither picture data nor the extended header a WebP starts with."
     expect(await unfitOf(read(webp(TRANSPARENCY, lossy(20, 12))))).toBe(first)
     expect(await unfitOf(read(webp(chunk("VP8X", 0, 0, 0, 0))))).toBe(first)
+    const sideless = "Its lossy picture data gives a side of no pixels."
+    expect(await unfitOf(read(webp(lossy(0, 12))))).toBe(sideless)
+    expect(await unfitOf(read(webp(lossy(20, 0))))).toBe(sideless)
     const frameTag = "Its lossy picture data does not start as a key frame does."
     expect(await unfitOf(read(webp(chunk("VP8 ", 0x11, 0, 0, 0x9d, 0x01, 0x2a, le(20, 2), le(12, 2)))))).toBe(frameTag)
     expect(await unfitOf(read(webp(chunk("VP8 ", 0x10, 0, 0, 0x9d, 0x01, 0x2b, le(20, 2), le(12, 2)))))).toBe(frameTag)

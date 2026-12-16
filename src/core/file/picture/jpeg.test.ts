@@ -194,5 +194,8 @@ describe("a JPEG whose header does not fit its file", () => {
     expect(await unfitOf(read(bytesOf(START, frame(0xc0, 20, 0, COLOR))))).toBe(
       "Its frame header leaves its height to a marker after the picture data.",
     )
+    expect(await unfitOf(read(bytesOf(START, frame(0xc0, 20, 12, COLOR, 0))))).toBe(
+      "Its frame header gives samples of no bits.",
+    )
   })
 })

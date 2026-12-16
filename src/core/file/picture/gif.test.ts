@@ -138,6 +138,20 @@ describe("a GIF whose blocks do not fit its file", () => {
     expect(await unfitOf(read(bytesOf(screen(), 0x21)))).toBe("The file ends inside an extension.")
   })
 
+  test("says that its screen has a side of no pixels, on which no image lies", async () => {
+    const sized = (width: number, height: number) => bytesOf("GIF89a", le(width, 2), le(height, 2), 0, 0, 0)
+    for (const [width, height] of [
+      [0, 12],
+      [20, 0],
+      [0, 0],
+    ] as const) {
+      expect(await unfitOf(read(bytesOf(sized(width, height), image(), TRAILER)))).toBe(
+        "Its screen has a side of no pixels.",
+      )
+    }
+    expect(await read(bytesOf(sized(1, 1), image(), TRAILER))).toMatchObject({ width: 1, height: 1 })
+  })
+
   test("says that it holds no image, or what is no block", async () => {
     expect(await unfitOf(read(bytesOf(screen(), TRAILER)))).toBe("It holds no image.")
     expect(await unfitOf(read(screen()))).toBe("It holds no image.")

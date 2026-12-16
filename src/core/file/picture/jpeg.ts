@@ -120,9 +120,11 @@ function frameOf(code: number, segment: Uint8Array): Omit<JpegHeader, "orientati
     const factors = segment[FRAME_BYTES + index * COMPONENT_BYTES + 1]!
     return `${factors >> 4}x${factors & 0x0f}`
   })
+  const bits = view.getUint8(0)
+  if (bits === 0) throw unfit("Its frame header gives samples of no bits.")
   return {
     ...size,
-    bits: view.getUint8(0),
+    bits,
     components,
     process: PROCESSES[code] ?? "other",
     sampling,
