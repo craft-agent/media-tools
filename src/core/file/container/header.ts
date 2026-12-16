@@ -1,5 +1,19 @@
+import { orientationOf, parseMatrix, shownSize } from "../orientation"
+import type { Orientation, Size } from "../picture/types"
 import { seconds } from "../time"
-import { isNone, microseconds, oneOf, whole, word, type Said, type Section } from "./said"
+import {
+  isNone,
+  microseconds,
+  oneOf,
+  positive,
+  ratio,
+  sectionsOf,
+  whole,
+  word,
+  type Ratio,
+  type Said,
+  type Section,
+} from "./said"
 
 /**
  * What the header of a video or of a sound file says, as ffprobe read it: the container, and each stream in the
@@ -14,6 +28,11 @@ export type Absent = Record<string, string>
 /** Why a value is not given, each as a sentence that holds nothing of the file. */
 export const GIVES_NONE = "ffprobe gives none."
 export const NO_SUCH_VALUE = "ffprobe printed what is no such value."
+const SQUARE_SAMPLES = "The size as shown takes the samples as square."
+const NO_ORIENTATION = "The display matrix is no turn or flip that keeps a picture on its grid."
+const UNREAD_ORIENTATION = "The orientation was not read, so no size as shown follows."
+const NO_STORED_SIZE = "ffprobe gives no size as stored to work it out from."
+const NO_WIDTH = "The sample aspect ratio leaves the picture no width a result can give."
 const NO_DURATION = "ffprobe gives no duration to divide the file's size by."
 const NO_RATE = "The file's size over its duration is no whole number of bits a second that a result can give."
 
@@ -22,12 +41,22 @@ export const STREAM_TYPES = ["video", "audio", "subtitle", "data", "attachment"]
 
 export type StreamType = (typeof STREAM_TYPES)[number]
 
-/** What the header says of one stream. */
+/** What the header says of one stream, and of a video how its picture is stored and shown. */
 export type Stream = {
   /** The stream's place in the file, from 0. */
   index: number
   type?: StreamType
   codec?: string
+
+  /** The size as stored. */
+  width?: number
+  height?: number
+  sample_aspect_ratio?: Ratio
+  orientation?: Orientation
+  /** The nine numbers of a display matrix that is no orientation, as the container gives them. */
+  display_matrix?: number[]
+  shown?: Size
+
   absent?: Absent
 }
 
@@ -48,6 +77,15 @@ const MICROSECONDS = 1_000_000n
 /** The bits of a byte. */
 const BYTE_BITS = 8n
 
+/** How ffprobe names the side data that holds a display matrix. */
+const DISPLAY_MATRIX = "Display Matrix"
+
+/** The orientation of a picture that is shown as it is stored. */
+const AS_STORED: Orientation = { mirror: false, turn: 0 }
+
+/** The ratio of samples that are as wide as they are high. */
+const SQUARE: Ratio = { num: 1, den: 1 }
+
 /** The object without the keys that hold nothing, and without an `absent` that names no value. */
 function given<Values extends { absent?: Absent }>(values: Values): Values {
   const kept = Object.entries(values).filter(([name, value]) =>
@@ -67,15 +105,72 @@ function takerOf(section: Section) {
       if (value === undefined) absent[name] = isNone(section[key]) ? GIVES_NONE : NO_SUCH_VALUE
       return value
     },
+    /** Keeps `reason` for the value `name`, which is then not given. */
+    lack(name: string, reason: string): undefined {
+      absent[name] = reason
+      return undefined
+    },
   }
 }
 
-/** What the header says of the stream at `index`: its type and its codec. */
+type Taker = ReturnType<typeof takerOf>
+
+/**
+ * How a stored picture is brought to the way it is shown, from the display matrix the container gives: one of the
+ * eight orientations, or the matrix as it is. A stream with no matrix is shown as stored.
+ */
+function orientationIn(section: Section, { lack }: Taker): Pick<Stream, "orientation" | "display_matrix"> {
+  const data = sectionsOf(section.side_data_list).find((each) => each.side_data_type === DISPLAY_MATRIX)
+  if (data === undefined) return { orientation: AS_STORED }
+  const matrix = parseMatrix(data.displaymatrix)
+  if (matrix === undefined) return { orientation: lack("orientation", NO_SUCH_VALUE) }
+  const orientation = orientationOf(matrix)
+  if (orientation !== undefined) return { orientation }
+  return { orientation: lack("orientation", NO_ORIENTATION), display_matrix: matrix }
+}
+
+/**
+ * The size a video stream is shown at: its stored size by its sample aspect ratio, then its orientation. Samples
+ * of no known ratio are taken as square. A stream with no stored size or no orientation has none, with the reason.
+ */
+function shownOf(
+  stored: Partial<Size>,
+  samples: Ratio | undefined,
+  turned: Pick<Stream, "orientation" | "display_matrix">,
+  { lack }: Taker,
+): Size | undefined {
+  const { width, height } = stored
+  if (width === undefined || height === undefined) return lack("shown", NO_STORED_SIZE)
+  if (turned.orientation === undefined) {
+    return lack("shown", turned.display_matrix === undefined ? UNREAD_ORIENTATION : NO_ORIENTATION)
+  }
+  return shownSize({ width, height }, samples ?? SQUARE, turned.orientation) ?? lack("shown", NO_WIDTH)
+}
+
+/** What the header says of the picture of a video stream. */
+function videoOf(section: Section, taker: Taker): Partial<Stream> {
+  const { take, absent } = taker
+  const width = take("width", "width", positive)
+  const height = take("height", "height", positive)
+  const samples = take("sample_aspect_ratio", "sample_aspect_ratio", ratio(":"))
+  if (samples === undefined) absent.sample_aspect_ratio += ` ${SQUARE_SAMPLES}`
+  const turned = orientationIn(section, taker)
+  return {
+    width,
+    height,
+    sample_aspect_ratio: samples,
+    ...turned,
+    shown: shownOf({ width, height }, samples, turned, taker),
+  }
+}
+
+/** What the header says of the stream at `index`: its type and its codec, and what a video has more. */
 function streamOf(section: Section, index: number): Stream {
-  const { take, absent } = takerOf(section)
-  const type = take("type", "codec_type", oneOf(STREAM_TYPES))
-  const codec = take("codec", "codec_name", word)
-  return given({ index, type, codec, absent })
+  const taker = takerOf(section)
+  const type = taker.take("type", "codec_type", oneOf(STREAM_TYPES))
+  const codec = taker.take("codec", "codec_name", word)
+  const more = type === "video" ? videoOf(section, taker) : {}
+  return given({ index, type, codec, ...more, absent: taker.absent })
 }
 
 /**
