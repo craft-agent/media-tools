@@ -23,6 +23,7 @@ export {
   type GrantRefusal,
 } from "./grant"
 export { homeOf } from "./home"
+export { OUTPUT_DIR_OPTION } from "./output/dir"
 export { isWithin } from "./paths"
 export type { RunContext } from "./programs/ask"
 export { createPrograms } from "./programs/call"
