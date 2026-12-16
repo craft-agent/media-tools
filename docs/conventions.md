@@ -83,17 +83,17 @@ to a rule changes this file first, with its reason.
 A thrown error carries a `code` a caller can branch on, and a message that
 says what to do next.
 
-| Code               | When                                                                       |
-| ------------------ | -------------------------------------------------------------------------- |
-| `not_found`        | the object does not exist, or the caller cannot see it                     |
-| `forbidden`        | the caller lacks the permission the call needs                             |
-| `invalid_argument` | the arguments cannot describe a valid call                                 |
-| `stale`            | what the call relied on changed before it could finish                     |
-| `unauthenticated`  | the service or program the tool calls is not logged in                     |
-| `rate_limited`     | the service refused the call for its rate limit                            |
-| `declined`         | the person declined a confirmation the tool asked for                      |
-| `upstream_error`   | the service or program the tool calls failed; the message carries its text |
-| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema         |
+| Code               | When                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `not_found`        | the object does not exist, or the caller cannot see it                                                                        |
+| `forbidden`        | the caller lacks the permission the call needs                                                                                |
+| `invalid_argument` | the arguments cannot describe a valid call                                                                                    |
+| `stale`            | what the call relied on changed before it could finish                                                                        |
+| `unauthenticated`  | the service or program the tool calls is not logged in                                                                        |
+| `rate_limited`     | the service refused the call for its rate limit                                                                               |
+| `declined`         | the person declined a confirmation the tool asked for                                                                         |
+| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it |
+| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                            |
 
 A project adds a code to `src/core/errors.ts` and to this table together.
 
@@ -1164,25 +1164,85 @@ How a header, the pixels and the samples are read:
   how a letter is written are taken for one, since a volume may fold them.
   Another place a volume is mounted at stands above no path as it is spelled,
   and is not told to hold what the volume holds.
+- **Below the output directory a call writes by names alone, and the system
+  keeps it to them**, as it keeps a read. No name on the way to a folder or a
+  file is a link, and no directory the tools keep their own files in is
+  entered: a link put below the output directory would lead a write out of
+  it, and out of the folder a person's answer named. On Linux each directory
+  is held open, and what is made in it is made through the name the system
+  keeps for the held directory itself. On macOS a file is created by an open
+  that follows no link anywhere on the way. `mkdir`, `link`, `unlink` and
+  `rmdir` take a path there and follow a link on the way, and `node:fs` has
+  no call that makes a name in a directory it holds. So the directory is told
+  again before each of them, by a walk that follows no link, to be the one
+  the call holds, and each file is opened again that way once it has its
+  name, and held to be the file that was written. Between such a look and the
+  call after it a path can still come to lead elsewhere: a link put there in
+  that moment can get a new name made where it leads, which replaces nothing.
+  A call fails where it finds a link or another directory, and nothing is
+  promised of a change it had no look at. A system that offers neither way
+  writes no file.
+- **A call's folder is the call's to write in until it ends.** What is
+  promised holds against what was there before the call: a link, a file or a
+  folder under a name the call would take. It does not hold against another
+  process of the same account that changes the folder while the call writes
+  in it: such a process can write wherever the call can, and no look can tell
+  what changes between it and the call after it.
 - **Each domain that writes has its folder, and each call a new one in it**:
   `<output_dir>/<domain>/<time>/`, the domain as the tool's ID has it (`still`
   for `media_still_create`) and the time in UTC as `YYYYMMDD-HHMMSS`, with
-  `-2`, `-3`… when the name is taken. One call's files are found, kept or
-  cleared together, and two calls never share a folder.
+  `-2`, `-3`… up to `-99` when the name is taken. One call's files are found,
+  kept or cleared together, and two calls never share a folder. The folder is
+  made under its name by a `mkdir` that fails where the name is taken,
+  whatever has it. It is never built elsewhere and renamed into place: a
+  rename puts a file in the place of a file or of a link, and a folder in the
+  place of an empty one, and `node:fs` has none that keeps what is there.
 - **A file's name is the tool's, from the labels a call gives.** Where a call
   names what it writes, the name is lowercase letters, digits, `-` and `_`,
   at most 40 characters, unique in the call; the tool adds what tells the
-  files of a call apart and the extension of the type it wrote. A filesystem
-  may fold case and reserve characters, and a name of these characters reads
-  the same on each. A tool writes nowhere but its call's folder: another name
-  or another place is a copy the caller makes.
+  files of a call apart and the extension of the type it wrote. A file's
+  whole name is of those characters and `.`, starts with a letter or a digit,
+  and has at most 100 characters. A filesystem may fold case and reserve
+  characters, and a name of these characters reads the same on each. Every
+  file lies directly in the call's folder. A tool writes nowhere but its
+  call's folder: another name or another place is a copy the caller makes.
 - **A file appears whole or not at all, and nothing is overwritten or
   deleted.** A file is written under a temporary name and given its final one
   without replacing anything, so a file a call did not finish is never there
-  to be taken for one it did. Directories are mode 700 and files 600: what a
-  tool derives from a file can show whatever that file holds.
+  to be taken for one it did. The temporary name lies in the call's folder
+  and starts with a dot, which no file's name does. The file's bytes are
+  synced, and a hard link then gives it its name, which fails where the name
+  is taken. The link is where a file comes to be: a call found cancelled
+  when a file is about to be named names none. The name is then looked at
+  again, a link not followed, and held to be the file that was written. A
+  file that was given its name and could not be told so may be there, so the
+  write fails, the name is given to no other file, and the folder is kept.
+  What a power cut leaves of a file that had its name, the record tells: a
+  file that is not whole differs from it.
+- **A call takes away what it made, where it can tell that it is still
+  that.** The temporary name is taken away when the write ends, while its
+  file is still open, and a folder when the call ends, where it holds no file
+  and none may be in it. Each is looked at first, a link not followed, and is
+  left where it has come to be another file or folder, or cannot be told. The
+  look and the taking away are two calls, and a failure to take something
+  away fails no call.
+- **Directories are mode 700 and files 600**: what a tool derives from a file
+  can show whatever that file holds. A directory that was there keeps the
+  mode it has. A call's folder and each of its files are held to the mode
+  they were asked to be made with: where one comes out with another the call
+  fails, and takes it away again as far as it takes away what it made. The
+  mode is the permission bits alone: an access list a directory hands down to
+  what is made in it is not read.
+- **Where the file system cannot keep these rules, nothing is written.** FAT
+  and exFAT have no hard links and keep no permissions. Naming a file there
+  by a rename, or writing it under its final name, would give up "without
+  replacing" or "whole or not at all" where no one would see it, so the call
+  fails, naming the setting. A person who wants the files on such a volume
+  copies them there.
 - **A call that wrote nothing leaves no folder.** An empty folder would read
-  as a call that wrote.
+  as a call that wrote, so the folder is made with the call's first file, and
+  one that ends with no file in it is taken away again, as far as a call
+  takes away what it made. One in which a file may be is kept.
 - **A record is written last, beside the files** (`record.json`), so a folder
   that holds one is whole as the call left it, and a folder without one is a
   call that did not finish. It gives the version of its own form; the tool
