@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A mark of two shapes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="12mm" viewBox="0 0 20 12">
+  <rect width="20" height="12" fill="#204060"/>
+  <circle cx="10" cy="6" r="4" fill="#f0c020"/>
+</svg>

@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs"
 import { sourceOfBytes, type ByteSource } from "./source"
 import type { Rule, Told } from "./tell/rule"
+
+/** The bytes of a fixture: a real file of `fixtures/`, which the README there describes. */
+export function fixture(name: string): Uint8Array {
+  return new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)))
+}
 
 /** Bytes put together from single bytes, texts of ASCII and runs of bytes, in the order given. */
 export function bytesOf(...parts: readonly (number | string | ArrayLike<number>)[]): Uint8Array {
