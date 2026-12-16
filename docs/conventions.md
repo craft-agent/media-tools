@@ -779,6 +779,24 @@ The terms mean one thing in every tool:
   rotation or the flip the container gives. A tool that measures pixels reads
   them as stored, a tool that writes a still writes the frame as shown, and
   each result says which it gives.
+- **An orientation is a mirror and a turn.** To be shown, a stored picture is
+  mirrored left to right where its orientation says so, and then turned
+  clockwise by 0, 90, 180 or 270 degrees. The eight pairs are the turns and
+  the flips that keep a picture on its grid, and are what the Exif data of a
+  JPEG numbers from 1 to 8. A result gives the orientation a file gives with
+  the size as shown that follows from it, and a file that gives none is shown
+  as stored.
+- **Transparency in a header is what a file can hold, never what it holds**:
+  a channel of its own (`alpha_channel`), a palette whose colors carry it
+  (`palette`), one color that stands for none (`color`), a mask beside the
+  picture (`mask`), or `none`. Whether a pixel is transparent is a measure of
+  the pixels.
+- **An animation's time is its frames' delays**, each as its format counts
+  it: hundredths of a second in a GIF, a fraction in a PNG, thousandths in a
+  WebP. They are added as fractions and rounded once, to the microsecond, so
+  no frame's rounding adds up. The count of loops is the number the file
+  gives, where it gives one: 0 stands for without end in all three, and what
+  another count means is the format's to say.
 - **Pixels are the stored samples as 8-bit RGBA**, in rows from the top, with
   alpha not multiplied in: 0 is transparent and 255 opaque. No color profile,
   gamma or tag is applied, since two files are compared by what they hold. A
@@ -847,8 +865,23 @@ The terms mean one thing in every tool:
   gives the level before and after a change of channels, by one named
   measure.
 
-How the pixels and the samples are read:
+How a picture's header, the pixels and the samples are read:
 
+- **What a picture's header says is read by the package itself**, with no
+  program: its size, its frames and what it can hold of transparency, from
+  the file's own structure. A PNG, a JPEG, a GIF, a WebP and an ICO are walked
+  as far as their format puts what a header holds, which for a GIF and for an
+  animation is every block: a GIF and a WebP count their frames nowhere else,
+  and the count a PNG gives is held against the frames it holds. No pixel is
+  decoded. `ffprobe` reads an animated WebP as a picture of no size,
+  counts one frame of an animated PNG, cannot tell a palette's transparency
+  and gives a still a frame rate; and what the package reads itself is the
+  same on every machine. A header that does not fit its file is refused,
+  naming what is wrong, and nothing of the picture is given.
+- **An SVG's header is what its root element writes of its size**: its
+  `width`, its `height` and its `viewBox`, as text, and each only where it is
+  a length or four numbers, so that no other text of the file reaches a
+  result. A length is no count of pixels: an SVG has none until it is drawn.
 - **A PNG's pixels and a PCM WAV's samples are read by the package itself**,
   over the runtime's `zlib` and nothing else: no program and no dependency. A
   measure of such a file runs with no program installed, and what the package
@@ -1267,9 +1300,11 @@ decodes.
   second. A stream has at most 8 channels and 192,000 samples a second. The
   count bounds the time a measure takes, what a tool stages in scratch and
   the size of a WAV, whose header counts its bytes in 32 bits.
-- **A video's header is read whatever its length**, within the bounds of a
-  program's run. A read that decodes its frames is held by the call's time,
-  and a frame whose pixels are read by an image's limits.
+- **A header is read whatever the file's length**: a video's and a sound's
+  within the bounds of a program's run, and a picture's within the call's
+  time, where a GIF and an animation are walked to their end. A read that
+  decodes a video's frames is held by the call's time, and a frame whose
+  pixels are read by an image's limits.
 - **A call reads at most 100 files and writes at most 100.** More is refused
   as `invalid_argument`, naming the limit, rather than done in part: a call
   that dropped a file without a word would read as a call that took them all.
