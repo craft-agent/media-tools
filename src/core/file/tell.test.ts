@@ -27,6 +27,21 @@ const FIXTURES: Readonly<Record<string, Kind>> = {
   "clip.mov": "quicktime",
   "clip.mkv": "matroska",
   "clip.webm": "webm",
+  "tone-24.wav": "wav",
+  "tone-six.wav": "wav",
+  "tone-piped.wav": "wav",
+  "tone-24.flac": "flac",
+  "cover.mp3": "mp3",
+  "sound.m4a": "mp4",
+  "silent.mp4": "mp4",
+  "turned-90.mp4": "mp4",
+  "tilted.mp4": "mp4",
+  "fragments.mp4": "mp4",
+  "cut.mp4": "mp4",
+  "subtitled.mp4": "mp4",
+  "subtitled.mkv": "matroska",
+  "uneven.mkv": "matroska",
+  "tone-piped.mkv": "matroska",
 }
 
 const NO_KIND =

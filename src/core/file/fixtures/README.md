@@ -55,6 +55,33 @@ Every picture is 20 by 12 pixels unless its row says otherwise.
 | `clip.webm`              | 1 s of 64×48 VP9 with Opus in WebM                                                        |
 | `still.avif`             | a still picture in the boxes of an MP4, with no `moov`: no kind of the list               |
 
+Files whose headers differ, each a variation of one above:
+
+| File                                                | What it is                                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `silent.mp4`                                        | the picture of `clip.mp4` with no sound                                                                      |
+| `turned-90.mp4`, `turned-180.mp4`, `turned-270.mp4` | `silent.mp4` with a display matrix that turns the picture clockwise by so many degrees                       |
+| `mirrored.mp4`                                      | the same with a matrix that mirrors the picture left to right                                                |
+| `mirrored-turned-90.mp4`, `-180.mp4`, `-270.mp4`    | the same with a matrix that mirrors the picture and then turns it                                            |
+| `tilted.mp4`                                        | the same with a matrix that turns the picture by 30 degrees, which is none of the eight orientations         |
+| `wide-samples.mp4`                                  | the picture with samples of 4 by 3, so that its 64 stored columns are shown 85 wide                          |
+| `ntsc.mp4`                                          | 15 frames at 30,000 over 1,001 frames a second                                                               |
+| `interlaced.mp4`                                    | the picture coded as two fields, the top one first                                                           |
+| `tagged.mp4`                                        | the picture at 10 bits, tagged as limited range with the matrix, the transfer and the primaries of BT.709    |
+| `uneven.mp4`                                        | 11 frames of a source of 10 a second: seven a tenth of a second apart, then four that are three tenths apart |
+| `uneven.mkv`                                        | the same frames in Matroska                                                                                  |
+| `fragments.mp4`                                     | the streams of `clip.mp4` in fragments, after a `moov` that holds no frame                                   |
+| `cut.mp4`                                           | the first 2,172 bytes of an MP4 of 2,715: 3 s of the picture, 30 frames by its header                        |
+| `subtitled.mp4`                                     | the clip with a caption as `mov_text`, a timecode track, a title and a language a person chose               |
+| `subtitled.mkv`                                     | the clip with Vorbis, the caption as SubRip, and the caption's file attached                                 |
+| `cover.mp3`                                         | the tone of `tone.mp3` with a JPEG of 16×16 attached as its cover                                            |
+| `sound.m4a`                                         | 0.5 s of AAC alone in the boxes of an MP4; brand `M4A `                                                      |
+| `tone-24.wav`                                       | the tone of `tone.wav` at 24 bits, in the form of WAV that names its channels                                |
+| `tone-24.flac`                                      | the same as FLAC                                                                                             |
+| `tone-six.wav`                                      | 0.05 s of the tone on six channels                                                                           |
+| `tone-piped.wav`                                    | `tone.wav` as written to a pipe: its header was written before its length was known                          |
+| `tone-piped.mkv`                                    | the tone as FLAC in Matroska, written to a pipe: its segment gives no length, and its header no duration     |
+
 ## How they were made
 
 Every file but the SVG, the ICO and the PNGs of the script came from one
@@ -81,38 +108,92 @@ with `sample_rate=8000:duration=0.25` for the PCM and FLAC tones,
 `color=c=red@0.5:size=20x12,format=rgba` as its source, and `clear.gif`
 `color=c=red@0.0`.
 
-| File                     | Options                                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `still.png`              | `-pix_fmt rgba`                                                                                            |
-| `still.jpg`              | none                                                                                                       |
-| `still-444.jpg`          | `-pix_fmt yuvj444p`                                                                                        |
-| `still.gif`              | none                                                                                                       |
-| `animated.gif`           | none, from the source at `rate=5`                                                                          |
-| `clear.gif`              | `-vf "split[a][b];[a]palettegen=reserve_transparent=1[p];[b][p]paletteuse=alpha_threshold=128"`, for 0.4 s |
-| `still.webp`             | `-c:v libwebp`                                                                                             |
-| `lossless.webp`          | `-c:v libwebp -lossless 1`                                                                                 |
-| `alpha.webp`             | `-c:v libwebp -lossless 1`                                                                                 |
-| `alpha-lossy.webp`       | `-c:v libwebp`                                                                                             |
-| `animated.webp`          | `-c:v libwebp -loop 0`, with `-map_metadata -1 -fflags +bitexact` for `<exact>`                            |
-| `animated-lossless.webp` | `-c:v libwebp -lossless 1 -loop 3`, for 0.6 s, with the same                                               |
-| `animated-alpha.webp`    | `-c:v libwebp -loop 1`, for 0.4 s, with the same                                                           |
-| `tone.wav`               | `-c:a pcm_s16le`                                                                                           |
-| `tone-rf64.wav`          | `-c:a pcm_s16le -rf64 always`                                                                              |
-| `tone.flac`              | `-c:a flac -metadata_header_padding 0`                                                                     |
-| `tone.mp3`               | `-c:a libmp3lame -b:a 32k -ac 1 -metadata title="A title a person wrote" -id3v2_version 3`                 |
-| `tone-bare.mp3`          | `-c:a libmp3lame -b:a 32k -ac 1 -id3v2_version 0 -write_xing 0`                                            |
-| `tone.aac`               | `-c:a aac -b:a 32k -f adts`                                                                                |
-| `tone.ogg`               | `-c:a libvorbis -q:a 0`                                                                                    |
-| `clip.mp4`               | `<x264> -c:a aac -b:a 32k -movflags +faststart`, with the 44,100 Hz tone as a second input                 |
-| `clip.mov`               | `<x264> -c:a pcm_s16le`, with the 8,000 Hz tone                                                            |
-| `clip.mkv`               | `<x264> -c:a flac`, with the 8,000 Hz tone                                                                 |
-| `clip.webm`              | `-c:v libvpx-vp9 -crf 50 -b:v 0 -pix_fmt yuv420p -c:a libopus -b:a 16k`, with the 48,000 Hz tone           |
-| `still.avif`             | `-frames:v 1 -c:v libaom-av1 -still-picture 1 -cpu-used 8`                                                 |
+| File                     | Options                                                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `still.png`              | `-pix_fmt rgba`                                                                                                  |
+| `still.jpg`              | none                                                                                                             |
+| `still-444.jpg`          | `-pix_fmt yuvj444p`                                                                                              |
+| `still.gif`              | none                                                                                                             |
+| `animated.gif`           | none, from the source at `rate=5`                                                                                |
+| `clear.gif`              | `-vf "split[a][b];[a]palettegen=reserve_transparent=1[p];[b][p]paletteuse=alpha_threshold=128"`, for 0.4 s       |
+| `still.webp`             | `-c:v libwebp`                                                                                                   |
+| `lossless.webp`          | `-c:v libwebp -lossless 1`                                                                                       |
+| `alpha.webp`             | `-c:v libwebp -lossless 1`                                                                                       |
+| `alpha-lossy.webp`       | `-c:v libwebp`                                                                                                   |
+| `animated.webp`          | `-c:v libwebp -loop 0`, with `-map_metadata -1 -fflags +bitexact` for `<exact>`                                  |
+| `animated-lossless.webp` | `-c:v libwebp -lossless 1 -loop 3`, for 0.6 s, with the same                                                     |
+| `animated-alpha.webp`    | `-c:v libwebp -loop 1`, for 0.4 s, with the same                                                                 |
+| `tone.wav`               | `-c:a pcm_s16le`                                                                                                 |
+| `tone-rf64.wav`          | `-c:a pcm_s16le -rf64 always`                                                                                    |
+| `tone.flac`              | `-c:a flac -metadata_header_padding 0`                                                                           |
+| `tone.mp3`               | `-c:a libmp3lame -b:a 32k -ac 1 -metadata title="A title a person wrote" -id3v2_version 3`                       |
+| `tone-bare.mp3`          | `-c:a libmp3lame -b:a 32k -ac 1 -id3v2_version 0 -write_xing 0`                                                  |
+| `tone.aac`               | `-c:a aac -b:a 32k -f adts`                                                                                      |
+| `tone.ogg`               | `-c:a libvorbis -q:a 0`                                                                                          |
+| `clip.mp4`               | `<x264> -c:a aac -b:a 32k -movflags +faststart`, with the 44,100 Hz tone as a second input                       |
+| `clip.mov`               | `<x264> -c:a pcm_s16le`, with the 8,000 Hz tone                                                                  |
+| `clip.mkv`               | `<x264> -c:a flac`, with the 8,000 Hz tone                                                                       |
+| `clip.webm`              | `-c:v libvpx-vp9 -crf 50 -b:v 0 -pix_fmt yuv420p -c:a libopus -b:a 16k`, with the 48,000 Hz tone                 |
+| `still.avif`             | `-frames:v 1 -c:v libaom-av1 -still-picture 1 -cpu-used 8`                                                       |
+| `silent.mp4`             | `<x264> -movflags +faststart`                                                                                    |
+| `wide-samples.mp4`       | `-vf setsar=4/3 <x264>`                                                                                          |
+| `ntsc.mp4`               | `<x264>`, from the source at `rate=30000/1001:duration=0.5`                                                      |
+| `interlaced.mp4`         | `<x264>` with `-preset medium -flags +ildct+ilme -top 1`, and `-map_metadata -1 -fflags +bitexact` for `<exact>` |
+| `tagged.mp4`             | `-vf setparams=range=tv:colorspace=bt709:color_trc=bt709:color_primaries=bt709 <x264>`, at `yuv420p10le`         |
+| `uneven.mp4`, `.mkv`     | `-vf "select='lt(n,6)+not(mod(n,3))'" -fps_mode vfr <x264>`, from the source at `duration=2`                     |
+| `fragments.mp4`          | as `clip.mp4`, with `-movflags frag_keyframe+empty_moov+default_base_moof` in place of its own                   |
+| `sound.m4a`              | `-c:a aac -b:a 32k`                                                                                              |
+| `tone-24.wav`            | `-c:a pcm_s24le`                                                                                                 |
+| `tone-24.flac`           | `-sample_fmt s32 -bits_per_raw_sample 24 -c:a flac -metadata_header_padding 0`                                   |
+| `tone-six.wav`           | `-ac 6 -c:a pcm_s16le`, from the 8,000 Hz tone at `duration=0.05`                                                |
+| `tone-piped.wav`         | `-c:a pcm_s16le -f wav`, written to standard output                                                              |
+| `tone-piped.mkv`         | `-c:a flac -f matroska`, written to standard output                                                              |
 
 `<x264>` is
 `-c:v libx264 -preset veryslow -crf 32 -pix_fmt yuv420p -bsf:v filter_units=remove_types=6`,
 whose last part takes the encoder's own note of its settings out of the
 stream.
+
+The files that turn or mirror a picture copy `silent.mp4` with another display
+matrix, so each holds the same frames, byte for byte:
+
+```sh
+ffmpeg <matrix> -i silent.mp4 -c copy <exact> <file>
+```
+
+| File                      | `<matrix>`                                     |
+| ------------------------- | ---------------------------------------------- |
+| `turned-90.mp4`           | `-display_rotation:v:0 -90`                    |
+| `turned-180.mp4`          | `-display_rotation:v:0 180`                    |
+| `turned-270.mp4`          | `-display_rotation:v:0 90`                     |
+| `mirrored.mp4`            | `-display_hflip:v:0`                           |
+| `mirrored-turned-90.mp4`  | `-display_hflip:v:0 -display_rotation:v:0 90`  |
+| `mirrored-turned-180.mp4` | `-display_vflip:v:0`                           |
+| `mirrored-turned-270.mp4` | `-display_hflip:v:0 -display_rotation:v:0 -90` |
+| `tilted.mp4`              | `-display_rotation:v:0 30`                     |
+
+The option counts a rotation counterclockwise, and a file is named for the
+turn clockwise that shows its picture. Each name was held against the frame
+FFmpeg 9.1 shows for the file: the stored frame, mirrored and turned as the
+name says, is that frame.
+
+`cut.mp4` is the first eight tenths of the bytes of a file made as
+`silent.mp4` from three seconds of the source. `cover.mp3`, `subtitled.mp4`
+and `subtitled.mkv` take a second file each, a JPEG of 16×16 made as
+`still.jpg` and a caption of one line, `words.srt`:
+
+```sh
+ffmpeg -f lavfi -i <tone> -i cover.jpg -map 0:a -map 1:v -c:a libmp3lame -b:a 32k -ac 1 \
+  -c:v copy -disposition:v attached_pic -id3v2_version 3 <exact> cover.mp3
+ffmpeg -f lavfi -i <clip> -f lavfi -i <tone> -i words.srt <x264> -c:a aac -b:a 32k -c:s mov_text \
+  -timecode 01:00:00:00 -map_metadata -1 -metadata title="A title a person wrote" \
+  -metadata:s:a:0 language=jpn -fflags +bitexact subtitled.mp4
+ffmpeg -f lavfi -i <clip> -f lavfi -i <tone> -i words.srt -attach words.srt \
+  -metadata:s:t mimetype=text/plain <x264> -c:a libvorbis -q:a 0 -c:s srt -fflags +bitexact subtitled.mkv
+```
+
+The caption and the title are words a person might write into a file, and no
+result of a header read carries them.
 
 The PNGs other than `still.png` were written by a script, chunk by chunk over
 `zlib`, since an encoder chooses the color type and the chunks itself. Each is
