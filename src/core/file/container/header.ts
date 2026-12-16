@@ -1,12 +1,13 @@
 import { orientationOf, parseMatrix, shownSize } from "../orientation"
 import type { Orientation, Size } from "../picture/types"
-import { seconds } from "../time"
+import { fraction, seconds } from "../time"
 import {
   isNone,
   microseconds,
   oneOf,
   positive,
   ratio,
+  sectionOf,
   sectionsOf,
   whole,
   word,
@@ -29,6 +30,7 @@ export type Absent = Record<string, string>
 export const GIVES_NONE = "ffprobe gives none."
 export const NO_SUCH_VALUE = "ffprobe printed what is no such value."
 const SQUARE_SAMPLES = "The size as shown takes the samples as square."
+const ATTACHED = "A picture attached to the file has none."
 const NO_ORIENTATION = "The display matrix is no turn or flip that keeps a picture on its grid."
 const UNREAD_ORIENTATION = "The orientation was not read, so no size as shown follows."
 const NO_STORED_SIZE = "ffprobe gives no size as stored to work it out from."
@@ -41,7 +43,19 @@ export const STREAM_TYPES = ["video", "audio", "subtitle", "data", "attachment"]
 
 export type StreamType = (typeof STREAM_TYPES)[number]
 
-/** What the header says of one stream, and of a video how its picture is stored and shown. */
+/**
+ * How the two fields of a frame are ordered, as ffprobe names it: `progressive` for a frame of no fields, and of
+ * two letters the first for the field that is coded first and the second for the one shown first, `t` for the top
+ * and `b` for the bottom.
+ */
+export const FIELD_ORDERS = ["progressive", "tt", "bb", "tb", "bt"] as const
+
+export type FieldOrder = (typeof FIELD_ORDERS)[number]
+
+/** A length of time in a stream's own ticks, and in the seconds that follow from them, to the microsecond. */
+export type Duration = { ticks: number; time_base: Ratio; seconds: number }
+
+/** What the header says of one stream, and of a video what the first group of values holds. */
 export type Stream = {
   /** The stream's place in the file, from 0. */
   index: number
@@ -56,7 +70,19 @@ export type Stream = {
   /** The nine numbers of a display matrix that is no orientation, as the container gives them. */
   display_matrix?: number[]
   shown?: Size
+  pixel_format?: string
+  color_range?: string
+  color_space?: string
+  color_transfer?: string
+  color_primaries?: string
+  field_order?: FieldOrder
+  nominal_frame_rate?: Ratio
+  average_frame_rate?: Ratio
+  /** The frames the header counts, which is a claim and no count of what decodes. */
+  header_frames?: number
+  attached_picture?: boolean
 
+  duration?: Duration
   absent?: Absent
 }
 
@@ -115,6 +141,18 @@ function takerOf(section: Section) {
 
 type Taker = ReturnType<typeof takerOf>
 
+/** A stream's duration in its own ticks, with the seconds the package works out from them. */
+function durationOf(section: Section, { lack }: Taker): Duration | undefined {
+  const ticks = whole(section.duration_ts)
+  const base = ratio("/")(section.time_base)
+  const time =
+    ticks === undefined || base === undefined ? undefined : fraction(BigInt(ticks) * BigInt(base.num), base.den)
+  if (ticks === undefined || base === undefined || time === undefined) {
+    return lack("duration", section.duration_ts === undefined ? GIVES_NONE : NO_SUCH_VALUE)
+  }
+  return { ticks, time_base: base, seconds: seconds(time) }
+}
+
 /**
  * How a stored picture is brought to the way it is shown, from the display matrix the container gives: one of the
  * eight orientations, or the matrix as it is. A stream with no matrix is shown as stored.
@@ -147,9 +185,10 @@ function shownOf(
   return shownSize({ width, height }, samples ?? SQUARE, turned.orientation) ?? lack("shown", NO_WIDTH)
 }
 
-/** What the header says of the picture of a video stream. */
+/** What the header says of a video stream. */
 function videoOf(section: Section, taker: Taker): Partial<Stream> {
-  const { take, absent } = taker
+  const { take, lack, absent } = taker
+  const attached = sectionOf(section.disposition)?.attached_pic === 1
   const width = take("width", "width", positive)
   const height = take("height", "height", positive)
   const samples = take("sample_aspect_ratio", "sample_aspect_ratio", ratio(":"))
@@ -161,6 +200,22 @@ function videoOf(section: Section, taker: Taker): Partial<Stream> {
     sample_aspect_ratio: samples,
     ...turned,
     shown: shownOf({ width, height }, samples, turned, taker),
+    pixel_format: take("pixel_format", "pix_fmt", word),
+    color_range: take("color_range", "color_range", word),
+    color_space: take("color_space", "color_space", word),
+    color_transfer: take("color_transfer", "color_transfer", word),
+    color_primaries: take("color_primaries", "color_primaries", word),
+    field_order: take("field_order", "field_order", oneOf(FIELD_ORDERS)),
+    // What ffprobe prints of a rate, of frames and of a time for an attached picture is filled in from the file.
+    nominal_frame_rate: attached
+      ? lack("nominal_frame_rate", ATTACHED)
+      : take("nominal_frame_rate", "r_frame_rate", ratio("/")),
+    average_frame_rate: attached
+      ? lack("average_frame_rate", ATTACHED)
+      : take("average_frame_rate", "avg_frame_rate", ratio("/")),
+    header_frames: attached ? lack("header_frames", ATTACHED) : take("header_frames", "nb_frames", positive),
+    attached_picture: attached,
+    duration: attached ? lack("duration", ATTACHED) : durationOf(section, taker),
   }
 }
 
