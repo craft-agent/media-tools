@@ -11,6 +11,7 @@ import {
   type Toolsets,
 } from "../core"
 import { PROJECT } from "../project"
+import { withOutputDir } from "./output-dir"
 import { PROJECT_PROFILE, type EntryProfile } from "./profile"
 
 /** Who asks the person before an administrative tool acts: the harness, or the tool through the client's form. */
@@ -300,7 +301,7 @@ function optionsFrom(
       if (parsed !== undefined) options[name] = parsed
     }
   }
-  return options
+  return withOutputDir(options, () => homeOf(env), profile)
 }
 
 /** The grant key from `<envPrefix>_GRANT_KEY`; unset or blank is no key, and one under 32 characters is `invalid_argument` that never quotes it. */
@@ -609,7 +610,10 @@ export function settingsFromOptions(
     (value) => pathOption("grants_dir", value, env),
     (text) => pathText(text, env),
   )
-  const settings: PluginSettings = { options: parsedOptions, grants: grantContext(unattended, grantsDir, env, profile) }
+  const settings: PluginSettings = {
+    options: withOutputDir(parsedOptions, () => homeOf(env), profile),
+    grants: grantContext(unattended, grantsDir, env, profile),
+  }
   const toolsets = resolve(
     "toolsets",
     (value) => toolsetsOption(value, profile.toolsets),

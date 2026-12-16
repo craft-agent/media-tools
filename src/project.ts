@@ -17,6 +17,7 @@ export const PROJECT = {
   /** The package's own settings, which the tools themselves read: each snake_case name and its type, with bounds when it needs them. */
   options: {
     input_dirs: { type: "paths", max: 20 },
+    output_dir: "path",
     ffmpeg_path: "path",
     ffprobe_path: "path",
     rsvg_convert_path: "path",

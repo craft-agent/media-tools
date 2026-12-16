@@ -60,11 +60,19 @@ class OptionFlagsTest(unittest.TestCase):
             project.OPTIONS,
             {
                 "input_dirs": {"type": "paths", "max": 20},
+                "output_dir": "path",
                 "ffmpeg_path": "path",
                 "ffprobe_path": "path",
                 "rsvg_convert_path": "path",
             },
         )
+
+    def test_the_output_directory_is_passed_on_only_where_it_is_set(self) -> None:
+        # Unset or blank, the command line resolves the directory: the plugin passes no flag, and no default.
+        self.assertEqual(settings.option_flags(StubContext({"output_dir": " ~/saved \n"})), ["--output-dir", "~/saved"])
+        for config in ({}, {"output_dir": None}, {"output_dir": " \t"}):
+            with self.subTest(config=config):
+                self.assertEqual(settings.option_flags(StubContext(config)), [])
 
     def test_each_kind_becomes_a_flag(self) -> None:
         options = {"note_text": "text", "note_pinned": "boolean", "note_count": "number", "note_tags": "list"}

@@ -91,7 +91,8 @@ describe("parseTargetSettings", () => {
     expect(parseTargetSettings([], env, typedProfile).options).toEqual(envOptions)
     expect(parseTargetSettings(flags, env, typedProfile).options).toEqual(flagOptions)
     expect(parseTargetSettings([], {}, typedProfile).options).toEqual({})
-    expect(parseTargetSettings([], {}).options).toEqual({})
+    // The package's own settings give one value where none is set: the output directory.
+    expect(Object.keys(parseTargetSettings([], {}).options)).toEqual(["output_dir"])
   })
 
   test.each(["--toolsets=alpha", "--confirm=harness", "--read-only", "--tools=a", "--exclude-tools=a", "--nope"])(

@@ -32,7 +32,10 @@ config_schema:
     description: The language of the approval card, such as ja. Defaults to Hermes's display language, else English.
   input_dirs:
     type: list
-    description: "The directories a call may read files from besides the working directory, at most 20 absolute paths."
+    description: "The directories a call may read files from besides the working directory and the output directory, at most 20 absolute paths."
+  output_dir:
+    type: str
+    description: "The one directory the tools write under, an absolute path, which a call may read as well; default the package's folder in the Downloads of the home directory."
   ffmpeg_path:
     type: str
     description: "The absolute path of the ffmpeg program, for a harness whose PATH lacks it; default the ffmpeg on PATH."
