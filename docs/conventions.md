@@ -662,7 +662,7 @@ and every entry point checks them the same way.
 
   | Tool                 | Toolset | Does                                                                                                                                                                                                                                       | Class |
   | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-  | `media_file_read`    | `file`  | `probe`: what a file's header says it holds, a picture's read by the package and a video's or a sound's by `ffprobe`; `decode`, which is to come: what decoding all of it counts, and how the decoding ended                               | read  |
+  | `media_file_read`    | `file`  | `probe`: what a file's header says it holds, a picture's read by the package and a video's or a sound's by `ffprobe`; `decode`: what decoding all of it counts, and how the decoding ended                                                 | read  |
   | `media_record_read`  | `file`  | `verify`: which files of a folder a tool wrote still match their record                                                                                                                                                                    | read  |
   | `media_image_read`   | `image` | `measure`: an image's alpha, where its content sits, what is left of a key color and how far its colors are from a palette; `grid`: whether an enlargement keeps to its pixel grid; `atlas`: whether an atlas's frames equal their sources | read  |
   | `media_image_create` | `image` | writes a new image from one: fitted to a canvas or cropped, its flat background removed, in the format asked                                                                                                                               | add   |
@@ -776,6 +776,19 @@ The terms mean one thing in every tool:
   numbers (`30000/1001`), never a decimal. Whether the frames are evenly
   spaced is told by their timestamps, never by comparing the two rates, and
   where they are not, a frame's number is no time.
+- **Frames are evenly spaced when one spacing fits all their timestamps.**
+  Each frame is later than the one before it, and one spacing, laid off from
+  the first frame's timestamp, puts every later frame less than one tick from
+  its own. A tick is what a timestamp was rounded to: a stream at 30,000
+  frames in 1,001 seconds whose times are kept in milliseconds has steps of
+  33 and of 34, and is evenly spaced. A whole tick off is none: times that
+  are evenly spaced, each rounded the same way, come out less than a tick
+  from such a spacing. The spacing is held against every frame from the
+  first on, never against one step and the next, so a rate that changes is
+  told also where no two steps in a row differ by more than a tick. Beside it
+  a result gives the shortest and the longest step. Where a tick is as long
+  as the frames' spacing, a missing frame can still fit one spacing, and the
+  two steps are what tells it.
 - **A size is as stored or as shown.** As stored is the width and the height
   of the decoded picture. As shown applies the sample aspect ratio to the
   width, rounded to the nearest pixel with a half away from zero, and then
@@ -928,6 +941,63 @@ How a header, the pixels and the samples are read:
   as in a file written to a pipe, where its last box runs to wherever the
   file ends, and where something follows its boxes that is no box; the
   result then says which.
+- **What decodes is counted from a line for each frame.** `ffmpeg` decodes
+  each video and each sound stream of a file once and writes one line for
+  each frame it gives (`-f framecrc`), in a layout that is the same from
+  FFmpeg 4.4 to 9.1. The package counts the lines as they arrive and keeps
+  none, so a file of any length takes the same memory. The streams are those
+  `ffprobe` read from the header, each named by its place in the file; a
+  subtitle, a data stream and an attachment hold no frames to count.
+- **Each stream is decoded as stored, with the frame sync off, in its own
+  time.** No turn a file asks for is made. Left to itself `ffmpeg` drops a
+  frame that shares its timestamp with another and repeats one to fill a gap,
+  so the run turns that off, by the option's name in the build: `-vsync` up
+  to FFmpeg 8.1 and `-fps_mode` from 5.1 on. Left to itself it takes the time
+  a file starts at off every timestamp, so the run tells it to keep them
+  (`-copyts`): a file whose streams start at ten seconds gives its first
+  frame at ten seconds. And left to itself it writes a video's lines in the
+  time of the nominal frame rate, which moves every frame that is not on that
+  grid, so the run names the stream's own time base for each video, as
+  `ffprobe` gave it. A frame's time in a result is then the time the file
+  gives it, as the build reads the file: nothing is taken off it and it is
+  moved to no grid. Where a file stores no time for a frame, as for a picture
+  attached to a sound, the time is one the build made up.
+- **A video's count is its lines, and a sound's is what its lines hold.** A
+  decoder gives a sound in pieces of its own choosing: the same WAV comes as
+  one line under FFmpeg 6.1 and as four under 7.1, so the lines of a sound
+  count nothing. The run asks for samples of 16 bits, and `ffmpeg` writes a
+  sound's times in samples, so each line says how many samples it holds, as
+  its duration, and holds two bytes for each of them in each channel. The
+  samples of a sound are the sum of what its lines say, given where every
+  line holds the bytes its duration says for the channels the header gives.
+  A count the lines do not confirm is not given: the header's channels were
+  then not the decoder's, or the build means something else by a line. The
+  time of a sound's last sample follows from its last line, so one further
+  from the first than the samples reach tells a gap in the sound's times.
+- **A decoding says how it ended, and gives what it counted however it
+  ended**: at the end of the file, where `ffmpeg` found no more to decode and
+  ended with 0; stopped by the call's time; or failed, where it ended badly,
+  wrote what is no such line, or ended well without the whole of its lines. A
+  program that could not be started, or that the time ran out before, counted
+  nothing, and a result then gives no count: a 0 would read as a count. `ffmpeg` ends with 0 for a file that is cut
+  short or damaged, on every build, and of a cut file some builds say
+  nothing, so the end alone says little. The frames a header counts beside
+  those that decoded, the length the container declares and what the decoder
+  reported say the rest. A decode that reports nothing shows that what was
+  counted decoded, never that the file is whole.
+- **Whether a build decodes a stream is asked of its list of codecs**, by the
+  name `ffprobe` gives the stream's codec: the decoders of a codec go by
+  names of their own. A stream the build does not decode is not handed to
+  `ffmpeg`, which would then decode none of the others, and is listed as
+  `not_run` with the codec the build lacks.
+- **A picture is decoded the same way**, once `ffprobe` has said which
+  streams it holds: each image of an ICO is one. A PNG that holds an
+  animation is read through the demuxer that reads the animation's frames,
+  which the package picks from the file's own structure: the demuxer of a PNG
+  gives its still picture alone, which need not be a frame of the animation,
+  and the other reads no PNG without one. The frames the package counted in
+  the file's structure stand beside those that decoded.
+  An SVG is drawn, not decoded, and a decode says so.
 - **A PNG's pixels and a PCM WAV's samples are read by the package itself**,
   over the runtime's `zlib` and nothing else: no program and no dependency. A
   measure of such a file runs with no program installed, and what the package
@@ -1200,8 +1270,11 @@ How a header, the pixels and the samples are read:
   Two builds of one version differ in the encoders, the decoders and the
   filters they hold, since each is chosen when the program is built. A tool
   states what it needs of a build by name (a protocol, a demuxer, a muxer, a
-  decoder, an encoder, a filter), and a build that lacks one is reported as
-  lacking it, by that name.
+  decoder, an encoder, a filter, a codec it must decode, an option of the
+  program), and a build that lacks one is reported as lacking it, by that
+  name. An option is asked of the program's long help, since versions rename
+  one: a tool that takes an option under either of two names names both, and
+  a build that takes one of them holds it.
 - **A build is asked on every call that needs it, and nothing is kept between
   calls.** A call asks a program for its version and for the lists it needs,
   each once. A question takes a few hundredths of a second, and an answer
@@ -1228,7 +1301,8 @@ How a header, the pixels and the samples are read:
   opens the files it names.
 - **The demuxers are a closed list, one for each kind of file `ffprobe` and
   `ffmpeg` read**, and each reads the one file it is handed. MP4 and QuickTime
-  share one, as Matroska and WebM do, and an SVG has none: it is drawn. The
+  share one, as Matroska and WebM do, and an SVG has none: it is drawn. A PNG
+  has a second, `apng`, which reads the frames of an animated one. The
   protocol keeps a program to local files, not to this file: a demuxer that
   reads a list of files or a pattern of names would open others, and is not
   on the list. The demuxer of a QuickTime file is told to follow no track the
@@ -1365,7 +1439,10 @@ decodes.
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that
   decodes a video's frames is held by the call's time, and a frame whose
-  pixels are read by an image's limits.
+  pixels are read by an image's limits. A decode that counts frames keeps
+  none of them: it is held by the call's time, gives what it counted up to
+  there, and its run may print 1 GiB of lines, which are some ten million
+  frames. What the decoder had said when the time stopped it is not carried.
 - **A call reads at most 100 files and writes at most 100.** More is refused
   as `invalid_argument`, naming the limit, rather than done in part: a call
   that dropped a file without a word would read as a call that took them all.
