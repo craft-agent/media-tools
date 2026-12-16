@@ -3,6 +3,7 @@ import type { Orientation, Size } from "../picture/types"
 import { fraction, seconds } from "../time"
 import {
   isNone,
+  layout,
   microseconds,
   oneOf,
   positive,
@@ -55,7 +56,7 @@ export type FieldOrder = (typeof FIELD_ORDERS)[number]
 /** A length of time in a stream's own ticks, and in the seconds that follow from them, to the microsecond. */
 export type Duration = { ticks: number; time_base: Ratio; seconds: number }
 
-/** What the header says of one stream, and of a video what the first group of values holds. */
+/** What the header says of one stream. A video has the first group of values, a sound the second. */
 export type Stream = {
   /** The stream's place in the file, from 0. */
   index: number
@@ -81,6 +82,13 @@ export type Stream = {
   /** The frames the header counts, which is a claim and no count of what decodes. */
   header_frames?: number
   attached_picture?: boolean
+
+  sample_rate?: number
+  channels?: number
+  channel_layout?: string
+  sample_format?: string
+  bits_per_sample?: number
+  bit_rate?: number
 
   duration?: Duration
   absent?: Absent
@@ -219,12 +227,31 @@ function videoOf(section: Section, taker: Taker): Partial<Stream> {
   }
 }
 
-/** What the header says of the stream at `index`: its type and its codec, and what a video has more. */
+/**
+ * What the header says of a sound stream. The bits of a sample are those the header says carry the sound, and
+ * where it says none, those a stored sample takes: a codec that loses information has neither.
+ */
+function audioOf(section: Section, taker: Taker): Partial<Stream> {
+  const { take, lack } = taker
+  const bits = positive(section.bits_per_raw_sample) ?? positive(section.bits_per_sample)
+  const noBits = isNone(section.bits_per_raw_sample) && isNone(section.bits_per_sample)
+  return {
+    sample_rate: take("sample_rate", "sample_rate", positive),
+    channels: take("channels", "channels", positive),
+    channel_layout: take("channel_layout", "channel_layout", layout),
+    sample_format: take("sample_format", "sample_fmt", word),
+    bits_per_sample: bits ?? lack("bits_per_sample", noBits ? GIVES_NONE : NO_SUCH_VALUE),
+    bit_rate: take("bit_rate", "bit_rate", positive),
+    duration: durationOf(section, taker),
+  }
+}
+
+/** What the header says of the stream at `index`: its type and its codec, and what a video or a sound has more. */
 function streamOf(section: Section, index: number): Stream {
   const taker = takerOf(section)
   const type = taker.take("type", "codec_type", oneOf(STREAM_TYPES))
   const codec = taker.take("codec", "codec_name", word)
-  const more = type === "video" ? videoOf(section, taker) : {}
+  const more = type === "video" ? videoOf(section, taker) : type === "audio" ? audioOf(section, taker) : {}
   return given({ index, type, codec, ...more, absent: taker.absent })
 }
 
