@@ -2,16 +2,19 @@
 
 Small files of each kind the tools admit, for the tests that tell what a file
 is from its bytes (`../tell.test.ts`), that read what a picture's header says
-(`../picture.test.ts` and the tests in `../picture/`) and that read what the
+(`../picture.test.ts` and the tests in `../picture/`), that read what the
 header of a video or of a sound says (`../read.*.test.ts` and the tests in
-`../container/`). None comes from a third party: each was made on one machine
+`../container/`) and that count what decodes (`../read.decode.test.ts` and
+the tests in `../decode/`). None comes from a third party: each was made on one machine
 from a test pattern or a tone of the generating program's own, so the readers
 are checked against bytes that a program other than this package's code
 wrote. `mark.svg` was written by hand, and the PNGs that no encoder writes as
 asked by a script.
 
 `ffprobe/` holds what two builds of `ffprobe` printed for each file that
-`ffprobe` reads; [What ffprobe printed](#what-ffprobe-printed) says how.
+`ffprobe` reads, and `ffmpeg/` what the same builds of `ffmpeg` wrote when
+they decoded it; [What ffprobe printed](#what-ffprobe-printed) and
+[What ffmpeg wrote](#what-ffmpeg-wrote) say how.
 
 | Program | Version                                             |
 | ------- | --------------------------------------------------- |
@@ -33,6 +36,7 @@ Every picture is 20 by 12 pixels unless its row says otherwise.
 | `graya16.png`            | 16-bit gray with alpha                                                                    |
 | `interlaced.png`         | 8-bit RGBA in seven passes                                                                |
 | `animated.png`           | three frames of a tenth of a second each, played twice; the still picture is the first    |
+| `fallback.png`           | an animation of one frame, after a still picture that is no frame of it                   |
 | `still.jpg`              | baseline, color at half the resolution both ways                                          |
 | `still-444.jpg`          | baseline, every component with the same sampling factors                                  |
 | `still.gif`              | one frame, `GIF89a`                                                                       |
@@ -77,6 +81,9 @@ Files whose headers differ, each a variation of one above:
 | `uneven.mkv`                                        | the same frames in Matroska                                                                                  |
 | `fragments.mp4`                                     | the streams of `clip.mp4` in fragments, after a `moov` that holds no frame                                   |
 | `cut.mp4`                                           | the first 2,172 bytes of an MP4 of 2,715: 3 s of the picture, 30 frames by its header                        |
+| `damaged.mp4`                                       | the whole of that MP4 with 60 bytes of its frames turned over: its header is as it was                       |
+| `two-of-each.mp4`                                   | two videos and two sounds: the clip, its picture at 32×24 and 5 frames a second, and a second tone           |
+| `late.mkv`                                          | the clip with FLAC in Matroska, every frame and every sample ten seconds later                               |
 | `subtitled.mp4`                                     | the clip with a caption as `mov_text`, a timecode track, a title and a language a person chose               |
 | `subtitled.mkv`                                     | the clip with Vorbis, the caption as SubRip, and the caption's file attached                                 |
 | `cover.mp3`                                         | the tone of `tone.mp3` with a JPEG of 16×16 attached as its cover                                            |
@@ -183,9 +190,15 @@ FFmpeg 9.1 shows for the file: the stored frame, mirrored and turned as the
 name says, is that frame.
 
 `cut.mp4` is the first eight tenths of the bytes of a file made as
-`silent.mp4` from three seconds of the source. `cover.mp3`, `subtitled.mp4`
-and `subtitled.mkv` take a second file each, a JPEG of 16×16 made as
-`still.jpg` and a caption of one line, `words.srt`:
+`silent.mp4` from three seconds of the source. `damaged.mp4` is that whole
+file with each of 60 bytes replaced by its complement, from the middle of
+what follows the word `mdat` on. `two-of-each.mp4` takes four sources: the
+clip, `testsrc2=size=32x24:rate=5:duration=1`, the 44,100 Hz tone and
+`sine=frequency=880:sample_rate=22050:duration=0.5`, with `-map` for each and
+`<x264> -c:a aac -b:a 32k`. `late.mkv` is made as `clip.mkv`, with
+`-output_ts_offset 10`. `cover.mp3`, `subtitled.mp4` and `subtitled.mkv`
+take a second file each, a JPEG of 16×16 made as `still.jpg` and a caption of
+one line, `words.srt`:
 
 ```sh
 ffmpeg -f lavfi -i <tone> -i cover.jpg -map 0:a -map 1:v -c:a libmp3lame -b:a 32k -ac 1 \
@@ -207,7 +220,10 @@ a `PLTE` and a `tRNS` chunk where it has them, and the rows with no filter,
 compressed. `interlaced.png` holds its rows as the seven passes; `animated.png`
 holds an `acTL` chunk for three frames and two plays, and for each frame an
 `fcTL` chunk with a delay of 1 over 10, the first before the `IDAT` chunk and
-the others before an `fdAT` chunk.
+the others before an `fdAT` chunk. `fallback.png` holds an `acTL` chunk for one
+frame, the `IDAT` chunk with no `fcTL` chunk before it, and then one `fcTL`
+and one `fdAT` chunk: its still picture is red and no frame of its animation,
+whose one frame is green.
 
 ## What ffprobe printed
 
@@ -219,10 +235,12 @@ ffprobe -hide_banner -loglevel error -threads 4 -protocol_whitelist file <more> 
   -f <demuxer> -i /dev/fd/3 -show_format -show_streams -of json 3< <file>
 ```
 
-`<demuxer>` is the one the package tells for the file's kind, and `<more>` is
-`-enable_drefs 0 -use_absolute_path 0` for the demuxer `mov`. Every run ended
-with 0 and printed nothing on its error output. The files are kept as they
-were printed, and no line of them is written by hand.
+`<demuxer>` is the one the package tells for the file's kind, `apng` for
+`animated.png` and `fallback.png`, and `<more>` is `-enable_drefs 0 -use_absolute_path 0` for
+the demuxer `mov`. Every run ended with 0. Of the three animated WebPs each
+build said a line on its error output, kept beside as `<file>.err`; of the
+others it said nothing. The files are kept as they were printed, and no line
+of them is written by hand.
 
 | Build          | Where it came from                      |
 | -------------- | --------------------------------------- |
@@ -243,3 +261,49 @@ the newest gives. The two differ in these:
   out from it;
 - the bit rate of the sound of `fragments.mp4`, 24,445 or 24,446;
 - the codec of the file attached to `subtitled.mkv`, which only 4.4.2 names.
+
+## What ffmpeg wrote
+
+`ffmpeg/<build>/<file>.framecrc` is what a build of `ffmpeg` wrote on its
+standard output when it decoded a file above, run as the package runs it, and
+`<file>.err` what it said on its error output, where it said anything:
+
+```sh
+ffmpeg -nostdin -hide_banner -loglevel error -filter_threads 4 -filter_complex_threads 4 \
+  -copyts -noautorotate -threads 4 -protocol_whitelist file <more> -f <demuxer> -i /dev/fd/3 \
+  <maps> <sync> passthrough <bases> -threads 4 -c:v rawvideo -c:a pcm_s16le -f framecrc - 3< <file>
+```
+
+`<maps>` is `-map 0:<index>` for each video and each sound stream the same
+build's `ffprobe` listed, `<bases>` is `-enc_time_base:<n> <num>:<den>` for
+each video among them, with the time base `ffprobe` printed for it, and
+`<sync>` is `-vsync` under 4.4.2 and `-fps_mode` under 9.1. The builds are
+the two above. Every run ended with 0 but those of the three animated WebPs,
+which no build decodes: they ended with 1 under 4.4.2 and with 69 under 9.1,
+and wrote no line. The files are kept as they were written.
+
+The same seven builds were run, and of 56 of the 63 files every build gives
+a decode the same. They count the same frames of every video, at the same
+times, and the same samples of every sound that is PCM, FLAC, MP3, Opus or
+AAC in ADTS. They differ in these:
+
+- the samples of an AAC stream in an MP4 (`clip.mp4`, `sound.m4a`,
+  `subtitled.mp4`, `two-of-each.mp4`): 22,528 of the tone at 44,100 Hz up to
+  8.1.2, and 22,050 under 9.1;
+- the Vorbis stream of `tone.ogg`: 22,080 samples from 128 on under 4.4.2,
+  21,922 from 128 on from 5.1.9 to 8.1.2, and 21,922 from 0 on under 9.1;
+- when the last sample of `clip.webm` and of `subtitled.mkv` comes under
+  5.1.9: 24 and 3 samples later than under every other build, since the
+  times of its lines do not add up as their samples do.
+
+A decoder gives a sound in pieces of its own choosing, so the lines of a
+sound differ between builds where its samples do not: `tone.wav` is one line
+up to 6.1.1 and four from 7.1.6 on.
+
+Without `-copyts`, `ffmpeg` takes the time a file starts at off every
+timestamp: every build then gives `late.mkv` its first frame at 0, and the
+builds up to 8.0.1 give the streams of `clip.webm` a start of 7 thousandths
+of a second, which is how far before 0 they take its sound to start.
+
+What a build said of a file differs more: of `cut.mp4`, 4.4.2 and 5.1.9 say
+`partial file` and the later builds nothing.

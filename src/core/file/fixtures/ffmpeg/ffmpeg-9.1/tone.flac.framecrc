@@ -1,0 +1,10 @@
+#software: Lavf63.16.100
+#tb 0: 1/8000
+#media_type 0: audio
+#codec_id 0: pcm_s16le
+#sample_rate 0: 8000
+#channel_layout_name 0: mono
+0,          0,          0,      576,     1152, 0x5de433e3
+0,        576,        576,      576,     1152, 0xce6f3a46
+0,       1152,       1152,      576,     1152, 0x8f093c54
+0,       1728,       1728,      272,      544, 0x0e910c1a

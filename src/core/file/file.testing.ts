@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { fakeBuild, type Place } from "../programs/programs.testing"
+import type { ListedProgram } from "../programs/needs"
+import { fakeBuild, runsOf, type Place } from "../programs/programs.testing"
 import { sourceOfBytes, type ByteSource } from "./source"
 import type { Rule, Told } from "./tell/rule"
 
@@ -26,9 +27,12 @@ export function recorded(build: RecordedBuild, name: string): string {
   return readFileSync(recordingPath(name, build), "utf8")
 }
 
+/** The version each recorded build gives of itself. */
+export const VERSIONS: Readonly<Record<RecordedBuild, string>> = { [OLDEST]: "4.4.2-0ubuntu0.22.04.1", [NEWEST]: "9.1" }
+
 /** The build a fake ffprobe answers as when it is asked what it is and holds, and the version it says. */
 const FAKE_BUILD = OLDEST
-export const FAKE_VERSION = "4.4.2-0ubuntu0.22.04.1"
+export const FAKE_VERSION = VERSIONS[FAKE_BUILD]
 
 /**
  * Puts a fake ffprobe into a place. It answers the questions a build is asked as FFmpeg 4.4.2 did, and run on a
@@ -36,6 +40,55 @@ export const FAKE_VERSION = "4.4.2-0ubuntu0.22.04.1"
  */
 export function fakeFfprobe(place: Place, name: string, run = `/bin/cat "${recordingPath(name)}"`): void {
   fakeBuild(place.bin, "ffprobe", FAKE_BUILD, run)
+}
+
+/**
+ * Where the recording of what a build of ffmpeg gave when it decoded a fixture is kept, in `fixtures/ffmpeg/`:
+ * the lines it wrote (`framecrc`), and what it said on its error output (`err`), where it said anything.
+ */
+export function decodingPath(name: string, build: RecordedBuild, part: "framecrc" | "err" = "framecrc"): string {
+  return fileURLToPath(new URL(`./fixtures/ffmpeg/${build}/${name}.${part}`, import.meta.url))
+}
+
+/** The lines a build of ffmpeg wrote when it decoded a fixture. */
+export function decoding(build: RecordedBuild, name: string): string {
+  return readFileSync(decodingPath(name, build), "utf8")
+}
+
+/**
+ * The line of shell by which a fake ffmpeg does what a build did when it decoded a fixture: it writes the lines
+ * the build wrote, says what the build said, and ends with `exit`.
+ */
+export function replay(name: string, build: RecordedBuild = NEWEST, exit = 0): string {
+  const said = decodingPath(name, build, "err")
+  const says = existsSync(said) ? `/bin/cat "${said}" >&2; ` : ""
+  return `/bin/cat "${decodingPath(name, build)}"; ${says}exit ${exit}`
+}
+
+/** How the fakes of a decode differ from the recordings: the build, and a line of shell in place of either run. */
+export type FakeDecode = { build?: RecordedBuild; probe?: string; decode?: string; exit?: number }
+
+/**
+ * Puts fakes of ffprobe and of ffmpeg into a place. They answer the questions a build is asked as `build` did,
+ * the newest unless told otherwise. Run on a file, ffprobe prints what that build printed for `name`, and ffmpeg
+ * does what that build did when it decoded it (see `replay`).
+ */
+export function fakeDecode(place: Place, name: string, how: FakeDecode = {}): void {
+  const build = how.build ?? NEWEST
+  fakeBuild(place.bin, "ffprobe", build, how.probe ?? `/bin/cat "${recordingPath(name, build)}"`)
+  fakeBuild(place.bin, "ffmpeg", build, how.decode ?? replay(name, build, how.exit))
+}
+
+/**
+ * Waits until a fake in a place was started on a file, which is when the arguments of such a run are recorded:
+ * what a test does to a run it does once the run is there, and not while a build is still asked what it holds.
+ */
+export async function untilStarted(place: Place, program: ListedProgram, withinMs = 10_000): Promise<void> {
+  const until = performance.now() + withinMs
+  while (!runsOf(place.bin, program).some((run) => run.includes("/dev/fd/"))) {
+    if (performance.now() > until) throw new Error(`${program} was not started on a file within ${withinMs} ms.`)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
 }
 
 /** Puts a fixture into the working directory of a place, under its own name or another, and gives its path. */

@@ -1,0 +1,9 @@
+#software: Lavf63.16.100
+#tb 0: 1/100000
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 20x12
+#sar 0: 0/1
+0,          0,          0,    10000,      960, 0x9f9fde2f
+0,      10000,      10000,    10000,      960, 0xb080de2f
+0,      20000,      20000,    10000,      960, 0xed60671f
