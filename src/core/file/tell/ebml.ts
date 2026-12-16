@@ -15,7 +15,8 @@ const MAX_LENGTH_BYTES = 8
 const BYTE_BITS = 8
 
 /** A number of an EBML file, whose first byte says by its leading zeros how many bytes it takes. */
-type Coded = {
+export type Coded = {
+  /** The number; 0 for a length that is not known. */
   value: number
   /** How many bytes it takes. */
   bytes: number
@@ -44,8 +45,15 @@ function coded(bytes: Uint8Array, at: number, most: number, identifier: boolean)
     ones &&= byte === 0xff
     zeros &&= byte === 0
   }
-  if (!Number.isSafeInteger(value) || (identifier && (ones || zeros))) return undefined
-  return { value, bytes: length, unknown: !identifier && ones }
+  if (identifier && (ones || zeros)) return undefined
+  // A length of all ones is told before its number is looked at: in eight bytes that is more than a number holds.
+  if (!identifier && ones) return { value: 0, bytes: length, unknown: true }
+  return Number.isSafeInteger(value) ? { value, bytes: length, unknown: false } : undefined
+}
+
+/** The length an element gives at `at`, after its identifier; undefined when it does not lie within the bytes. */
+export function readEbmlLength(bytes: Uint8Array, at: number): Coded | undefined {
+  return coded(bytes, at, MAX_LENGTH_BYTES, false)
 }
 
 /** A header's document type as text, without the zero bytes that may pad it; undefined when it is no plain word. */

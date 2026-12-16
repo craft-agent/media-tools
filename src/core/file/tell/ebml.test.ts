@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { bytesOf, tellBy } from "../file.testing"
-import { ebml, readEbmlHeader } from "./ebml"
+import { ebml, readEbmlHeader, readEbmlLength } from "./ebml"
 
 const HEADER_ID = [0x1a, 0x45, 0xdf, 0xa3]
 
@@ -49,8 +49,9 @@ describe("an EBML file", () => {
     expect(await tellBy(ebml, whole.subarray(0, 20))).toEqual(NOT_WHOLE)
     // An element says it is longer than the header.
     expect(await tellBy(ebml, bytesOf(HEADER_ID, 0x84, 0x42, 0x82, 0x88, "we"))).toEqual(NOT_WHOLE)
-    // A length of all ones is one that is not known.
+    // A length of all ones is one that is not known, in however many bytes.
     expect(await tellBy(ebml, bytesOf(HEADER_ID, 0xff, VERSIONS))).toEqual(NOT_WHOLE)
+    expect(await tellBy(ebml, bytesOf(HEADER_ID, 0x01, new Uint8Array(7).fill(0xff), VERSIONS))).toEqual(NOT_WHOLE)
     expect(await tellBy(ebml, bytesOf(HEADER_ID))).toEqual(NOT_WHOLE)
   })
 
@@ -89,5 +90,34 @@ describe("the header of an EBML file", () => {
   test("names no document type that is no plain word", () => {
     expect(readEbmlHeader(headerOf(bytesOf("web", 0x01)))?.docType).toBeUndefined()
     expect(readEbmlHeader(headerOf(bytesOf(0, 0)))?.docType).toBeUndefined()
+  })
+})
+
+describe("the length an element gives", () => {
+  test("is its number and the bytes the number takes", () => {
+    expect(readEbmlLength(bytesOf(0x81), 0)).toEqual({ value: 1, bytes: 1, unknown: false })
+    expect(readEbmlLength(bytesOf(0xec, 0x40, 200), 1)).toEqual({ value: 200, bytes: 2, unknown: false })
+    expect(readEbmlLength(bytesOf(0x01, 0, 0, 1, 0, 0, 0, 0), 0)).toEqual({
+      value: 4_294_967_296,
+      bytes: 8,
+      unknown: false,
+    })
+  })
+
+  test("is not known where it is all ones, in however many bytes", () => {
+    expect(readEbmlLength(bytesOf(0xff), 0)).toEqual({ value: 0, bytes: 1, unknown: true })
+    expect(readEbmlLength(bytesOf(0x7f, 0xff), 0)).toEqual({ value: 0, bytes: 2, unknown: true })
+    expect(readEbmlLength(bytesOf(0x01, new Uint8Array(7).fill(0xff)), 0)).toEqual({
+      value: 0,
+      bytes: 8,
+      unknown: true,
+    })
+  })
+
+  test("is none where it does not lie within the bytes, or is more than a number holds", () => {
+    expect(readEbmlLength(bytesOf(0x40), 0)).toBeUndefined()
+    expect(readEbmlLength(bytesOf(0x81), 1)).toBeUndefined()
+    expect(readEbmlLength(bytesOf(0x00, 0x81), 0)).toBeUndefined()
+    expect(readEbmlLength(bytesOf(0x01, 0x7f, new Uint8Array(6).fill(0xff)), 0)).toBeUndefined()
   })
 })
