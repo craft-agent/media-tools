@@ -1,0 +1,13 @@
+[webp @ 0xffffa6720a90] image data not found
+[webp @ 0xffffa6575890] image data not found
+[vist#0:0/webp @ 0xffffac3b4c90] [dec:webp @ 0xffffa67e3b00] Decoding error: Invalid data found when processing input
+[vist#0:0/webp @ 0xffffac3b4c90] [dec:webp @ 0xffffa67e3b00] Decode error rate 1 exceeds maximum 0.666667
+[vf#0:0 @ 0xffffac3b35f0] Cannot determine format of input 0:0 after EOF
+[vf#0:0 @ 0xffffac3b35f0] Task finished with error: Invalid data found when processing input
+[vf#0:0 @ 0xffffac3b35f0] Terminating thread with error: Invalid data found when processing input
+[vost#0:0/rawvideo @ 0xffffa9c00630] [enc:rawvideo @ 0xffffa517fce0] Could not open encoder before EOF
+[vost#0:0/rawvideo @ 0xffffa9c00630] Task finished with error: Invalid argument
+[vost#0:0/rawvideo @ 0xffffa9c00630] Terminating thread with error: Invalid argument
+[vist#0:0/webp @ 0xffffac3b4c90] [dec:webp @ 0xffffa67e3b00] Task finished with error: No error information
+[vist#0:0/webp @ 0xffffac3b4c90] [dec:webp @ 0xffffa67e3b00] Terminating thread with error: No error information
+[out#0/framecrc @ 0xffffa9c00e30] Nothing was written into output file, because at least one of its streams received no packets.

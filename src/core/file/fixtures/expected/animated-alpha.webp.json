@@ -1,0 +1,55 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "webp",
+    "size_bytes": 264,
+    "picture": {
+      "width": 20,
+      "height": 12,
+      "frames": 2,
+      "transparency": "alpha_channel",
+      "animation": { "loop_count": 1, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 },
+      "coding": "lossy"
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "webp",
+    "size_bytes": 264,
+    "picture": {
+      "width": 20,
+      "height": 12,
+      "frames": 2,
+      "transparency": "alpha_channel",
+      "animation": { "loop_count": 1, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 },
+      "coding": "lossy"
+    },
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "webp",
+        "attached_picture": false,
+        "frames": 0,
+        "absent": {
+          "header_frames": "The package reads a picture's frames itself: see `picture`.",
+          "first_frame": "No frame of the stream was decoded.",
+          "last_frame": "No frame of the stream was decoded.",
+          "spacing": "No frame of the stream was decoded."
+        }
+      }
+    ],
+    "ended": "failed",
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [{ "what": "decode", "reason": "program_failed", "program": "ffmpeg" }],
+    "not_run": []
+  },
+  "apart": { "decode": ["failed.0.detail", "reported"] }
+}

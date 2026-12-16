@@ -1,0 +1,42 @@
+Hyper fast Audio and Video encoder
+usage: ffmpeg [options] [[infile options] -i infile]... {[outfile options] outfile}...
+
+Getting help:
+    -h      -- print basic options
+    -h long -- print more options
+    -h full -- print all options (including all format and codec specific options, very long)
+    -h type=name -- print all options for the named decoder/encoder/demuxer/muxer/filter/bsf/protocol
+    See man ffmpeg for detailed description of the options.
+
+Print help / information / capabilities:
+-L                  show license
+-h topic            show help
+-codecs             show available codecs
+
+Global options (affect whole program instead of just one file):
+-y                  overwrite output files
+
+Advanced global options:
+-vsync              video sync method
+-copyts             copy timestamps
+-copytb mode        copy input stream time base when stream copying
+
+Per-file main options:
+-f fmt              force format
+-c codec            codec name
+-codec codec        codec name
+-t duration         record or transcode "duration" seconds of audio/video
+
+Advanced per-file options:
+-map [-]input_file_id[:stream_specifier][,sync_file_id[:stream_specifier]]  set input stream mapping
+-autorotate         automatically insert correct rotate filters
+-enc_time_base ratio  set the desired time base for the encoder (1:24, 1:48000 or 0.04166, 2.0833e-5). two special values are defined - 0 = use frame rate (video) or sample rate (audio),-1 = match source time base
+
+Video options:
+-vn                 disable video
+
+Audio options:
+-an                 disable audio
+
+Subtitle options:
+-sn                 disable subtitle

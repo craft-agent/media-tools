@@ -1,0 +1,56 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "gif",
+    "size_bytes": 851,
+    "picture": {
+      "width": 20,
+      "height": 12,
+      "frames": 2,
+      "transparency": "color",
+      "animation": { "loop_count": 0, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 }
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "gif",
+    "size_bytes": 851,
+    "picture": {
+      "width": 20,
+      "height": 12,
+      "frames": 2,
+      "transparency": "color",
+      "animation": { "loop_count": 0, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 }
+    },
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "gif",
+        "attached_picture": false,
+        "frames": 2,
+        "time_base": { "num": 1, "den": 100 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 20, "seconds": 0.2 },
+        "spacing": {
+          "even": true,
+          "shortest": { "ticks": 20, "seconds": 0.2 },
+          "longest": { "ticks": 20, "seconds": 0.2 }
+        },
+        "absent": { "header_frames": "The package reads a picture's frames itself: see `picture`." }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}

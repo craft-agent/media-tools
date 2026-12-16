@@ -1,0 +1,5 @@
+# What a program printed for a fixture, kept as it printed it: no line of it is written by hand.
+src/core/file/fixtures/ffprobe/** linguist-generated
+src/core/file/fixtures/ffmpeg/** linguist-generated
+# What the file read gives of a fixture, written from what those programs printed.
+src/core/file/fixtures/expected/** linguist-generated

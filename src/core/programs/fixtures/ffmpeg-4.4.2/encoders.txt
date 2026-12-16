@@ -10,6 +10,7 @@ Encoders:
  ------
  V..... libx264              libx264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 (codec h264)
  VF.... png                  PNG (Portable Network Graphics) image
+ V..... rawvideo             raw video
  V..... libwebp              libwebp WebP image (codec webp)
  A..... aac                  AAC (Advanced Audio Coding)
  A..... pcm_s16le            PCM signed 16-bit little-endian

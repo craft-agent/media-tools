@@ -91,8 +91,8 @@ bounds. Where each harness reads them:
 
 ## Skills and toolsets
 
-Each toolset comes with a skill that tells an agent how to use its tools. A
-skill names its toolset under `metadata` in its frontmatter
+Each media toolset comes with a skill that tells an agent how to use its
+tools. A skill names its toolset under `metadata` in its frontmatter
 (`metadata: { toolset: <name> }`, written as a block). OpenCode V2 and Hermes
 register it only when the settings register at least one of that toolset's
 tools, so a profile with the toolset off, or with all its tools removed, does

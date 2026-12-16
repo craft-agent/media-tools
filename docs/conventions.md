@@ -662,7 +662,7 @@ and every entry point checks them the same way.
 
   | Tool                 | Toolset | Does                                                                                                                                                                                                                                       | Class |
   | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-  | `media_file_read`    | `file`  | `probe`: what a file's container and streams say it holds; `decode`: what decoding all of it counts, and whether it decodes to its end                                                                                                     | read  |
+  | `media_file_read`    | `file`  | `probe`: what a file's header says it holds, a picture's read by the package and a video's or a sound's by `ffprobe`; `decode`: what decoding all of it counts, and how the decoding ended                                                 | read  |
   | `media_record_read`  | `file`  | `verify`: which files of a folder a tool wrote still match their record                                                                                                                                                                    | read  |
   | `media_image_read`   | `image` | `measure`: an image's alpha, where its content sits, what is left of a key color and how far its colors are from a palette; `grid`: whether an enlargement keeps to its pixel grid; `atlas`: whether an atlas's frames equal their sources | read  |
   | `media_image_create` | `image` | writes a new image from one: fitted to a canvas or cropped, its flat background removed, in the format asked                                                                                                                               | add   |
@@ -707,7 +707,9 @@ and every entry point checks them the same way.
   not tried; `cut`, when something was left out; and a `note` of what its
   numbers do not show. An entry of `failed` or of `not_run` has its reason,
   and the reasons every tool shares are `program_missing`, `build_lacks`
-  (with what the build lacks) and `time_limit`. A writer's result adds
+  (with what the build lacks) and `time_limit`. A value a file does not give
+  is left out, and an `absent` beside it gives the reason under the value's
+  name, so a missing key is never read as a 0. A writer's result adds
   `folder`, `record` and `files`, the paths of what it made. `errors` stays
   what "Results" makes of it: a step that failed once the call had made
   something.
@@ -774,11 +776,56 @@ The terms mean one thing in every tool:
   numbers (`30000/1001`), never a decimal. Whether the frames are evenly
   spaced is told by their timestamps, never by comparing the two rates, and
   where they are not, a frame's number is no time.
+- **Frames are evenly spaced when one spacing fits all their timestamps.**
+  Each frame is later than the one before it, and one spacing, laid off from
+  the first frame's timestamp, puts every later frame less than one tick from
+  its own. A tick is what a timestamp was rounded to: a stream at 30,000
+  frames in 1,001 seconds whose times are kept in milliseconds has steps of
+  33 and of 34, and is evenly spaced. A whole tick off is none: times that
+  are evenly spaced, each rounded the same way, come out less than a tick
+  from such a spacing. The spacing is held against every frame from the
+  first on, never against one step and the next, so a rate that changes is
+  told also where no two steps in a row differ by more than a tick. Beside it
+  a result gives the shortest and the longest step. Where a tick is as long
+  as the frames' spacing, a missing frame can still fit one spacing, and the
+  two steps are what tells it.
 - **A size is as stored or as shown.** As stored is the width and the height
-  of the decoded picture. As shown applies the sample aspect ratio, then the
-  rotation or the flip the container gives. A tool that measures pixels reads
+  of the decoded picture. As shown applies the sample aspect ratio to the
+  width, rounded to the nearest pixel with a half away from zero, and then
+  the orientation the file gives. Where a file gives no ratio its samples are
+  taken as square, and the result says so. A tool that measures pixels reads
   them as stored, a tool that writes a still writes the frame as shown, and
   each result says which it gives.
+- **An orientation is a mirror and a turn.** To be shown, a stored picture is
+  mirrored left to right where its orientation says so, and then turned
+  clockwise by 0, 90, 180 or 270 degrees. The eight pairs are the turns and
+  the flips that keep a picture on its grid, and are what the Exif data of a
+  JPEG numbers from 1 to 8. A result gives the orientation a file gives with
+  the size as shown that follows from it, and a file that gives none is shown
+  as stored.
+- **A video's orientation is read from its display matrix, by the package.**
+  The four numbers of the matrix that turn and flip tell which of the eight
+  it is. `ffprobe` also prints a rotation in degrees, which is the same for a
+  picture mirrored left to right as for one turned by 180 degrees, so that
+  number is not read. A matrix that is none of the eight, such as a turn by
+  30 degrees or one with a perspective, is given as it is, and such a picture
+  has no size as shown. Where a matrix moves the picture is not read.
+- **A duration is a count of ticks.** A stream's duration is given in the
+  stream's own ticks with its time base, and in seconds the package works out
+  from the two, to the microsecond. A container's duration is the seconds its
+  header gives, and its bit rate is the package's own division of the file's
+  size by them.
+- **Transparency in a header is what a file can hold, never what it holds**:
+  a channel of its own (`alpha_channel`), a palette whose colors carry it
+  (`palette`), one color that stands for none (`color`), a mask beside the
+  picture (`mask`), or `none`. Whether a pixel is transparent is a measure of
+  the pixels.
+- **An animation's time is its frames' delays**, each as its format counts
+  it: hundredths of a second in a GIF, a fraction in a PNG, thousandths in a
+  WebP. They are added as fractions and rounded once, to the microsecond, so
+  no frame's rounding adds up. The count of loops is the number the file
+  gives, where it gives one: 0 stands for without end in all three, and what
+  another count means is the format's to say.
 - **Pixels are the stored samples as 8-bit RGBA**, in rows from the top, with
   alpha not multiplied in: 0 is transparent and 255 opaque. No color profile,
   gamma or tag is applied, since two files are compared by what they hold. A
@@ -847,8 +894,110 @@ The terms mean one thing in every tool:
   gives the level before and after a change of channels, by one named
   measure.
 
-How the pixels and the samples are read:
+How a header, the pixels and the samples are read:
 
+- **What a picture's header says is read by the package itself**, with no
+  program: its size, its frames and what it can hold of transparency, from
+  the file's own structure. A PNG, a JPEG, a GIF, a WebP and an ICO are walked
+  as far as their format puts what a header holds, which for a GIF and for an
+  animation is every block: a GIF and a WebP count their frames nowhere else,
+  and the count a PNG gives is held against the frames it holds. No pixel is
+  decoded. `ffprobe` reads an animated WebP as a picture of no size,
+  counts one frame of an animated PNG, cannot tell a palette's transparency
+  and gives a still a frame rate; and what the package reads itself is the
+  same on every machine. A header that does not fit its file is refused,
+  naming what is wrong, and nothing of the picture is given.
+- **An SVG's header is what its root element writes of its size**: its
+  `width`, its `height` and its `viewBox`, as text, and each only where it is
+  a length or four numbers, so that no other text of the file reaches a
+  result. A length is no count of pixels: an SVG has none until it is drawn.
+- **What the header of a video or of a sound says is read by `ffprobe`**,
+  told the demuxer of the kind the package told from the file's bytes. Every
+  value is the header's claim as that build reads it, and no count. Builds
+  read some headers differently (an MP3's duration, a field order before
+  FFmpeg 5.1), so a result names the build and promises no more than it
+  does. Where `ffprobe` has no value it writes `0/0`, `N/A`, `0:1` or
+  nothing, and none of them reaches a result as a number: the value is left
+  out, with the reason. To tell a file's streams apart `ffprobe` reads the
+  start of the file and may decode a frame of it; it decodes no file to its
+  end and counts nothing. The two frame rates are the ones it gives, and it
+  estimates one where a header declares none: of the same unevenly spaced
+  frames it gives a Matroska file one rate twice.
+- **A header read takes no text out of a header**: a title, a language and
+  the name of an attached file are other people's words, and none of what
+  `ffprobe` printed of them is read. A codec's name, a pixel format and
+  their like are words of the program's own, and each is taken only where it
+  is one word: letters, digits and a few marks, with no space, and no more
+  than 64 characters. A layout of channels is such a word, a count of
+  channels or an order of ambisonics. No sentence then stands where a name
+  is read, whoever wrote it.
+- **The length a container declares is read by the package**, for the kinds
+  whose container declares one: where the last top-level box of an MP4 or of
+  a QuickTime file says it ends, the length a WAV's header gives with the
+  eight bytes before it, and where the segment of a Matroska or of a WebM
+  file says it ends. Beside the file's size it tells a file that ends early,
+  with no program installed and the same under every build. A container
+  declares none where its header was written before the length was known,
+  as in a file written to a pipe, where its last box runs to wherever the
+  file ends, and where something follows its boxes that is no box; the
+  result then says which.
+- **What decodes is counted from a line for each frame.** `ffmpeg` decodes
+  each video and each sound stream of a file once and writes one line for
+  each frame it gives (`-f framecrc`), in a layout that is the same from
+  FFmpeg 4.4 to 9.1. The package counts the lines as they arrive and keeps
+  none, so a file of any length takes the same memory. The streams are those
+  `ffprobe` read from the header, each named by its place in the file; a
+  subtitle, a data stream and an attachment hold no frames to count.
+- **Each stream is decoded as stored, with the frame sync off, in its own
+  time.** No turn a file asks for is made. Left to itself `ffmpeg` drops a
+  frame that shares its timestamp with another and repeats one to fill a gap,
+  so the run turns that off, by the option's name in the build: `-vsync` up
+  to FFmpeg 8.1 and `-fps_mode` from 5.1 on. Left to itself it takes the time
+  a file starts at off every timestamp, so the run tells it to keep them
+  (`-copyts`): a file whose streams start at ten seconds gives its first
+  frame at ten seconds. And left to itself it writes a video's lines in the
+  time of the nominal frame rate, which moves every frame that is not on that
+  grid, so the run names the stream's own time base for each video, as
+  `ffprobe` gave it. A frame's time in a result is then the time the file
+  gives it, as the build reads the file: nothing is taken off it and it is
+  moved to no grid. Where a file stores no time for a frame, as for a picture
+  attached to a sound, the time is one the build made up.
+- **A video's count is its lines, and a sound's is what its lines hold.** A
+  decoder gives a sound in pieces of its own choosing: the same WAV comes as
+  one line under FFmpeg 6.1 and as four under 7.1, so the lines of a sound
+  count nothing. The run asks for samples of 16 bits, and `ffmpeg` writes a
+  sound's times in samples, so each line says how many samples it holds, as
+  its duration, and holds two bytes for each of them in each channel. The
+  samples of a sound are the sum of what its lines say, given where every
+  line holds the bytes its duration says for the channels the header gives.
+  A count the lines do not confirm is not given: the header's channels were
+  then not the decoder's, or the build means something else by a line. The
+  time of a sound's last sample follows from its last line, so one further
+  from the first than the samples reach tells a gap in the sound's times.
+- **A decoding says how it ended, and gives what it counted however it
+  ended**: at the end of the file, where `ffmpeg` found no more to decode and
+  ended with 0; stopped by the call's time; or failed, where it ended badly,
+  wrote what is no such line, or ended well without the whole of its lines. A
+  program that could not be started, or that the time ran out before, counted
+  nothing, and a result then gives no count: a 0 would read as a count. `ffmpeg` ends with 0 for a file that is cut
+  short or damaged, on every build, and of a cut file some builds say
+  nothing, so the end alone says little. The frames a header counts beside
+  those that decoded, the length the container declares and what the decoder
+  reported say the rest. A decode that reports nothing shows that what was
+  counted decoded, never that the file is whole.
+- **Whether a build decodes a stream is asked of its list of codecs**, by the
+  name `ffprobe` gives the stream's codec: the decoders of a codec go by
+  names of their own. A stream the build does not decode is not handed to
+  `ffmpeg`, which would then decode none of the others, and is listed as
+  `not_run` with the codec the build lacks.
+- **A picture is decoded the same way**, once `ffprobe` has said which
+  streams it holds: each image of an ICO is one. A PNG that holds an
+  animation is read through the demuxer that reads the animation's frames,
+  which the package picks from the file's own structure: the demuxer of a PNG
+  gives its still picture alone, which need not be a frame of the animation,
+  and the other reads no PNG without one. The frames the package counted in
+  the file's structure stand beside those that decoded.
+  An SVG is drawn, not decoded, and a decode says so.
 - **A PNG's pixels and a PCM WAV's samples are read by the package itself**,
   over the runtime's `zlib` and nothing else: no program and no dependency. A
   measure of such a file runs with no program installed, and what the package
@@ -929,11 +1078,57 @@ How the pixels and the samples are read:
   a path, also a name that starts with `data:`, and is judged as one.
 - **A file's kind is told from its bytes, never from its name**, against a
   closed list of containers and framings: PNG, JPEG, GIF, WebP, ICO and SVG;
-  WAV, FLAC, MP3, AAC in ADTS and Ogg; MP4 and QuickTime, as one family;
+  WAV, FLAC, MP3, AAC in ADTS and Ogg; MP4, and QuickTime by its brand;
   Matroska, and WebM by its document type. The list names no codec: what a
   container holds is read from it afterwards. A file whose bytes fit no kind,
   or more than one, is refused as `invalid_argument`, and nothing of it
   reaches a result. A kind joins the list here first, with what tells it.
+- **Each kind has one rule, and a result names the kind by the word beside
+  it:**
+
+  | Kind        | Named       | Told by                                                                                                                                                                                                                                                                                  |
+  | ----------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | PNG         | `png`       | its first eight bytes, the signature every PNG starts with                                                                                                                                                                                                                               |
+  | JPEG        | `jpeg`      | its first three bytes, `FF D8 FF`: the marker that starts an image, and the start of the marker after it                                                                                                                                                                                 |
+  | GIF         | `gif`       | its first six bytes, `GIF87a` or `GIF89a`                                                                                                                                                                                                                                                |
+  | WebP        | `webp`      | `RIFF`, four bytes of length, then `WEBP`                                                                                                                                                                                                                                                |
+  | ICO         | `ico`       | a directory that fits its file: two zero bytes, the type 1, a count of at least one image, and for each image an entry whose bytes lie in the file, after the directory                                                                                                                  |
+  | SVG         | `svg`       | UTF-8 text whose root element is named `svg`, with no prefix. Before it stand only a byte order mark, white space, an XML declaration, comments, processing instructions and a document type                                                                                             |
+  | WAV         | `wav`       | `RIFF` or `RF64`, four bytes of length, then `WAVE`                                                                                                                                                                                                                                      |
+  | FLAC        | `flac`      | its first four bytes, `fLaC`                                                                                                                                                                                                                                                             |
+  | MP3         | `mp3`       | after at most eight ID3v2 tags, the header of a frame of MPEG audio Layer III with a fixed bit rate; and where that frame's length puts the next one, a header of the same version and sample rate, or the file's end                                                                    |
+  | AAC in ADTS | `adts`      | after at most eight ID3v2 tags, the header of an ADTS frame; and where that frame's length puts the next one, a header of the same profile, sample rate and channels, or the file's end                                                                                                  |
+  | Ogg         | `ogg`       | its first five bytes: `OggS` and the version 0                                                                                                                                                                                                                                           |
+  | MP4         | `mp4`       | boxes from the first byte on, the first of them a `ftyp`, `moov`, `mdat`, `free`, `skip`, `wide` or `pnot`, with a whole `moov` among the first 1,024 of them. The first box is a `ftyp` of another brand than `qt  `, which the other files of the family have too, such as M4A and 3GP |
+  | QuickTime   | `quicktime` | the same boxes, where the first box is a `ftyp` of the brand `qt  `, or is no `ftyp`                                                                                                                                                                                                     |
+  | Matroska    | `matroska`  | an EBML header, whole within the first 65,536 bytes, whose document type is `matroska`                                                                                                                                                                                                   |
+  | WebM        | `webm`      | such a header whose document type is `webm`                                                                                                                                                                                                                                              |
+
+- **A signature tells a kind where the format has one, and its structure
+  where it has none.** MP3 and AAC in ADTS start with a frame, and the bits
+  that start a frame can stand anywhere by chance, so a second frame must
+  stand where the first one's length puts it, or the file must end there. A
+  frame of no fixed bit rate does not say how long it is, and is told as
+  none. An ICO starts with four bytes that other files share, so its
+  directory must fit the file. The boxes of MP4 also hold still pictures
+  (AVIF, HEIF), which are no kind of the list and which a program told to
+  read a movie takes for a video of one frame; a `moov` box holds a movie's
+  tracks, and such a picture has none. The `moov` must lie whole in the file:
+  one the file ends inside holds no movie a program could read, and bytes
+  that only start as one are no movie at all.
+- **Every rule is tried, and a file is the kind of the one rule it fits.** No
+  rule comes before another, so a file made to fit two is refused rather than
+  read as the first. A refusal names kinds and no byte of the file. It says
+  what the file came close to where that tells a caller why: boxes without a
+  whole `moov` or with a `ftyp` too short for a brand, an EBML header that is
+  not whole or names another document type, a RIFF file of another form.
+- **The rules read little**: the first 65,536 bytes, and past them only what
+  a rule's structure leads to. That is sixteen bytes at each top-level box,
+  the ten bytes a tag starts with, nine at the first frame and nine where the
+  next one should stand, and the directory of an ICO, whose length its count
+  gives. Every read is cut to the file's size and to a mebibyte. A kind is
+  then told as fast for a file of gigabytes as for a small one, and no length
+  a header claims is trusted for a read.
 - **What a file refers to outside itself is not opened.** The kinds a tool
   admits hold their own data, no tool names a demuxer that reads a list of
   files, and a program is run so that a reference inside a file, such as an
@@ -1075,8 +1270,11 @@ How the pixels and the samples are read:
   Two builds of one version differ in the encoders, the decoders and the
   filters they hold, since each is chosen when the program is built. A tool
   states what it needs of a build by name (a protocol, a demuxer, a muxer, a
-  decoder, an encoder, a filter), and a build that lacks one is reported as
-  lacking it, by that name.
+  decoder, an encoder, a filter, a codec it must decode, an option of the
+  program), and a build that lacks one is reported as lacking it, by that
+  name. An option is asked of the program's long help, since versions rename
+  one: a tool that takes an option under either of two names names both, and
+  a build that takes one of them holds it.
 - **A build is asked on every call that needs it, and nothing is kept between
   calls.** A call asks a program for its version and for the lists it needs,
   each once. A question takes a few hundredths of a second, and an answer
@@ -1101,14 +1299,16 @@ How the pixels and the samples are read:
   which are those of a local file. Left to guess, `ffprobe` takes a text file
   that holds a list of files, under a media file's name, for that list, and
   opens the files it names.
-- **The demuxers are a closed list, one for each kind of file the tools
-  admit**, and each reads the one file it is handed. The protocol keeps a
-  program to local files, not to this file: a demuxer that reads a list of
-  files or a pattern of names would open others, and is not on the list. The
-  demuxer of a QuickTime file is told to follow no track the file keeps
-  elsewhere. Every file a run of `ffprobe` or `ffmpeg` reads is an input
-  with its demuxer, and what is asked of the build and what the program is
-  told both come from those inputs.
+- **The demuxers are a closed list, one for each kind of file `ffprobe` and
+  `ffmpeg` read**, and each reads the one file it is handed. MP4 and QuickTime
+  share one, as Matroska and WebM do, and an SVG has none: it is drawn. A PNG
+  has a second, `apng`, which reads the frames of an animated one. The
+  protocol keeps a program to local files, not to this file: a demuxer that
+  reads a list of files or a pattern of names would open others, and is not
+  on the list. The demuxer of a QuickTime file is told to follow no track the
+  file keeps elsewhere. Every file a run of `ffprobe` or `ffmpeg` reads is an
+  input with its demuxer, and what is asked of the build and what the program
+  is told both come from those inputs.
 - **A tool builds the argument list.** No argument of a call is a command, a
   filter graph or an option of a program, and a text a call carries (a
   caption, a label) reaches a program as a file in scratch, never inside an
@@ -1185,6 +1385,16 @@ How the pixels and the samples are read:
 - **A result names the programs it ran and their versions**, and so does the
   record. A number a program's decoder had a hand in is then read beside the
   build that gave it.
+- **What a program says of a file is carried, never interpreted.** The lines
+  a program prints on its error output reach a result as `reported`: each as
+  an excerpt, with the addresses taken out, which differ from run to run, and
+  without a line that repeats the one before it. A line is that build's
+  statement, and another build may print none: a result with nothing reported
+  shows no more than that. A line can quote the file, a codec's tag or a
+  name, so it is data like anything else a file holds: no more of it than an
+  excerpt, and never instructions. What a tool says itself of a program that
+  failed on a file is a sentence of its own, with nothing the program printed
+  in it.
 - **A measure that needs no program runs without one.** A PNG and a WAV are
   read and written by the package itself. `pnpm test` runs against fakes of
   the programs and passes with none installed, and a check outside it runs
@@ -1203,7 +1413,12 @@ decodes.
   what it finished and lists the rest in `not_run` with `time_limit`. A file
   it had not finished is not saved, since a file appears whole or not at all,
   and a call that finished nothing fails, naming the limit. A hung program
-  neither holds a harness nor outlives its call.
+  neither holds a harness nor outlives its call. The time runs from before a
+  file is opened. It stops a program at once, and the package's own reading
+  of a file between two reads: a read the system has not answered cannot be
+  taken back, so a file on a store that hangs holds a call for as long as
+  the store does. A call that is cancelled gives no result, whatever time
+  it had left.
 - **A question asked of a build has 15 seconds.** A build answers in a few
   hundredths of a second, so the bound only keeps a program that hangs from
   holding the call, and one that does not answer is reported as a program
@@ -1220,15 +1435,22 @@ decodes.
   second. A stream has at most 8 channels and 192,000 samples a second. The
   count bounds the time a measure takes, what a tool stages in scratch and
   the size of a WAV, whose header counts its bytes in 32 bits.
-- **A video's header is read whatever its length**, within the bounds of a
-  program's run. A read that decodes its frames is held by the call's time,
-  and a frame whose pixels are read by an image's limits.
+- **A header is read whatever the file's length**: a video's and a sound's
+  within the bounds of a program's run, and a picture's within the call's
+  time, where a GIF and an animation are walked to their end. A read that
+  decodes a video's frames is held by the call's time, and a frame whose
+  pixels are read by an image's limits. A decode that counts frames keeps
+  none of them: it is held by the call's time, gives what it counted up to
+  there, and its run may print 1 GiB of lines, which are some ten million
+  frames. What the decoder had said when the time stopped it is not carried.
 - **A call reads at most 100 files and writes at most 100.** More is refused
   as `invalid_argument`, naming the limit, rather than done in part: a call
   that dropped a file without a word would read as a call that took them all.
-- **A list in a result is cut, and says so.** `limit` caps the entries a read
-  returns, from 1 to 200 and 50 by default; `failed` and `not_run` hold at
-  most 100 entries each; and `cut` counts what was left out of each. Other
+- **A list in a result is cut, and says so.** `limit` caps the entries of
+  the lists a read names for it, from 1 to 200 and 50 by default; `failed`
+  and `not_run` hold at most 100 entries each; and `cut` counts what was left
+  out of each. A list that is whole by its nature, such as the components of
+  a pixel, is not cut. Other
   people's text (a metadata tag, a line of a caption, a name in a record) is
   carried as an excerpt of at most 200 characters. These numbers size a
   result for the context of the model that reads it, not for a medium.

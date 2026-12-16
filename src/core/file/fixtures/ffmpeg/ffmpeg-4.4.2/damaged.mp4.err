@@ -1,0 +1,6 @@
+[h264 @ 0xaaaac3ff62e0] Invalid NAL unit size (-57 > 56).
+[h264 @ 0xaaaac3ff62e0] Error splitting the input into NAL units.
+Error while decoding stream #0:0: Invalid data found when processing input
+[h264 @ 0xaaaac3ff62e0] co located POCs unavailable
+[h264 @ 0xaaaac4059c00] co located POCs unavailable
+[h264 @ 0xaaaac40756a0] co located POCs unavailable

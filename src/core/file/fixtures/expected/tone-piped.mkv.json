@@ -1,0 +1,59 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "matroska",
+    "size_bytes": 1459,
+    "absent": { "declared_bytes": "The segment's length is not known: the file was written as a stream." },
+    "container": {
+      "absent": {
+        "duration": "ffprobe gives none.",
+        "bit_rate": "ffprobe gives no duration to divide the file's size by."
+      }
+    },
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "flac",
+        "sample_rate": 8000,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "absent": { "bit_rate": "ffprobe gives none.", "duration": "ffprobe gives none." }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "matroska",
+    "size_bytes": 1459,
+    "absent": { "declared_bytes": "The segment's length is not known: the file was written as a stream." },
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "flac",
+        "samples": 2000,
+        "channels": 1,
+        "sample_rate": 8000,
+        "time_base": { "num": 1, "den": 8000 },
+        "first_sample": { "ticks": 0, "seconds": 0 },
+        "last_sample": { "ticks": 1999, "seconds": 0.249875 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}

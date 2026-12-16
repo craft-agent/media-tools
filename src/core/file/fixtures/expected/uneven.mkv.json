@@ -1,0 +1,71 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "matroska",
+    "size_bytes": 1704,
+    "declared_bytes": 1704,
+    "container": { "duration": { "seconds": 1.9 }, "bit_rate": 7175 },
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "width": 64,
+        "height": 48,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 64, "height": 48 },
+        "pixel_format": "yuv420p",
+        "color_range": "tv",
+        "field_order": "progressive",
+        "nominal_frame_rate": { "num": 10, "den": 1 },
+        "average_frame_rate": { "num": 10, "den": 1 },
+        "attached_picture": false,
+        "absent": {
+          "color_space": "ffprobe gives none.",
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none.",
+          "header_frames": "ffprobe gives none.",
+          "duration": "ffprobe gives none."
+        }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "matroska",
+    "size_bytes": 1704,
+    "declared_bytes": 1704,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "attached_picture": false,
+        "frames": 11,
+        "time_base": { "num": 1, "den": 1000 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 1800, "seconds": 1.8 },
+        "spacing": {
+          "even": false,
+          "shortest": { "ticks": 100, "seconds": 0.1 },
+          "longest": { "ticks": 300, "seconds": 0.3 }
+        },
+        "absent": { "header_frames": "ffprobe gives none." }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}

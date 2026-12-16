@@ -1,9 +1,28 @@
 import type { Programs } from "./call"
 import type { FoundProgram, MissingProgram, Unsearched } from "./find"
 import type { ProgramName } from "./names"
-import type { Need } from "./needs"
+import { ALTERNATIVE, type Need } from "./needs"
 import { notRunOf } from "./not-run"
 import { DEMUXERS } from "./run"
+
+/**
+ * The names of the option that turns the frame sync off, the newer first: FFmpeg 4.4 has the older alone, and
+ * 9.1 the newer alone.
+ */
+export const SYNC_OPTIONS = ["fps_mode", "vsync"] as const
+
+/**
+ * What a decode needs of a build of ffmpeg beside its inputs: to write one line for each frame it decodes, of
+ * raw pictures and of samples of 16 bits, with each picture as it is stored, each timestamp as the file gives
+ * it, each stream in a time base the tool names, and the frame sync off, by either name of that option.
+ */
+export const DECODE_NEED = {
+  program: "ffmpeg",
+  outputProtocols: ["pipe"],
+  muxers: ["framecrc"],
+  encoders: ["rawvideo", "pcm_s16le"],
+  options: ["copyts", "autorotate", "enc_time_base", SYNC_OPTIONS.join(ALTERNATIVE)],
+} as const satisfies Need
 
 /**
  * What the tools need of each program's build, whichever tool it is: to read each kind of file the tools admit as
@@ -13,7 +32,7 @@ import { DEMUXERS } from "./run"
  */
 export const NEEDS: readonly Need[] = [
   { program: "ffprobe", inputProtocols: ["file"], demuxers: DEMUXERS },
-  { program: "ffmpeg", inputProtocols: ["file"], outputProtocols: ["pipe"], demuxers: DEMUXERS },
+  { ...DECODE_NEED, inputProtocols: ["file"], demuxers: DEMUXERS },
   { program: "rsvg-convert" },
 ]
 

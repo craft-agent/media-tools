@@ -1,0 +1,18 @@
+Formats:
+ D.. = Demuxing supported
+ .E. = Muxing supported
+ ..d = Is a device
+ ---
+ D   aac             raw ADTS AAC (Advanced Audio Coding)
+ D   apng            Animated Portable Network Graphics
+ D   flac            raw FLAC
+ D   gif             CompuServe Graphics Interchange Format (GIF)
+ D   ico             Microsoft Windows ICO
+ D   jpeg_pipe       piped jpeg sequence
+ D   matroska,webm   Matroska / WebM
+ D   mov,mp4,m4a,3gp,3g2,mj2 QuickTime / MOV
+ D   mp3             MP2/3 (MPEG audio layer 2/3)
+ D   ogg             Ogg
+ D   png_pipe        piped png sequence
+ D   wav             WAV / WAVE (Waveform Audio)
+ D   webp_pipe       piped webp sequence

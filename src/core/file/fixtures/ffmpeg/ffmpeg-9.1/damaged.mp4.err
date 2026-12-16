@@ -1,0 +1,5 @@
+[h264 @ 0xffff86c359e0] Invalid NAL unit size (-57 > 56).
+[h264 @ 0xffff86c359e0] missing picture in access unit with size 60
+[h264 @ 0xffff864d58a0] Invalid NAL unit size (-57 > 56).
+[h264 @ 0xffff864d58a0] Error splitting the input into NAL units.
+[vist#0:0/h264 @ 0xffff8d5a0e20] [dec:h264 @ 0xffff879cfb00] Decoding error: Invalid data found when processing input

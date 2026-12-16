@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { delimiter, join } from "node:path"
 import { fakeBuild, fakeProgram, makePlace, type Place } from "../core/programs/programs.testing"
+import { needed } from "../core/programs/needs"
 import { NEEDS } from "../core/programs/report"
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, type CliIo } from "./cli"
 import { PROFILE, cli } from "./testing"
@@ -30,11 +31,10 @@ function programs(argv: string[] = [], more: Partial<CliIo> = {}, directories: s
 
 /**
  * A fake of ffprobe or ffmpeg whose build holds all the tools need of it: it says a version, and lists the
- * protocols and the demuxers as a build of FFmpeg 8 lays them out.
+ * protocols, the formats, the encoders and the options as a build of FFmpeg 8 lays them out.
  */
 function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): string {
   const need = NEEDS.find(({ program }) => program === name)!
-  const demuxers = "demuxers" in need ? (need.demuxers ?? []) : []
   const lists = join(dir, `${name}-lists`)
   mkdirSync(lists, { recursive: true })
   writeFileSync(join(lists, "version"), `${name} version ${version} Copyright (c) the FFmpeg developers\n`)
@@ -42,12 +42,31 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
     join(lists, "protocols"),
     "Supported file protocols:\nInput:\n  file\n  pipe\nOutput:\n  file\n  pipe\n",
   )
-  const head = "Formats:\n D.. = Demuxing supported\n .E. = Muxing supported\n ..d = Is a device\n ---\n"
-  writeFileSync(join(lists, "demuxers"), head + demuxers.map((one) => ` D   ${one.padEnd(15)} a format\n`).join(""))
+  const formats = "Formats:\n D.. = Demuxing supported\n .E. = Muxing supported\n ..d = Is a device\n ---\n"
+  const format = (flags: string) => (one: string) => ` ${flags} ${one.padEnd(15)} a format\n`
+  writeFileSync(join(lists, "demuxers"), formats + needed(need, "demuxers").map(format("D  ")).join(""))
+  writeFileSync(join(lists, "muxers"), formats + needed(need, "muxers").map(format(" E ")).join(""))
+  const encoders = "Encoders:\n V..... = Video\n A..... = Audio\n ------\n"
+  writeFileSync(
+    join(lists, "encoders"),
+    encoders +
+      needed(need, "encoders")
+        .map((one) => ` V....D ${one} a codec\n`)
+        .join(""),
+  )
+  const usage = `usage: ${name} [options] [[infile options] -i infile]... {[outfile options] outfile}...\n`
+  writeFileSync(
+    join(lists, "h"),
+    usage +
+      needed(need, "options")
+        // Of an option that goes by two names this build has the first.
+        .map((one) => `-${one.split("|")[0]}[:<stream_spec>]  an option\n`)
+        .join(""),
+  )
   return fakeProgram(
     dir,
     name,
-    `case "$2" in -version|-protocols|-demuxers) /bin/cat "${lists}/\${2#-}" ;; *) exit 1 ;; esac`,
+    `case "$2" in -version|-protocols|-demuxers|-muxers|-encoders|-h) /bin/cat "${lists}/\${2#-}" ;; *) exit 1 ;; esac`,
   )
 }
 
@@ -86,7 +105,7 @@ describe("programs", () => {
     const run = await programs()
     expect(run.code).toBe(EXIT_FAILED)
     expect(run.stdout.split("\n")[0]).toBe(
-      `ffprobe: 7.1.6-0+deb13u1, at ${ffprobe}. Its build lacks demuxer mp3, demuxer ogg, demuxer jpeg_pipe, demuxer gif, demuxer webp_pipe, demuxer ico.`,
+      `ffprobe: 7.1.6-0+deb13u1, at ${ffprobe}. Its build lacks demuxer mp3, demuxer ogg, demuxer apng, demuxer jpeg_pipe, demuxer gif, demuxer webp_pipe, demuxer ico.`,
     )
   })
 

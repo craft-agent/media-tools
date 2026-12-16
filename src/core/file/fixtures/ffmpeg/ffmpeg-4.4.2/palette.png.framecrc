@@ -1,0 +1,7 @@
+#software: Lavf58.76.100
+#tb 0: 1/25
+#media_type 0: video
+#codec_id 0: rawvideo
+#dimensions 0: 20x12
+#sar 0: 0/1
+0,          0,          0,        1,     1264, 0x428501fd

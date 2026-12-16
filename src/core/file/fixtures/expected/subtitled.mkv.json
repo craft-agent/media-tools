@@ -1,0 +1,98 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "matroska",
+    "size_bytes": 6361,
+    "declared_bytes": 6361,
+    "container": { "duration": { "seconds": 1.003 }, "bit_rate": 50736 },
+    "stream_count": 4,
+    "streams": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "width": 64,
+        "height": 48,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 64, "height": 48 },
+        "pixel_format": "yuv420p",
+        "color_range": "tv",
+        "field_order": "progressive",
+        "nominal_frame_rate": { "num": 10, "den": 1 },
+        "average_frame_rate": { "num": 10, "den": 1 },
+        "attached_picture": false,
+        "absent": {
+          "color_space": "ffprobe gives none.",
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none.",
+          "header_frames": "ffprobe gives none.",
+          "duration": "ffprobe gives none."
+        }
+      },
+      {
+        "index": 1,
+        "type": "audio",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "fltp",
+        "absent": {
+          "bits_per_sample": "ffprobe gives none.",
+          "bit_rate": "ffprobe gives none.",
+          "duration": "ffprobe gives none."
+        }
+      },
+      { "index": 2, "type": "subtitle", "codec": "subrip" },
+      { "index": 3, "type": "attachment" }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "matroska",
+    "size_bytes": 6361,
+    "declared_bytes": 6361,
+    "stream_count": 4,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "attached_picture": false,
+        "frames": 10,
+        "time_base": { "num": 1, "den": 1000 },
+        "first_frame": { "ticks": 3, "seconds": 0.003 },
+        "last_frame": { "ticks": 903, "seconds": 0.903 },
+        "spacing": {
+          "even": true,
+          "shortest": { "ticks": 100, "seconds": 0.1 },
+          "longest": { "ticks": 100, "seconds": 0.1 }
+        },
+        "absent": { "header_frames": "ffprobe gives none." }
+      },
+      {
+        "index": 1,
+        "type": "audio",
+        "codec": "vorbis",
+        "samples": 22080,
+        "channels": 1,
+        "sample_rate": 44100,
+        "time_base": { "num": 1, "den": 44100 },
+        "first_sample": { "ticks": 132, "seconds": 0.002993 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": { "probe": ["streams.3.absent", "streams.3.codec"], "decode": ["decoded.1.last_sample"] }
+}

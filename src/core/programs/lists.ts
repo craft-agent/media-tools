@@ -9,8 +9,20 @@ import type { ProgramName } from "./names"
  * program that printed something else did not answer, which is not the same as a build whose list is empty.
  */
 
-/** The lists a build of ffmpeg or ffprobe is asked for; `-<list>` prints each. */
-export const LISTS = ["protocols", "demuxers", "muxers", "decoders", "encoders", "filters"] as const
+/**
+ * The lists a build of ffmpeg or ffprobe is asked for. `-<list>` prints each but the options, which the long help
+ * prints.
+ */
+export const LISTS = [
+  "protocols",
+  "demuxers",
+  "muxers",
+  "decoders",
+  "encoders",
+  "filters",
+  "codecs",
+  "options",
+] as const
 
 export type ListName = (typeof LISTS)[number]
 
@@ -94,4 +106,56 @@ export function parseFilters(text: string): Set<string> | undefined {
     if (name !== undefined && shape !== undefined && FILTER_SHAPE.test(shape)) names.add(name)
   }
   return headed ? names : undefined
+}
+
+/** The flag a list of codecs marks the ones a build decodes with: the first of an entry's flags. */
+const DECODES = "D"
+
+/** The line a list of codecs starts with. */
+const CODECS_HEADING = "Codecs:"
+
+/**
+ * The codecs a build decodes, from `-codecs`. An entry is six flags and the codec's name, and its first flag says
+ * whether the build decodes the codec. The name is the codec's own, as a header names it: the decoders of a codec
+ * go by names of their own, and `amr_nb` is decoded by `amrnb`. Undefined when the text is no list of codecs,
+ * told by its heading and the rule above its entries: the list of the encoders has such a rule too, and its first
+ * flag says something else.
+ */
+export function parseDecoded(text: string): Set<string> | undefined {
+  const names = new Set<string>()
+  let nameColumn: number | undefined
+  let headed = false
+  for (const line of linesOf(text)) {
+    if (!headed) {
+      if (line.trim() !== "" && line.trim() !== CODECS_HEADING) return undefined
+      headed = line.trim() === CODECS_HEADING
+      continue
+    }
+    if (nameColumn === undefined) {
+      const rule = /^(\s*)(-+)\s*$/.exec(line)
+      if (rule) nameColumn = rule[1]!.length + rule[2]!.length
+      continue
+    }
+    const [name = ""] = line.slice(nameColumn).trim().split(/\s+/)
+    if (name !== "" && line.slice(0, nameColumn).trim().startsWith(DECODES)) names.add(name)
+  }
+  return nameColumn === undefined ? undefined : names
+}
+
+/**
+ * The options a program takes, from its long help: a line that starts with a dash names one, up to the space or
+ * the bracket after it (`-fps_mode[:<stream_spec>]`), and a name that anything else follows is none. A build is asked for an option whose name has changed
+ * between builds, so that the one it has is the one it is told. Undefined when the text is not the program's
+ * help, told by its line of usage with options under it: a program that prints its usage alone, as one does for a
+ * question it does not know, gave no help.
+ */
+export function parseOptions(program: ProgramName, text: string): Set<string> | undefined {
+  const names = new Set<string>()
+  let help = false
+  for (const line of linesOf(text)) {
+    if (line.startsWith(`usage: ${program} `)) help = true
+    const option = help ? /^-([A-Za-z0-9_]+)(?=[\s[]|$)/.exec(line) : null
+    if (option) names.add(option[1]!)
+  }
+  return help && names.size > 0 ? names : undefined
 }

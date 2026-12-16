@@ -1,0 +1,70 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "mp4",
+    "size_bytes": 2058,
+    "declared_bytes": 2058,
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "width": 64,
+        "height": 48,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 64, "height": 48 },
+        "pixel_format": "yuv420p",
+        "nominal_frame_rate": { "num": 10, "den": 1 },
+        "average_frame_rate": { "num": 22, "den": 3 },
+        "header_frames": 11,
+        "attached_picture": false,
+        "duration": { "ticks": 15360, "time_base": { "num": 1, "den": 10240 }, "seconds": 1.5 },
+        "absent": {
+          "color_range": "ffprobe gives none.",
+          "color_space": "ffprobe gives none.",
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none."
+        }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "mp4",
+    "size_bytes": 2058,
+    "declared_bytes": 2058,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "attached_picture": false,
+        "frames": 11,
+        "header_frames": 11,
+        "time_base": { "num": 1, "den": 10240 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 18432, "seconds": 1.8 },
+        "spacing": {
+          "even": false,
+          "shortest": { "ticks": 1024, "seconds": 0.1 },
+          "longest": { "ticks": 3072, "seconds": 0.3 }
+        }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": { "probe": ["container", "streams.0.absent.field_order", "streams.0.field_order"] }
+}

@@ -1,0 +1,71 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "mp4",
+    "size_bytes": 1900,
+    "declared_bytes": 1900,
+    "container": { "duration": { "seconds": 1 }, "bit_rate": 15200 },
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "width": 64,
+        "height": 48,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 64, "height": 48 },
+        "pixel_format": "yuv420p",
+        "nominal_frame_rate": { "num": 10, "den": 1 },
+        "average_frame_rate": { "num": 10, "den": 1 },
+        "header_frames": 10,
+        "attached_picture": false,
+        "duration": { "ticks": 10240, "time_base": { "num": 1, "den": 10240 }, "seconds": 1 },
+        "absent": {
+          "color_range": "ffprobe gives none.",
+          "color_space": "ffprobe gives none.",
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none."
+        }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "mp4",
+    "size_bytes": 1900,
+    "declared_bytes": 1900,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "attached_picture": false,
+        "frames": 10,
+        "header_frames": 10,
+        "time_base": { "num": 1, "den": 10240 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 9216, "seconds": 0.9 },
+        "spacing": {
+          "even": true,
+          "shortest": { "ticks": 1024, "seconds": 0.1 },
+          "longest": { "ticks": 1024, "seconds": 0.1 }
+        }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": { "probe": ["streams.0.absent.field_order", "streams.0.field_order"] }
+}

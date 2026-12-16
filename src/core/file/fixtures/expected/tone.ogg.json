@@ -1,0 +1,51 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "ogg",
+    "size_bytes": 4318,
+    "container": { "duration": { "seconds": 0.5 }, "bit_rate": 69088 },
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "vorbis",
+        "sample_rate": 44100,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "fltp",
+        "bit_rate": 48000,
+        "duration": { "ticks": 22050, "time_base": { "num": 1, "den": 44100 }, "seconds": 0.5 },
+        "absent": { "bits_per_sample": "ffprobe gives none." }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "ogg",
+    "size_bytes": 4318,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": 44100,
+        "time_base": { "num": 1, "den": 44100 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": { "decode": ["decoded.0.first_sample", "decoded.0.last_sample", "decoded.0.samples"] }
+}

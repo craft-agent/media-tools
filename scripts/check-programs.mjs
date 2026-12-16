@@ -1,16 +1,29 @@
 // Checks the package against the real ffprobe, ffmpeg and rsvg-convert, which `pnpm test` never runs: what the
-// `programs` command finds, and what the programs give when they are run on files the package judged. No tool runs
-// a program yet, so the second part calls the functions the tools will call, from a bundle this script builds.
+// `programs` command finds, what the programs give when they are run on files the package judged, and what the
+// file read gives of every fixture. The second part calls the functions the tools call, from a bundle this script
+// builds; the third runs the tool through the built command line, as a harness does.
 // The programs are those the package finds: on `PATH`, or where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when it could not run (no build, or a program not found).
 import { build } from "esbuild"
 import { execFileSync, spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { isDeepStrictEqual } from "node:util"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const CLI = join(ROOT, "dist", "cli.js")
@@ -44,6 +57,18 @@ const PNG_HEIGHT_AT = 20
 const LIMIT_MS = 60_000
 /** How many bytes a run may hand to its sink. */
 const MAX_BYTES = 1_000_000
+/** The fixtures of the file read, and beside them what it gives of each under every build that was measured. */
+const FIXTURES = join(ROOT, "src", "core", "file", "fixtures")
+const EXPECTED = join(FIXTURES, "expected")
+const EXPECTATION_ENDING = ".json"
+/** The one file among the fixtures that is none: it describes them. */
+const FIXTURES_README = "README.md"
+const READ = "media_file_read"
+const METHODS = ["probe", "decode"]
+/** What the command line prints for a call, and what it ends with for each: a result, or the error of a refusal. */
+const PRINTED_EXIT = { result: 0, error: 1 }
+/** How many of the places at which a read gave something else a failed check names. */
+const MAX_PLACES = 5
 
 const failures = []
 
@@ -305,6 +330,136 @@ async function checkRuns(lib, scratch, work) {
   })
 }
 
+/** Whether a value is an object with keys of its own, and no list. */
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+/** What a value holds under a key of its own, or at a place of its list; nothing where it holds nothing there. */
+function partAt(value, key) {
+  return value !== null && typeof value === "object" && Object.hasOwn(value, key) ? value[key] : undefined
+}
+
+/**
+ * Takes the value at a place out of a result, where it holds one: the keys from its root on, joined by dots, with
+ * a number for a place in a list. What holds the value is an object, never a list: an expectation sets a list
+ * apart as a whole, and takes no entry out of one.
+ */
+function drop(result, place) {
+  const keys = place.split(".")
+  const last = keys.pop()
+  const holder = keys.reduce(partAt, result)
+  if (isRecord(holder)) delete holder[last]
+}
+
+/**
+ * What the read's command printed, as an expectation holds it: an error as it is, and a result without what the
+ * builds give apart, and without three things once each is what it has to be. The path is the file's, the note is
+ * a text, and each program has a name and a version, of which the name is held. One that is not stays as it is,
+ * and so differs from the expectation.
+ */
+function heldOf(printed, path, apart) {
+  if (printed.error !== undefined) return { error: printed.error }
+  const { path: given, note, ...held } = printed.result
+  if (given !== path) held.path = given ?? null
+  if (typeof note !== "string" || note === "") held.note = note ?? null
+  if (Array.isArray(held.programs)) {
+    held.programs = held.programs.map((program) =>
+      isRecord(program) && typeof program.version === "string" && program.version !== "" ? program.name : program,
+    )
+  }
+  for (const place of apart) drop(held, place)
+  return held
+}
+
+/** The places at which two values differ, each with what was given and what was expected. */
+function placesApart(given, expected, path = []) {
+  if (isDeepStrictEqual(given, expected)) return []
+  const both = [given, expected]
+  const keys = both.every(isRecord)
+    ? [...new Set(both.flatMap((value) => Object.keys(value)))]
+    : both.every(Array.isArray) && given.length === expected.length
+      ? given.map((_, at) => at)
+      : undefined
+  if (keys === undefined) return [`${path.join(".")} is ${JSON.stringify(given)}, not ${JSON.stringify(expected)}`]
+  return keys.flatMap((key) => placesApart(partAt(given, key), partAt(expected, key), [...path, key]))
+}
+
+/**
+ * What the read's command prints for a file in `dir` by a method: a result or an error and nothing beside it,
+ * from a run that ended as the command line ends for that.
+ */
+function readThrough(dir, name, method) {
+  const ran = spawnSync(process.execPath, [CLI, "run", READ, "--cwd", dir], {
+    input: JSON.stringify({ method, path: name }),
+    encoding: "utf8",
+    timeout: LIMIT_MS,
+  })
+  if (ran.error) throw ran.error
+  let printed
+  try {
+    printed = JSON.parse(ran.stdout)
+  } catch {
+    throw new Error(`${method} printed no JSON: ${ran.stdout.trim()} ${ran.stderr.trim()}`)
+  }
+  const kinds = isRecord(printed) ? Object.keys(printed) : []
+  const [kind] = kinds
+  if (kinds.length !== 1 || !Object.hasOwn(PRINTED_EXIT, kind) || !isRecord(printed[kind])) {
+    throw new Error(`${method} printed neither a result nor an error alone: ${ran.stdout.trim()}`)
+  }
+  if (ran.signal !== null || ran.status !== PRINTED_EXIT[kind]) {
+    const ended = ran.signal ?? `exit ${ran.status}`
+    throw new Error(`${method} printed its ${kind} and ended with ${ended}, not with exit ${PRINTED_EXIT[kind]}.`)
+  }
+  return printed
+}
+
+/** The fixtures that have an expectation, by name; a check of its own holds them to the fixtures that are there. */
+async function expectedFixtures() {
+  const checkName = "every fixture of the file read has an expectation, and every expectation a fixture"
+  let expected = []
+  await subject(checkName, () => {
+    expected = readdirSync(EXPECTED)
+      .filter((file) => file.endsWith(EXPECTATION_ENDING))
+      .map((file) => file.slice(0, -EXPECTATION_ENDING.length))
+      .sort()
+    const fixtures = readdirSync(FIXTURES, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name !== FIXTURES_README)
+      .map((entry) => entry.name)
+    const bare = fixtures.filter((name) => !expected.includes(name))
+    const stray = expected.filter((name) => !fixtures.includes(name))
+    check(
+      checkName,
+      fixtures.length > 0 && bare.length === 0 && stray.length === 0,
+      `${fixtures.length} fixtures; none for [${bare.join(", ")}], and no fixture for [${stray.join(", ")}]`,
+    )
+  })
+  return expected
+}
+
+/**
+ * The file read on every fixture, through the built command line: each method gives what its expectation holds,
+ * which is all the package reads itself, and of what a program reads what the measured builds give alike.
+ */
+async function checkFixtures(scratch) {
+  const dir = join(scratch, "fixtures")
+  mkdirSync(dir)
+  for (const name of await expectedFixtures()) {
+    const checkName = `${READ} gives of ${name} what its expectation holds`
+    await subject(checkName, () => {
+      const expectation = JSON.parse(readFileSync(join(EXPECTED, `${name}${EXPECTATION_ENDING}`), "utf8"))
+      const path = join(dir, name)
+      copyFileSync(join(FIXTURES, name), path)
+      const differences = METHODS.flatMap((method) => {
+        const held = heldOf(readThrough(dir, name, method), path, expectation.apart?.[method] ?? [])
+        return placesApart(held, expectation[method]).map((place) => `${method}: ${place}`)
+      })
+      const omitted = differences.length > MAX_PLACES ? `; and ${differences.length - MAX_PLACES} more` : ""
+      check(checkName, differences.length === 0, differences.slice(0, MAX_PLACES).join("; ") + omitted)
+    })
+  }
+}
+
 /** Runs every check in a scratch directory, which is removed however the checks end. */
 async function main() {
   if (!existsSync(CLI)) throw new NotRun("dist/cli.js is not built; run `pnpm run build` first.")
@@ -314,6 +469,7 @@ async function main() {
     mkdirSync(join(work, "sub"), { recursive: true })
     checkCommand(work)
     await checkRuns(await bundleInto(scratch), scratch, work)
+    await checkFixtures(scratch)
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }

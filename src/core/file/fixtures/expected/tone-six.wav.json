@@ -1,0 +1,55 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "wav",
+    "size_bytes": 4868,
+    "declared_bytes": 4868,
+    "container": { "duration": { "seconds": 0.05 }, "bit_rate": 778880 },
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "pcm_s16le",
+        "sample_rate": 8000,
+        "channels": 6,
+        "channel_layout": "5.1",
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "bit_rate": 768000,
+        "duration": { "ticks": 400, "time_base": { "num": 1, "den": 8000 }, "seconds": 0.05 }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "wav",
+    "size_bytes": 4868,
+    "declared_bytes": 4868,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "pcm_s16le",
+        "samples": 400,
+        "channels": 6,
+        "sample_rate": 8000,
+        "time_base": { "num": 1, "den": 8000 },
+        "first_sample": { "ticks": 0, "seconds": 0 },
+        "last_sample": { "ticks": 399, "seconds": 0.049875 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}

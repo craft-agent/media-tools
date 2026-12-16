@@ -1,0 +1,53 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "mp3",
+    "size_bytes": 2430,
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "mp3",
+        "sample_rate": 44100,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "fltp",
+        "bit_rate": 32000,
+        "duration": { "time_base": { "num": 1, "den": 14112000 } },
+        "absent": { "bits_per_sample": "ffprobe gives none." }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "mp3",
+    "size_bytes": 2430,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "mp3",
+        "samples": 22050,
+        "channels": 1,
+        "sample_rate": 44100,
+        "time_base": { "num": 1, "den": 44100 },
+        "first_sample": { "ticks": 1105, "seconds": 0.025057 },
+        "last_sample": { "ticks": 23154, "seconds": 0.525034 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": { "probe": ["container", "streams.0.duration.seconds", "streams.0.duration.ticks"] }
+}

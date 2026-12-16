@@ -20,7 +20,7 @@ import {
 } from "./find"
 import type { Protocols } from "./lists"
 import { PROGRAMS, type ProgramName } from "./names"
-import { NEED_KINDS, NEED_WORDS, needed, type Need, type NeedKind } from "./needs"
+import { ALTERNATIVE, NEED_KINDS, NEED_WORDS, needed, sayName, type Need, type NeedKind } from "./needs"
 
 /** A program that is there, answers, and whose build holds what was needed of it. */
 export type Ready = { ready: true; program: FoundProgram; version: string }
@@ -74,6 +74,8 @@ const LIST_OF: Readonly<Record<Exclude<NeedKind, "inputProtocols" | "outputProto
   decoders: "decoders",
   encoders: "encoders",
   filters: "filters",
+  decodedCodecs: "codecs",
+  options: "options",
 }
 
 /**
@@ -142,20 +144,24 @@ export function createPrograms(ctx: RunContext, timeoutMs = ASK_TIMEOUT_MS): Pro
     return { ready: false, reason: "program_missing", program, missing: "no_answer", detail }
   }
 
-  /** Whether the build's list for `kind` holds `name`, or why the build did not give that list. */
-  async function holds(found: FoundProgram, kind: NeedKind, name: string): Promise<Answer<boolean>> {
+  /** The names the build's list for `kind` holds, or why the build did not give that list. */
+  async function listed(found: FoundProgram, kind: NeedKind): Promise<Answer<ReadonlySet<string>>> {
     if (kind === "inputProtocols" || kind === "outputProtocols") {
       const asked = await once(protocols, found.name, async () =>
         askProtocols(found, await programs.basics(), timeoutMs),
       )
       if ("noAnswer" in asked) return asked
-      return { answer: (kind === "inputProtocols" ? asked.answer.input : asked.answer.output).has(name) }
+      return { answer: kind === "inputProtocols" ? asked.answer.input : asked.answer.output }
     }
     const list = LIST_OF[kind]
-    const asked = await once(names, `${found.name} ${list}`, async () =>
-      askNames(found, list, await programs.basics(), timeoutMs),
-    )
-    return "noAnswer" in asked ? asked : { answer: asked.answer.has(name) }
+    return once(names, `${found.name} ${list}`, async () => askNames(found, list, await programs.basics(), timeoutMs))
+  }
+
+  /** Whether the build's list for `kind` holds `name`, or one of its alternatives; or why it gave no such list. */
+  async function holds(found: FoundProgram, kind: NeedKind, name: string): Promise<Answer<boolean>> {
+    const asked = await listed(found, kind)
+    if ("noAnswer" in asked) return asked
+    return { answer: name.split(ALTERNATIVE).some((one) => asked.answer.has(one)) }
   }
 
   /**
@@ -168,7 +174,7 @@ export function createPrograms(ctx: RunContext, timeoutMs = ASK_TIMEOUT_MS): Pro
     const unanswered = held.find((one) => "noAnswer" in one)
     if (unanswered !== undefined && "noAnswer" in unanswered) return unanswered
     const lacks = items.filter((_, index) => "answer" in held[index]! && !held[index].answer)
-    return { answer: lacks.map(({ kind, name }) => `${NEED_WORDS[kind]} ${name}`) }
+    return { answer: lacks.map(({ kind, name }) => `${NEED_WORDS[kind]} ${sayName(name)}`) }
   }
 
   return programs

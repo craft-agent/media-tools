@@ -1,0 +1,97 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "mp4",
+    "size_bytes": 5763,
+    "declared_bytes": 5763,
+    "container": { "duration": { "seconds": 1 }, "bit_rate": 46104 },
+    "stream_count": 4,
+    "streams": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "width": 64,
+        "height": 48,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 64, "height": 48 },
+        "pixel_format": "yuv420p",
+        "nominal_frame_rate": { "num": 10, "den": 1 },
+        "average_frame_rate": { "num": 10, "den": 1 },
+        "header_frames": 10,
+        "attached_picture": false,
+        "duration": { "ticks": 10240, "time_base": { "num": 1, "den": 10240 }, "seconds": 1 },
+        "absent": {
+          "color_range": "ffprobe gives none.",
+          "color_space": "ffprobe gives none.",
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none."
+        }
+      },
+      {
+        "index": 1,
+        "type": "audio",
+        "codec": "aac",
+        "sample_rate": 44100,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "fltp",
+        "bit_rate": 32644,
+        "duration": { "ticks": 22050, "time_base": { "num": 1, "den": 44100 }, "seconds": 0.5 },
+        "absent": { "bits_per_sample": "ffprobe gives none." }
+      },
+      { "index": 2, "type": "subtitle", "codec": "mov_text" },
+      { "index": 3, "type": "data", "absent": { "codec": "ffprobe gives none." } }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "mp4",
+    "size_bytes": 5763,
+    "declared_bytes": 5763,
+    "stream_count": 4,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "attached_picture": false,
+        "frames": 10,
+        "header_frames": 10,
+        "time_base": { "num": 1, "den": 10240 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 9216, "seconds": 0.9 },
+        "spacing": {
+          "even": true,
+          "shortest": { "ticks": 1024, "seconds": 0.1 },
+          "longest": { "ticks": 1024, "seconds": 0.1 }
+        }
+      },
+      {
+        "index": 1,
+        "type": "audio",
+        "codec": "aac",
+        "channels": 1,
+        "sample_rate": 44100,
+        "time_base": { "num": 1, "den": 44100 },
+        "first_sample": { "ticks": 0, "seconds": 0 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": {
+    "probe": ["streams.0.absent.field_order", "streams.0.field_order"],
+    "decode": ["decoded.1.last_sample", "decoded.1.samples"]
+  }
+}

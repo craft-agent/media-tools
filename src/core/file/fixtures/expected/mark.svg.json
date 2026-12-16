@@ -1,0 +1,30 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "svg",
+    "size_bytes": 261,
+    "picture": { "root": { "width": "20mm", "height": "12mm", "view_box": "0 0 20 12" } },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "svg",
+    "size_bytes": 261,
+    "picture": { "root": { "width": "20mm", "height": "12mm", "view_box": "0 0 20 12" } },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [
+      {
+        "what": "decode",
+        "reason": "nothing_to_decode",
+        "detail": "An SVG holds no frame to decode: it has no pixels until it is drawn, and a decode draws nothing."
+      }
+    ]
+  }
+}

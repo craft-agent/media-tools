@@ -1,0 +1,9 @@
+#software: Lavf58.76.100
+#tb 0: 1/8000
+#media_type 0: audio
+#codec_id 0: pcm_s16le
+#sample_rate 0: 8000
+#channel_layout 0: 3f
+#channel_layout_name 0: 5.1
+0,          0,          0,      341,     4092, 0x76f64efb
+0,        341,        341,       59,      708, 0xf6923a52

@@ -48,18 +48,22 @@ and what each harness needs to know after installing.
 
 ## Tools and skills
 
-Each toolset comes with a skill that tells an agent how to use its tools.
+Each media toolset comes with a skill that tells an agent how to use its tools.
 
+- **File** (`file`): reads what a media file is, told from its bytes: what
+  its header says of it (its container and streams, its size as stored and as
+  shown, its frame rates) and what decoding it counts. Its skill is
+  `media-file`.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-The media toolsets and skills are being built, and none is released yet. A
-tool that measures saves no file, so `read_only` leaves every measure and
-takes only the tools that write:
+The other media tools and skills are being built, and no media tool is
+released yet. A tool that measures saves no file, so `read_only` leaves every
+measure and takes only the tools that write:
 
 | Toolset | What it will do                                                                                                                                                                                                                         | Writes                                     |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `file`  | read what a media file's header says of it (its container and streams, its size as stored and as shown, its frame rates) and what decoding it counts; verify the files a tool wrote against their record                                | no                                         |
+| `file`  | verify the files a tool wrote against their record                                                                                                                                                                                      | no                                         |
 | `image` | measure an image's alpha, where its content sits and how far its colors are from a palette; fit, cut out and encode an image; lay images out as a sheet or an atlas; draw an icon set from one SVG                                      | new images, under one directory            |
 | `video` | pull stills and a contact sheet from a video; write a clip from a range of one, with or without its sound, at the size, rate and format asked; join clips under one soundtrack, with captions; check pixel-exact video against its grid | new stills and videos, under one directory |
 | `audio` | measure a sound's loudness, peaks, silence and samples at full scale; edit and convert a sound; render a mix from a timeline; synthesize a sound from a description                                                                     | new sounds, under one directory            |

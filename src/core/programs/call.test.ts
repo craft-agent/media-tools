@@ -6,6 +6,7 @@ import { contextOf, fakeBuild, fakeProgram, makePlace, runsOf, type Place } from
 
 const OLD = "ffmpeg-4.4.2"
 const NEW = "ffmpeg-8.1.2"
+const NEWEST = "ffmpeg-9.1"
 
 let place: Place
 
@@ -87,6 +88,47 @@ describe("what a build lacks", () => {
       program: "ffmpeg",
       version: "8.1.2",
       lacks: ["encoder libwebp", "filter subtitles", "filter drawtext"],
+    })
+  })
+
+  test("is a codec it does not decode, by the name a header gives the codec, and an option it does not take", async () => {
+    fakeBuild(place.bin, "ffmpeg", NEWEST)
+    const programs = createPrograms(contextOf(place))
+    const decoded = { program: "ffmpeg", decodedCodecs: ["h264", "amr_nb", "aac"], options: ["fps_mode"] } as const
+    expect((await programs.check(decoded)).ready).toBe(true)
+    expect(
+      await programs.check({ program: "ffmpeg", decodedCodecs: ["a64_multi", "h264", "prores"], options: ["vsync"] }),
+    ).toEqual({
+      ready: false,
+      reason: "build_lacks",
+      program: "ffmpeg",
+      version: "9.1",
+      lacks: ["decoder for codec a64_multi", "decoder for codec prores", "option vsync"],
+    })
+    // Each list was asked for once, whatever was asked of it.
+    expect(runsOf(place.bin, "ffmpeg").sort()).toEqual(
+      ["-hide_banner -codecs", "-hide_banner -h long", "-hide_banner -version"].sort(),
+    )
+  })
+
+  test("is not a name with alternatives of which the build holds one, and is all of them where it holds none", async () => {
+    fakeBuild(place.bin, "ffmpeg", OLD)
+    const programs = createPrograms(contextOf(place))
+    expect((await programs.check({ program: "ffmpeg", options: ["fps_mode|vsync"] })).ready).toBe(true)
+    expect((await programs.check({ program: "ffmpeg", encoders: ["libwebp|png"] })).ready).toBe(true)
+    expect(await programs.check({ program: "ffmpeg", options: ["fps_mode|sync_off", "vsync"] })).toMatchObject({
+      reason: "build_lacks",
+      lacks: ["option fps_mode or sync_off"],
+    })
+  })
+
+  test("is the older name of an option under a newer build, and the newer under an older", async () => {
+    fakeBuild(place.bin, "ffmpeg", OLD)
+    const programs = createPrograms(contextOf(place))
+    expect((await programs.check({ program: "ffmpeg", options: ["vsync"] })).ready).toBe(true)
+    expect(await programs.check({ program: "ffmpeg", options: ["fps_mode"] })).toMatchObject({
+      reason: "build_lacks",
+      lacks: ["option fps_mode"],
     })
   })
 
