@@ -327,10 +327,15 @@ A result is held without its `path` and its `note`, which say where the file
 is and what a result is, and with its `programs` by name alone, since every
 build has a version of its own. A call that is refused is held as its error.
 
-`../read.fixtures.test.ts` holds these files. It puts what the oldest and the
-newest build printed for each file through the tool: fakes of the two
-programs print it, and no real program runs. What both give alike is the
-expectation, and where they differ is what `apart` names.
+Two checks read these files:
+
+- `../read.fixtures.test.ts` puts what the oldest and the newest build
+  printed for each file through the tool. Fakes of the two programs print it,
+  and no real program runs. What both give alike is the expectation, and
+  where they differ is what `apart` names.
+- `scripts/check-programs.mjs` runs the tool on a copy of each file with the
+  programs a person installed, on macOS and on Linux, and holds what that
+  build gives to the same expectation, and the path to the copy's own.
 
 Three places are apart though the oldest and the newest build agree on them,
 since a build between them gives another value. `BETWEEN` in
