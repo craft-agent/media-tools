@@ -12,13 +12,13 @@ import { TRANSPARENCIES } from "./picture/types"
 import { WEBP_CODINGS } from "./picture/webp"
 
 /** The methods of the file read, in the order the schema lists them. */
-export const FILE_METHODS = ["probe"] as const
+export const FILE_METHODS = ["probe", "decode"] as const
 
 /** One of {@link FILE_METHODS}. */
 export type FileMethod = (typeof FILE_METHODS)[number]
 
 /** The lists of a result that `limit` caps, and that are cut to keep a result within its bytes. */
-export const CUT_LISTS = ["streams", "images", "reported"] as const
+export const CUT_LISTS = ["streams", "images", "decoded", "reported"] as const
 
 /** What of a read can be listed as not run: a picture's header, the header ffprobe reads, or a decoding. */
 export const FILE_NOT_RUN = ["picture", "container", "decode"] as const
@@ -60,7 +60,9 @@ export const DECODE_NOTE =
 export const fileReadInput = z.strictObject({
   method: z
     .enum(FILE_METHODS)
-    .describe("`probe` reads what the file's header says it holds. It counts nothing, and decodes no file to its end."),
+    .describe(
+      "`probe` reads what the file's header says it holds. It counts nothing, and decodes no file to its end. `decode` decodes every video and sound stream to its end and counts what the decoder gives, which takes as long as the file is long.",
+    ),
   path: z
     .string()
     .min(1)

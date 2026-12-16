@@ -20,6 +20,9 @@ export const REPORT_VERSION = 1
 export const DEFAULT_LIMIT = 50
 export const MAX_LIMIT = 200
 
+/** The most entries each of `failed` and `not_run` holds. */
+export const MAX_NOT_DONE = 100
+
 /** The most characters of an excerpt of text other people or a program wrote. */
 export const MAX_EXCERPT_LENGTH = 200
 

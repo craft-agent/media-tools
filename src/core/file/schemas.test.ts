@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { z } from "zod"
-import { CONTAINER_NOTE, CUT_LISTS, PICTURE_NOTE, fileReadInput, fileReadOutput } from "./schemas"
+import { CONTAINER_NOTE, CUT_LISTS, DECODE_NOTE, PICTURE_NOTE, fileReadInput, fileReadOutput } from "./schemas"
 
 /** A result that holds no more than every result does. */
 const BARE = {
@@ -23,17 +23,27 @@ describe("the arguments of the file read", () => {
   test("are a method, a path and a limit, and nothing else", () => {
     expect(fileReadInput.safeParse({ method: "probe", path: "clip.mp4" }).success).toBe(true)
     expect(fileReadInput.safeParse({ method: "probe", path: "clip.mp4", limit: 200 }).success).toBe(true)
+    expect(fileReadInput.safeParse({ method: "decode", path: "clip.mp4" }).success).toBe(true)
     for (const args of [{ path: "clip.mp4" }, { method: "probe" }, { method: "probe", path: "clip.mp4", to: "x" }]) {
       expect(fileReadInput.safeParse(args).success).toBe(false)
     }
+    expect(fileReadInput.safeParse({ method: "count", path: "clip.mp4" }).success).toBe(false)
+  })
+
+  test("say of each method what it costs to ask for", () => {
+    const { properties } = z.toJSONSchema(fileReadInput, { io: "input" })
+    expect(properties?.method).toMatchObject({ enum: ["probe", "decode"] })
+    const said = (properties?.method as { description: string }).description
+    expect(said).toContain("It counts nothing, and decodes no file to its end.")
+    expect(said).toContain("takes as long as the file is long")
   })
 
   test("name the lists the limit caps", () => {
-    expect(CUT_LISTS).toEqual(["streams", "images", "reported"])
+    expect(CUT_LISTS).toEqual(["streams", "images", "decoded", "reported"])
     const { properties } = z.toJSONSchema(fileReadInput, { io: "input" })
     expect(properties?.limit).toMatchObject({
       description:
-        "The most entries each of `streams`, `images` and `reported` holds, 1 to 200; 50 by default. What is left out is counted under `cut`.",
+        "The most entries each of `streams`, `images`, `decoded` and `reported` holds, 1 to 200; 50 by default. What is left out is counted under `cut`.",
     })
   })
 })
@@ -54,6 +64,28 @@ describe("the form of a result", () => {
       takes({ container: { duration: { seconds: 1 }, bit_rate: 37_832 }, stream_count: 1, streams: [stream] }),
     ).toBe(true)
     expect(takes({ cut: { streams: 2, images: 1, reported: 3 } })).toBe(true)
+  })
+
+  test("holds what a decode adds: each stream it counted, and how the decoding ended", () => {
+    const time = { ticks: 1024, seconds: 0.1 }
+    const video = {
+      index: 0,
+      type: "video",
+      codec: "h264",
+      attached_picture: false,
+      frames: 9,
+      header_frames: 30,
+      time_base: { num: 1, den: 10240 },
+      first_frame: { ticks: 0, seconds: 0 },
+      last_frame: { ticks: 11264, seconds: 1.1 },
+      spacing: { even: false, shortest: time, longest: { ticks: 4096, seconds: 0.4 } },
+    }
+    const sound = { index: 1, type: "audio", samples: 0, channels: 2, absent: { sample_rate: "x" } }
+    const decode = { method: "decode", note: DECODE_NOTE }
+    expect(takes({ ...decode, stream_count: 2, decoded: [video, sound], ended: "end_of_file" })).toBe(true)
+    expect(takes({ ...decode, decoded: [], ended: "time_limit", cut: { decoded: 3, not_run: 30 } })).toBe(true)
+    expect(takes({ ...decode, decoded: [{ index: 0, type: "video", frames: 0 }], ended: "failed" })).toBe(true)
+    expect(takes({ ...decode, decoded: [{ ...video, first_frame: { ticks: -1024, seconds: -0.1 } }] })).toBe(true)
   })
 
   test("takes of a decode only what it names: no other end, no other type, and no line of the program", () => {

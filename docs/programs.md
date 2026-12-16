@@ -9,10 +9,10 @@ of the package installs, downloads or updates one.
 | `ffmpeg`       | decodes what the package does not read itself, and encodes what it does not write itself |
 | `rsvg-convert` | draws an SVG                                                                             |
 
-The media toolsets are being built and none is released yet
-([Tools and skills](../README.md#tools-and-skills)), so no tool runs a program
-so far. The lookup, the settings and the `programs` command below are in the
-package now, and each tool will treat the programs as this page says.
+The media toolsets are being built
+([Tools and skills](../README.md#tools-and-skills)). The read of the `file`
+toolset runs `ffprobe` to read a header and `ffmpeg` to count what decodes,
+and each tool to come will treat the programs as this page says.
 
 A tool that needs a program that is not there says so, naming it, and still
 answers with what it could do without it. A write that can do nothing without
@@ -58,9 +58,16 @@ media-tools-cli programs
 `node <plugin root>/dist/cli.js …` from an installed plugin).
 
 It looks each program up as a call would and asks its build for what the
-tools need of it, running nothing but the program's own version and listing
-commands. It prints a line for each program: its version and where it is and,
-for a program found on `PATH` by a link, the file that is started.
+tools need of it, running nothing but the program's own version, listing and
+help commands. It prints a line for each program: its version and where it
+is and, for a program found on `PATH` by a link, the file that is started.
+
+What the tools need is, of `ffprobe` and of `ffmpeg`, the protocol of a local
+file and the demuxer of each kind of file they read. Of `ffmpeg` it is also
+what counting a file's frames takes: the muxer that writes a line for each
+frame, raw video and 16-bit sound to write them from, and the options that
+keep a frame as it is stored. Which codecs a build decodes is asked when a
+file is read, for the streams that file holds.
 
 ```text
 ffprobe: 8.1.2, at /opt/homebrew/bin/ffprobe -> /opt/homebrew/Cellar/ffmpeg/8.1.2/bin/ffprobe
