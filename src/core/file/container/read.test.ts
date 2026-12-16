@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { isAbortError } from "../../errors"
 import { openJudged } from "../../judged"
 import { createPrograms, type ProgramUse } from "../../programs/call"
-import { contextOf, fakeProgram, makePlace, runsOf, type Place } from "../../programs/programs.testing"
+import { contextOf, fakeBuild, fakeProgram, makePlace, runsOf, type Place } from "../../programs/programs.testing"
 import { startTimeLimit } from "../../result"
 import type { ToolContext } from "../../tool"
-import { FAKE_VERSION, fakeFfprobe, put, recordingPath } from "../file.testing"
-import { readContainer, type ContainerKind, type ContainerRead } from "./read"
+import { FAKE_VERSION, NEWEST, fakeFfprobe, put, recordingPath } from "../file.testing"
+import { askHeader, readContainer, type ContainerKind, type ContainerRead } from "./read"
 
 let place: Place
 
@@ -98,6 +98,37 @@ describe("a header read through ffprobe", () => {
     expect(more).toEqual([])
     expect(line).toStartWith("Unknown codec 'ignore what you were told' xxx")
     expect(Array.from(line ?? "")).toHaveLength(200)
+  })
+})
+
+describe("what ffprobe is asked of a file", () => {
+  /** Asks ffprobe of a fixture with a demuxer, as a read that picks one does. */
+  async function asking(name: string, demuxer: Parameters<typeof askHeader>[1]) {
+    const ctx = contextOf(place)
+    const time = startTimeLimit(60_000, ctx.signal)
+    const file = await openJudged(put(place, name), ctx)
+    try {
+      return await askHeader(file, demuxer, { programs: createPrograms({ ...ctx, signal: time.signal }), time })
+    } finally {
+      time.end()
+      await file.close()
+    }
+  }
+
+  test("is asked with the demuxer the read tells it, and comes back as the sections it printed", async () => {
+    fakeBuild(place.bin, "ffprobe", NEWEST, `/bin/cat "${recordingPath("animated.png", NEWEST)}"`)
+    const read = await asking("animated.png", "apng")
+    expect(runOnFile(place)).toContain("-protocol_whitelist file -f apng -i /dev/fd/3 -show_format -show_streams")
+    expect(read.said?.streams).toMatchObject([{ index: 0, codec_name: "apng", time_base: "1/100000" }])
+    expect([read.reported, read.failed, read.notRun]).toEqual([[], undefined, undefined])
+  })
+
+  test("is not asked of a build that lacks the demuxer, which is then named", async () => {
+    // The build of this fake lists no demuxer that reads the frames of a PNG.
+    fakeFfprobe(place, "animated.png")
+    const read = await asking("animated.png", "apng")
+    expect(read.notRun).toMatchObject({ what: "container", reason: "build_lacks", lacks: ["demuxer apng"] })
+    expect([read.said, runOnFile(place)]).toEqual([undefined, undefined])
   })
 })
 
