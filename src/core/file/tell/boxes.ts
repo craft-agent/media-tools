@@ -51,6 +51,8 @@ export type Box = {
   length: number
   /** The bytes of its header: its length and its type, in eight bytes or in sixteen. */
   header: number
+  /** Set where the box gives no length of its own and runs to the end of the file, whatever length that is. */
+  toEnd?: true
 }
 
 /**
@@ -78,7 +80,8 @@ export async function readBoxes(head: Uint8Array, source: ByteSource, limit = MA
     else if (long) length = start.length < LONG_HEADER_BYTES ? undefined : uint64be(view, BOX_HEADER_BYTES)
     const least = long ? LONG_HEADER_BYTES : BOX_HEADER_BYTES
     if (length === undefined || length < least) return { boxes, ended: "broken" }
-    boxes.push({ type: latin1(start, TYPE_OFFSET, TYPE_BYTES), start: at, length, header: least })
+    const type = latin1(start, TYPE_OFFSET, TYPE_BYTES)
+    boxes.push({ type, start: at, length, header: least, ...(first === TO_END_LENGTH ? { toEnd: true } : {}) })
     if (length > source.size - at) return { boxes, ended: "past_end" }
     at += length
   }

@@ -29,12 +29,18 @@ function severalKinds(kinds: readonly Kind[]): ToolError {
   )
 }
 
+/** The head of a file: the bytes every rule is handed, and whoever reads the file on from its kind. */
+export function readHead(source: ByteSource): Promise<Uint8Array> {
+  return source.read(0, HEAD_BYTES)
+}
+
 /**
  * Tells what a file is from its bytes, against the closed list of kinds. A file that fits no kind, or more than
- * one, is refused as `invalid_argument`, and the refusal names kinds and nothing the file holds.
+ * one, is refused as `invalid_argument`, and the refusal names kinds and nothing the file holds. `head` is the
+ * file's head where the caller has read it already.
  */
-export async function tellKind(source: ByteSource): Promise<Kind> {
-  const head = await source.read(0, HEAD_BYTES)
+export async function tellKind(source: ByteSource, head?: Uint8Array): Promise<Kind> {
+  head ??= await readHead(source)
   const told = await Promise.all(RULES.map((rule) => rule(head, source)))
   const kinds = told.flatMap((one) => (one !== undefined && "kind" in one ? [one.kind] : []))
   if (kinds.length > 1) throw severalKinds(kinds)

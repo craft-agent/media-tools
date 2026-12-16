@@ -122,7 +122,7 @@ describe("the top-level boxes of a file", () => {
     expect(await walk(bytes)).toEqual({
       boxes: [
         { type: "moov", start: 0, length: 36, header: 8 },
-        { type: "mdat", start: 36, length: 108, header: 8 },
+        { type: "mdat", start: 36, length: 108, header: 8, toEnd: true },
       ],
       ended: "end",
     })
