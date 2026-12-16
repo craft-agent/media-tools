@@ -1,0 +1,14 @@
+{
+  "probe": {
+    "error": {
+      "code": "invalid_argument",
+      "message": "The file is none of the kinds the tools read: PNG, JPEG, GIF, WebP, ICO, SVG, WAV, FLAC, MP3, AAC in ADTS, Ogg, MP4, QuickTime, Matroska or WebM. A kind is told from a file's bytes, never from its name. It has the boxes of an MP4 and no whole `moov` box among them: a still picture in those boxes (AVIF, HEIF) is not read, and neither is a movie that ends before the end of its `moov`."
+    }
+  },
+  "decode": {
+    "error": {
+      "code": "invalid_argument",
+      "message": "The file is none of the kinds the tools read: PNG, JPEG, GIF, WebP, ICO, SVG, WAV, FLAC, MP3, AAC in ADTS, Ogg, MP4, QuickTime, Matroska or WebM. A kind is told from a file's bytes, never from its name. It has the boxes of an MP4 and no whole `moov` box among them: a still picture in those boxes (AVIF, HEIF) is not read, and neither is a movie that ends before the end of its `moov`."
+    }
+  }
+}

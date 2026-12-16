@@ -1,0 +1,90 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "mp3",
+    "size_bytes": 2881,
+    "stream_count": 2,
+    "streams": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "mp3",
+        "sample_rate": 44100,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "fltp",
+        "bit_rate": 32000,
+        "duration": { "time_base": { "num": 1, "den": 14112000 } },
+        "absent": { "bits_per_sample": "ffprobe gives none." }
+      },
+      {
+        "index": 1,
+        "type": "video",
+        "codec": "mjpeg",
+        "width": 16,
+        "height": 16,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 16, "height": 16 },
+        "pixel_format": "yuvj420p",
+        "color_range": "pc",
+        "color_space": "bt470bg",
+        "attached_picture": true,
+        "absent": {
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none.",
+          "field_order": "ffprobe gives none.",
+          "nominal_frame_rate": "A picture attached to the file has none.",
+          "average_frame_rate": "A picture attached to the file has none.",
+          "header_frames": "A picture attached to the file has none.",
+          "duration": "A picture attached to the file has none."
+        }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "mp3",
+    "size_bytes": 2881,
+    "stream_count": 2,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "mp3",
+        "samples": 22050,
+        "channels": 1,
+        "sample_rate": 44100,
+        "time_base": { "num": 1, "den": 44100 },
+        "first_sample": { "ticks": 1105, "seconds": 0.025057 },
+        "last_sample": { "ticks": 23154, "seconds": 0.525034 }
+      },
+      {
+        "index": 1,
+        "type": "video",
+        "codec": "mjpeg",
+        "attached_picture": true,
+        "frames": 1,
+        "time_base": { "num": 1, "den": 90000 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 0, "seconds": 0 },
+        "absent": {
+          "header_frames": "A picture attached to the file has none.",
+          "spacing": "A stream of one frame has no spacing."
+        }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  },
+  "apart": { "probe": ["container", "streams.0.duration.seconds", "streams.0.duration.ticks"] }
+}

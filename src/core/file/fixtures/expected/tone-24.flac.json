@@ -1,0 +1,53 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "flac",
+    "size_bytes": 1060,
+    "container": { "duration": { "seconds": 0.25 }, "bit_rate": 33920 },
+    "stream_count": 1,
+    "streams": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "flac",
+        "sample_rate": 8000,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "s32",
+        "bits_per_sample": 24,
+        "duration": { "ticks": 2000, "time_base": { "num": 1, "den": 8000 }, "seconds": 0.25 },
+        "absent": { "bit_rate": "ffprobe gives none." }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "flac",
+    "size_bytes": 1060,
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "audio",
+        "codec": "flac",
+        "samples": 2000,
+        "channels": 1,
+        "sample_rate": 8000,
+        "time_base": { "num": 1, "den": 8000 },
+        "first_sample": { "ticks": 0, "seconds": 0 },
+        "last_sample": { "ticks": 1999, "seconds": 0.249875 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}

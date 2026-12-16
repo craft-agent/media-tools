@@ -17,9 +17,12 @@ export const NEWEST = "ffmpeg-9.1"
 
 export type RecordedBuild = typeof OLDEST | typeof NEWEST
 
-/** Where the recording of what a build of ffprobe printed for a fixture is kept, in `fixtures/ffprobe/`. */
-export function recordingPath(name: string, build: RecordedBuild = OLDEST): string {
-  return fileURLToPath(new URL(`./fixtures/ffprobe/${build}/${name}.json`, import.meta.url))
+/**
+ * Where the recording of what a build of ffprobe printed for a fixture is kept, in `fixtures/ffprobe/`: what it
+ * printed (`json`), and what it said on its error output (`err`), where it said anything.
+ */
+export function recordingPath(name: string, build: RecordedBuild = OLDEST, part: "json" | "err" = "json"): string {
+  return fileURLToPath(new URL(`./fixtures/ffprobe/${build}/${name}.${part}`, import.meta.url))
 }
 
 /** What a build of ffprobe printed for a fixture: a recording, which the README of the fixtures describes. */

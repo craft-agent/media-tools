@@ -14,7 +14,9 @@ asked by a script.
 `ffprobe/` holds what two builds of `ffprobe` printed for each file that
 `ffprobe` reads, and `ffmpeg/` what the same builds of `ffmpeg` wrote when
 they decoded it; [What ffprobe printed](#what-ffprobe-printed) and
-[What ffmpeg wrote](#what-ffmpeg-wrote) say how.
+[What ffmpeg wrote](#what-ffmpeg-wrote) say how. `expected/` holds what the
+file read gives of each file under every build that was measured;
+[What the read gives](#what-the-read-gives) says how.
 
 | Program | Version                                             |
 | ------- | --------------------------------------------------- |
@@ -307,3 +309,40 @@ of a second, which is how far before 0 they take its sound to start.
 
 What a build said of a file differs more: of `cut.mp4`, 4.4.2 and 5.1.9 say
 `partial file` and the later builds nothing.
+
+## What the read gives
+
+`expected/<file>.json` is the expectation of one file above: under `probe`
+and under `decode`, what `media_file_read` gives of it with that method, and
+under `apart` the places of a result at which the measured builds give
+another value, or some give none. A place is the keys from the root of a
+result on, joined by dots, with a number from 0 for a place in a list
+(`decoded.1.samples` is of the second entry of `decoded`). An expectation
+holds nothing at such a place. So it holds all that the package reads itself,
+and of what a program reads the values that the seven builds give alike. A
+list is held as a whole or not at all: where the builds give lists of
+another length, or an entry of which nothing is alike, the list is apart.
+
+A result is held without its `path` and its `note`, which say where the file
+is and what a result is, and with its `programs` by name alone, since every
+build has a version of its own. A call that is refused is held as its error.
+
+`../read.fixtures.test.ts` holds these files. It puts what the oldest and the
+newest build printed for each file through the tool: fakes of the two
+programs print it, and no real program runs. What both give alike is the
+expectation, and where they differ is what `apart` names.
+
+Three places are apart though the oldest and the newest build agree on them,
+since a build between them gives another value. `BETWEEN` in
+`../expected.testing.ts` names them: 5.1.9 takes the last sample of the Opus
+stream of `clip.webm` and of the Vorbis stream of `subtitled.mkv` to come
+later, and 8.0.1 says a line of that Opus stream on its error output. No
+recording here shows either, so the test takes them as they were measured.
+
+No line of these files is written by hand. After a file, a recording or what
+a result holds has changed, write them again and lay them out:
+
+```sh
+bun -e 'import { writeExpectations } from "./src/core/file/expected.testing"; await writeExpectations()'
+pnpm exec prettier --write src/core/file/fixtures/expected
+```

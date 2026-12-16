@@ -1,0 +1,62 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "png",
+    "size_bytes": 294,
+    "picture": {
+      "width": 20,
+      "height": 12,
+      "frames": 3,
+      "transparency": "alpha_channel",
+      "animation": { "loop_count": 2, "seconds": 0.3, "shortest_frame_seconds": 0.1, "longest_frame_seconds": 0.1 },
+      "bits": 8,
+      "color": "rgba",
+      "interlaced": false
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "png",
+    "size_bytes": 294,
+    "picture": {
+      "width": 20,
+      "height": 12,
+      "frames": 3,
+      "transparency": "alpha_channel",
+      "animation": { "loop_count": 2, "seconds": 0.3, "shortest_frame_seconds": 0.1, "longest_frame_seconds": 0.1 },
+      "bits": 8,
+      "color": "rgba",
+      "interlaced": false
+    },
+    "stream_count": 1,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "apng",
+        "attached_picture": false,
+        "frames": 3,
+        "time_base": { "num": 1, "den": 100000 },
+        "first_frame": { "ticks": 0, "seconds": 0 },
+        "last_frame": { "ticks": 20000, "seconds": 0.2 },
+        "spacing": {
+          "even": true,
+          "shortest": { "ticks": 10000, "seconds": 0.1 },
+          "longest": { "ticks": 10000, "seconds": 0.1 }
+        },
+        "absent": { "header_frames": "The package reads a picture's frames itself: see `picture`." }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}

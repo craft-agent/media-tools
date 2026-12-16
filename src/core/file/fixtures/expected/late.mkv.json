@@ -1,0 +1,93 @@
+{
+  "probe": {
+    "report_version": 1,
+    "method": "probe",
+    "kind": "matroska",
+    "size_bytes": 2709,
+    "declared_bytes": 2709,
+    "container": { "duration": { "seconds": 11 }, "bit_rate": 1970 },
+    "stream_count": 2,
+    "streams": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "width": 64,
+        "height": 48,
+        "sample_aspect_ratio": { "num": 1, "den": 1 },
+        "orientation": { "mirror": false, "turn": 0 },
+        "shown": { "width": 64, "height": 48 },
+        "pixel_format": "yuv420p",
+        "color_range": "tv",
+        "field_order": "progressive",
+        "nominal_frame_rate": { "num": 10, "den": 1 },
+        "average_frame_rate": { "num": 10, "den": 1 },
+        "attached_picture": false,
+        "absent": {
+          "color_space": "ffprobe gives none.",
+          "color_transfer": "ffprobe gives none.",
+          "color_primaries": "ffprobe gives none.",
+          "header_frames": "ffprobe gives none.",
+          "duration": "ffprobe gives none."
+        }
+      },
+      {
+        "index": 1,
+        "type": "audio",
+        "codec": "flac",
+        "sample_rate": 8000,
+        "channels": 1,
+        "channel_layout": "mono",
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "absent": { "bit_rate": "ffprobe gives none.", "duration": "ffprobe gives none." }
+      }
+    ],
+    "reported": [],
+    "programs": ["ffprobe"],
+    "failed": [],
+    "not_run": []
+  },
+  "decode": {
+    "report_version": 1,
+    "method": "decode",
+    "kind": "matroska",
+    "size_bytes": 2709,
+    "declared_bytes": 2709,
+    "stream_count": 2,
+    "decoded": [
+      {
+        "index": 0,
+        "type": "video",
+        "codec": "h264",
+        "attached_picture": false,
+        "frames": 10,
+        "time_base": { "num": 1, "den": 1000 },
+        "first_frame": { "ticks": 10000, "seconds": 10 },
+        "last_frame": { "ticks": 10900, "seconds": 10.9 },
+        "spacing": {
+          "even": true,
+          "shortest": { "ticks": 100, "seconds": 0.1 },
+          "longest": { "ticks": 100, "seconds": 0.1 }
+        },
+        "absent": { "header_frames": "ffprobe gives none." }
+      },
+      {
+        "index": 1,
+        "type": "audio",
+        "codec": "flac",
+        "samples": 2000,
+        "channels": 1,
+        "sample_rate": 8000,
+        "time_base": { "num": 1, "den": 8000 },
+        "first_sample": { "ticks": 80000, "seconds": 10 },
+        "last_sample": { "ticks": 81999, "seconds": 10.249875 }
+      }
+    ],
+    "ended": "end_of_file",
+    "reported": [],
+    "programs": ["ffprobe", "ffmpeg"],
+    "failed": [],
+    "not_run": []
+  }
+}
