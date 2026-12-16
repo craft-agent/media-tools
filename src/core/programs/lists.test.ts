@@ -131,7 +131,7 @@ describe("the filters a build lists", () => {
 
 describe("the codecs a build decodes", () => {
   const decoded = words(
-    "012v aac amr_nb apng bmp flac gif h264 mjpeg mov_text mp3 opus pcm_s16le png subrip vorbis vp9 webp",
+    "012v aac amr_nb apng bmp flac gif h264 mjpeg mov_text mp3 opus pcm_s16le pcm_s24le png subrip vorbis vp9 webp",
   )
 
   test("are those whose first flag says so, by the codec's own name, as FFmpeg 4.4 and 9.1 print them", () => {

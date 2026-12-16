@@ -26,6 +26,7 @@ Codecs:
  DEAIL. mp3                  MP3 (MPEG audio layer 3) (decoders: mp3float mp3) (encoders: libmp3lame)
  DEAIL. opus                 Opus (Opus Interactive Audio Codec) (decoders: opus libopus) (encoders: opus libopus)
  DEAI.S pcm_s16le            PCM signed 16-bit little-endian
+ DEAI.S pcm_s24le            PCM signed 24-bit little-endian
  DEAIL. vorbis               Vorbis (decoders: vorbis libvorbis) (encoders: vorbis libvorbis)
  ..D... bin_data             binary data
  ..D... ttf                  TrueType font
