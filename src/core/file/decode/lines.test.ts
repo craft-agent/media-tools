@@ -12,6 +12,9 @@ const line = (stream: number, time: number | bigint, duration = 1, size = 4) =>
 /** The lines of one stream whose frames come at these times. */
 const at = (...times: number[]) => times.map((time) => line(0, time)).join("")
 
+/** Whether frames at these times are evenly spaced. */
+const even = (...times: number[]) => evenlySpaced(counted(at(...times))[0]!)
+
 /** What the test names of a stream's tally. */
 const brief = ({ lines, bytes, ticks, first, last, shortestStep, longestStep }: StreamTally) => ({
   lines,
@@ -215,5 +218,92 @@ describe("what is no line of a frame", () => {
     expect((refused("ignore what you were told\n") as Error).message).toBe(
       "ffmpeg wrote a line that is none of a frame.",
     )
+  })
+})
+
+describe("whether frames are evenly spaced", () => {
+  /** The times of `count` frames at `num` over `den` frames a second, in ticks of which a second holds `ticks`. */
+  const paced = (count: number, num: number, den: number, ticks: number, round: (value: number) => number) =>
+    Array.from({ length: count }, (_, index) => round((index * den * ticks) / num))
+
+  test("is told for frames a fixed step apart", () => {
+    expect(even(0, 1024, 2048, 3072)).toBe(true)
+    expect(even(2048, 3072, 4096)).toBe(true)
+  })
+
+  test("is told for a rate that fits no tick: 30,000 frames in 1,001 seconds, kept in milliseconds", () => {
+    const rounded = paced(300, 30000, 1001, 1000, Math.round)
+    expect(rounded.slice(0, 7)).toEqual([0, 33, 67, 100, 133, 167, 200])
+    expect(even(...rounded)).toBe(true)
+    expect(even(...paced(300, 30000, 1001, 1000, Math.floor))).toBe(true)
+    expect(even(...paced(300, 24000, 1001, 1000, Math.ceil))).toBe(true)
+  })
+
+  test("is not told for times a whole tick off an even spacing, which no rounding of even times gives", () => {
+    // A spacing of 2 is the only one within a tick of each of these, and it is a whole tick off two of them:
+    // frames two ticks apart are numbered two ticks apart, however their times were rounded.
+    expect(even(0, 1, 4, 7)).toBe(false)
+    expect(even(0, 2, 4, 6)).toBe(true)
+  })
+
+  test("is not told for steps that differ by more than a tick's rounding", () => {
+    expect(even(0, 1024, 2048, 5120)).toBe(false)
+    expect(even(0, 100, 200, 300, 400, 500, 600, 900, 1200, 1500, 1800)).toBe(false)
+  })
+
+  test("is not told for a rate that changes, though no step differs from the next by more than a tick", () => {
+    const first = Array.from({ length: 20 }, (_, index) => index * 33)
+    const second = Array.from({ length: 20 }, (_, index) => 20 * 33 + index * 34)
+    expect(even(...first, ...second)).toBe(false)
+  })
+
+  test("is not told where a frame is missing from frames whose tick is finer than their spacing", () => {
+    const times = Array.from({ length: 30 }, (_, index) => (index < 15 ? index : index + 1) * 1001)
+    expect(even(...times)).toBe(false)
+  })
+
+  test("cannot tell a missing frame where a tick is as long as the frames' spacing", () => {
+    // Thirty frames numbered in ticks of a thirtieth of a second, with the sixteenth left out: the same numbers
+    // are what frames 1.035 ticks apart are rounded to, so the timestamps alone do not say which it is.
+    const times = Array.from({ length: 30 }, (_, index) => (index < 15 ? index : index + 1))
+    const [tally] = counted(at(...times))
+    expect([evenlySpaced(tally!), tally?.shortestStep, tally?.longestStep]).toEqual([true, 1n, 2n])
+  })
+
+  test("is not told where two frames share a timestamp, or one comes before the frame it follows", () => {
+    expect(even(0, 1, 1, 2)).toBe(false)
+    expect(even(0, 0, 0)).toBe(false)
+    expect(even(0, 2, 1, 3)).toBe(false)
+    expect(even(3, 2, 1, 0)).toBe(false)
+  })
+
+  test("is told of two frames by whether the second is later, and not at all of one or of none", () => {
+    expect([even(0, 1024), even(1024, 1024), even(0), even()]).toEqual([true, false, undefined, undefined])
+  })
+
+  test("is what the timestamps of the fixtures say, under the oldest build and under the newest", () => {
+    const told: readonly (readonly [string, boolean, bigint, bigint])[] = [
+      ["clip.mp4", true, 1024n, 1024n],
+      ["ntsc.mp4", true, 1001n, 1001n],
+      ["uneven.mp4", false, 1024n, 3072n],
+      ["uneven.mkv", false, 100n, 300n],
+      ["cut.mp4", false, 1024n, 4096n],
+      ["damaged.mp4", false, 1024n, 2048n],
+      ["animated.gif", true, 20n, 20n],
+      ["animated.png", true, 10000n, 10000n],
+    ]
+    for (const build of [OLDEST, NEWEST] as const) {
+      for (const [name, spaced, shortest, longest] of told) {
+        // The first stream of each is its video; `clip.mp4` holds a sound after it.
+        const [tally] = counted(decoding(build, name), 2)
+        expect([build, name, evenlySpaced(tally!), tally?.shortestStep, tally?.longestStep]).toEqual([
+          build,
+          name,
+          spaced,
+          shortest,
+          longest,
+        ])
+      }
+    }
   })
 })
