@@ -90,6 +90,8 @@ export async function askHeader(file: JudgedFile, demuxer: Demuxer, how: HeaderH
       timeoutMs: Math.max(1, how.time.left()),
     })
   } catch (error) {
+    // A call that was cancelled ends as one, whatever else failed with it.
+    how.time.live()
     if (ranOutOfTime(error, how.time)) return outOfTime(how.time)
     if (isToolError(error) && RUN_FAILURES.includes(error.code)) return failed("program_failed", error.message)
     throw error

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { isAbortError } from "../../errors"
-import { openJudged } from "../../judged"
+import { ToolError, isAbortError } from "../../errors"
+import { openJudged, type JudgedFile } from "../../judged"
 import { createPrograms, type ProgramUse } from "../../programs/call"
 import { contextOf, fakeBuild, fakeProgram, makePlace, runsOf, type Place } from "../../programs/programs.testing"
 import { startTimeLimit } from "../../result"
@@ -17,7 +17,13 @@ beforeEach(() => {
 afterEach(() => place.remove())
 
 /** How a header is read in a test: within which time, and by which context where it is not the place's own. */
-type Reading = { timeoutMs?: number; ctx?: ToolContext; within?: Place }
+type Reading = {
+  timeoutMs?: number
+  ctx?: ToolContext
+  within?: Place
+  /** Opens the file again for the program, in place of the file's own way. */
+  reopen?: JudgedFile["reopen"]
+}
 
 /** What a read gave, and the programs that said their version for it. */
 type Read = ContainerRead & { used: ProgramUse[] }
@@ -27,13 +33,14 @@ async function reading(name: string, kind: ContainerKind, how: Reading = {}): Pr
   const at = how.within ?? place
   const ctx = how.ctx ?? contextOf(at)
   const time = startTimeLimit(how.timeoutMs ?? 60_000, ctx.signal)
-  const file = await openJudged(put(at, name), ctx)
+  const judged = await openJudged(put(at, name), ctx)
+  const file = how.reopen === undefined ? judged : { ...judged, reopen: how.reopen }
   const programs = createPrograms({ ...ctx, signal: time.signal })
   try {
     return { ...(await readContainer(file, kind, { programs, limit: 50, time })), used: programs.used() }
   } finally {
     time.end()
-    await file.close()
+    await judged.close()
   }
 }
 
@@ -249,6 +256,19 @@ describe("a header read within the call's time", () => {
     const read = reading("clip.mp4", "mp4", { ctx }).catch((error: unknown) => error)
     setTimeout(() => call.abort(), 300)
     expect(isAbortError(await read)).toBe(true)
+  })
+
+  test("is cancelled, whatever else failed with it: a file that changed under a call that was stopped", async () => {
+    const call = new AbortController()
+    fakeFfprobe(place, "clip.mp4")
+    const ctx = { ...contextOf(place), signal: call.signal }
+    const reopen = async (): Promise<never> => {
+      call.abort()
+      throw new ToolError("stale", "The file changed under its name while the call was reading it.")
+    }
+    const read = await reading("clip.mp4", "mp4", { ctx, reopen }).catch((error: unknown) => error)
+    expect(isAbortError(read)).toBe(true)
+    expect(runOnFile(place)).toBeUndefined()
   })
 
   test("is cancelled, and not out of time, where the call was cancelled before its time passed", async () => {
