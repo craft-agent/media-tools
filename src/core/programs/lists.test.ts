@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { parseFilters, parseFlagged, parseProtocols, parseVersion } from "./lists"
+import { parseDecoded, parseFilters, parseFlagged, parseOptions, parseProtocols, parseVersion } from "./lists"
 import { printed } from "./programs.testing"
 
 const OLD = "ffmpeg-4.4.2"
 const MID = "ffmpeg-7.1.6"
 const NEW = "ffmpeg-8.1.2"
+const NEWEST = "ffmpeg-9.1"
 
 const sorted = (names: ReadonlySet<string> | undefined) => (names === undefined ? undefined : [...names].sort())
 /** The words of a line, which is how a test writes the names it expects. */
@@ -125,5 +126,97 @@ describe("the filters a build lists", () => {
     expect(parseFilters("usage: ffmpeg [options]\n .. scale   V->V   Scale the input video size.\n")).toBeUndefined()
     expect(parseFilters("")).toBeUndefined()
     expect(sorted(parseFilters("Filters:\n  T.. = Timeline support\n"))).toEqual([])
+  })
+})
+
+describe("the codecs a build decodes", () => {
+  const decoded = words(
+    "012v aac amr_nb apng bmp flac gif h264 mjpeg mov_text mp3 opus pcm_s16le png subrip vorbis vp9 webp",
+  )
+
+  test("are those whose first flag says so, by the codec's own name, as FFmpeg 4.4 and 9.1 print them", () => {
+    expect(sorted(parseDecoded(printed(OLD, "codecs")))).toEqual(decoded)
+    expect(sorted(parseDecoded(printed(NEWEST, "codecs")))).toEqual(decoded)
+  })
+
+  test("are not the codecs a build only encodes, nor those it only names", () => {
+    for (const build of [OLD, NEWEST]) {
+      const names = parseDecoded(printed(build, "codecs"))
+      expect(printed(build, "codecs")).toContain(" .EVIL. a64_multi")
+      expect(printed(build, "codecs")).toContain(" ..D... ttf")
+      for (const name of ["a64_multi", "ttf", "bin_data"])
+        expect([build, name, names?.has(name)]).toEqual([build, name, false])
+    }
+  })
+
+  test("are named as a header names a codec, which is not how its decoders are named", () => {
+    expect(printed(OLD, "codecs")).toContain(
+      "amr_nb               AMR-NB (Adaptive Multi-Rate NarrowBand) (decoders: amrnb )",
+    )
+    const names = parseDecoded(printed(OLD, "codecs"))
+    expect([names?.has("amr_nb"), names?.has("amrnb"), names?.has("mp3float")]).toEqual([true, false, false])
+  })
+
+  test("take nothing above the rule for a codec", () => {
+    const names = parseDecoded(printed(NEWEST, "codecs"))
+    for (const word of ["Codecs:", "D.....", "=", "Decoding", "-------"]) expect(names?.has(word)).toBe(false)
+  })
+
+  test("are not read from a text without the rule, and may be none below one", () => {
+    expect(parseDecoded("Unrecognized option 'codecs'.\n DEV.LS h264   H.264\n")).toBeUndefined()
+    expect(parseDecoded("")).toBeUndefined()
+    expect(parseDecoded("Codecs:\n DEV.LS h264   H.264\n")).toBeUndefined()
+    expect(sorted(parseDecoded("Codecs:\n D..... = Decoding supported\n -------\n .EV... png  PNG\n"))).toEqual([])
+  })
+
+  test("are not read from another list, though it has such a rule and flags of its own", () => {
+    for (const build of [OLD, NEWEST]) {
+      expect([build, parseDecoded(printed(build, "encoders"))]).toEqual([build, undefined])
+      expect([build, parseDecoded(printed(build, "demuxers"))]).toEqual([build, undefined])
+    }
+    expect(sorted(parseDecoded(`\n${printed(NEWEST, "codecs")}`))).toContain("h264")
+  })
+})
+
+describe("the options a program takes", () => {
+  test("are the names its long help starts a line with, as FFmpeg 4.4 prints them", () => {
+    const names = parseOptions("ffmpeg", printed(OLD, "options"))
+    expect(sorted(names)).toEqual(
+      words("L an autorotate c codec codecs copytb copyts enc_time_base f h map sn t vn vsync y"),
+    )
+  })
+
+  test("are read up to the bracket of a stream specifier, as FFmpeg 9.1 prints them", () => {
+    expect(printed(NEWEST, "options")).toContain("-fps_mode[:<stream_spec>]")
+    const names = parseOptions("ffmpeg", printed(NEWEST, "options"))
+    expect(sorted(names)).toEqual(
+      words("L an autorotate c codec codecs copytb copyts enc_time_base f fps_mode h map sn t vn y"),
+    )
+  })
+
+  test("show the option that changed its name: one build has the old name alone, another the new", () => {
+    const old = parseOptions("ffmpeg", printed(OLD, "options"))
+    const newest = parseOptions("ffmpeg", printed(NEWEST, "options"))
+    expect([old?.has("vsync"), old?.has("fps_mode")]).toEqual([true, false])
+    expect([newest?.has("vsync"), newest?.has("fps_mode")]).toEqual([false, true])
+  })
+
+  test("take no line of the help that starts with no dash for an option", () => {
+    const names = parseOptions("ffmpeg", printed(NEWEST, "options"))
+    for (const word of ["usage", "Getting", "long", "full", "type"]) expect(names?.has(word)).toBe(false)
+  })
+
+  test("are not read from a text that is not the program's help", () => {
+    expect(parseOptions("ffmpeg", "-fps_mode  set framerate mode\n")).toBeUndefined()
+    expect(
+      parseOptions("ffmpeg", printed(NEWEST, "options").replace("usage: ffmpeg", "usage: ffprobe")),
+    ).toBeUndefined()
+    expect(parseOptions("ffmpeg", "")).toBeUndefined()
+    expect(parseOptions("ffmpeg", "usage: ffmpeg [options]\n")).toBeUndefined()
+    expect(
+      parseOptions("ffmpeg", "usage: ffmpeg [options]\n-fps_mode-error  a word that only starts as one\n"),
+    ).toBeUndefined()
+    expect(sorted(parseOptions("ffmpeg", "usage: ffmpeg [options]\n-y  overwrite\n"))).toEqual(["y"])
+    expect(parseOptions("ffmpeg", "-y  overwrite\nusage: ffmpeg [options]\n")).toBeUndefined()
   })
 })

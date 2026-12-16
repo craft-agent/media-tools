@@ -162,11 +162,44 @@ describe("the lists a build is asked for", () => {
     ])
   })
 
+  test("are the codecs it decodes, by the names a header gives them, and the options its long help names", async () => {
+    for (const [build, sync] of [
+      ["ffmpeg-4.4.2", "vsync"],
+      ["ffmpeg-9.1", "fps_mode"],
+    ] as const) {
+      const within = makePlace()
+      try {
+        const program = found("ffmpeg", fakeBuild(within.bin, "ffmpeg", build))
+        const basics = await basicsOf(contextOf(within))
+        const codecs = await askNames(program, "codecs", basics)
+        const options = await askNames(program, "options", basics)
+        const has = (asked: typeof codecs, name: string) => "answer" in asked && asked.answer.has(name)
+        expect([build, has(codecs, "h264"), has(codecs, "amr_nb"), has(codecs, "a64_multi")]).toEqual([
+          build,
+          true,
+          true,
+          false,
+        ])
+        expect([build, has(options, sync), has(options, "enc_time_base"), has(options, "autorotate")]).toEqual([
+          build,
+          true,
+          true,
+          true,
+        ])
+        expect(runsOf(within.bin, "ffmpeg")).toEqual(["-hide_banner -codecs", "-hide_banner -h long"])
+      } finally {
+        within.remove()
+      }
+    }
+  })
+
   test("are no answer when the program prints something else and ends well", async () => {
     const program = found("ffmpeg", fakeProgram(place.bin, "ffmpeg", 'echo "usage: ffmpeg [options]"'))
     const basics = await basicsOf(contextOf(place))
     expect(await askNames(program, "encoders", basics)).toEqual({ noAnswer: "ffmpeg did not give its encoders." })
     expect(await askNames(program, "filters", basics)).toEqual({ noAnswer: "ffmpeg did not give its filters." })
+    expect(await askNames(program, "codecs", basics)).toEqual({ noAnswer: "ffmpeg did not give its codecs." })
+    expect(await askNames(program, "options", basics)).toEqual({ noAnswer: "ffmpeg did not give its options." })
     expect(await askProtocols(program, basics)).toEqual({ noAnswer: "ffmpeg did not give its protocols." })
   })
 
