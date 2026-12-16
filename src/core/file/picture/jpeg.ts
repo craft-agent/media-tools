@@ -5,7 +5,9 @@ import { unfit, within } from "./error"
 import { turned, type Orientation, type Size, type Transparency } from "./types"
 
 /** How a JPEG's picture is coded, by the marker of its frame header; `other` for the kinds that are hardly written. */
-export type JpegProcess = "baseline" | "extended" | "progressive" | "lossless" | "other"
+export const JPEG_PROCESSES = ["baseline", "extended", "progressive", "lossless", "other"] as const
+
+export type JpegProcess = (typeof JPEG_PROCESSES)[number]
 
 /** What the frame header of a JPEG says, and the orientation its Exif data gives. */
 export type JpegHeader = Size & {

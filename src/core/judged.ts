@@ -6,7 +6,7 @@ import { reachFile } from "./reach"
 import { pathIn, placeOf, type ReadableContext } from "./readable"
 
 /** The longest path that is looked at: no system takes a longer one, and a path is taken apart name by name. */
-const MAX_PATH_LENGTH = 4096
+export const MAX_PATH_LENGTH = 4096
 
 /** How a URL starts: a scheme, then `://`. What starts otherwise is a path, also `file:` and `data:` with no `//`. */
 const URL_START = /^[a-z][a-z0-9+.-]*:\/\//i

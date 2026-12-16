@@ -7,7 +7,9 @@ import { unfit, within } from "./error"
 import type { Animation, Transparency } from "./types"
 
 /** How a PNG stores a pixel, by the color type its header gives. */
-export type PngColor = "gray" | "rgb" | "palette" | "gray_alpha" | "rgba"
+export const PNG_COLORS = ["gray", "rgb", "palette", "gray_alpha", "rgba"] as const
+
+export type PngColor = (typeof PNG_COLORS)[number]
 
 /** What the header of a PNG says, and the chunks before its picture data. */
 export type PngHeader = {

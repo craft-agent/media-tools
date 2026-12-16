@@ -6,7 +6,9 @@ import { unfit, within } from "./error"
 import type { Animation, Transparency } from "./types"
 
 /** How the frames of a WebP are coded: all with loss, all without, or some of each. */
-export type WebpCoding = "lossy" | "lossless" | "mixed"
+export const WEBP_CODINGS = ["lossy", "lossless", "mixed"] as const
+
+export type WebpCoding = (typeof WEBP_CODINGS)[number]
 
 /** What the chunks of a WebP say. */
 export type WebpHeader = {

@@ -7,12 +7,16 @@ import { unfit } from "./error"
 import { readPng, type PngColor } from "./png"
 import type { Transparency } from "./types"
 
+/** How an image of an ICO is stored in the file: as a PNG, or as a bitmap with a mask after it. */
+export const ICO_STORAGES = ["png", "bitmap"] as const
+
+export type IcoStorage = (typeof ICO_STORAGES)[number]
+
 /** One image of an ICO, as the image's own header says. */
 export type IcoImage = {
   width: number
   height: number
-  /** How the image is stored in the file: as a PNG, or as a bitmap with a mask after it. */
-  stored_as: "png" | "bitmap"
+  stored_as: IcoStorage
   /** The bits one pixel takes. */
   bits_per_pixel: number
   transparency: Transparency
