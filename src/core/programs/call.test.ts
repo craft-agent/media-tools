@@ -111,6 +111,17 @@ describe("what a build lacks", () => {
     )
   })
 
+  test("is not a name with alternatives of which the build holds one, and is all of them where it holds none", async () => {
+    fakeBuild(place.bin, "ffmpeg", OLD)
+    const programs = createPrograms(contextOf(place))
+    expect((await programs.check({ program: "ffmpeg", options: ["fps_mode|vsync"] })).ready).toBe(true)
+    expect((await programs.check({ program: "ffmpeg", encoders: ["libwebp|png"] })).ready).toBe(true)
+    expect(await programs.check({ program: "ffmpeg", options: ["fps_mode|sync_off", "vsync"] })).toMatchObject({
+      reason: "build_lacks",
+      lacks: ["option fps_mode or sync_off"],
+    })
+  })
+
   test("is the older name of an option under a newer build, and the newer under an older", async () => {
     fakeBuild(place.bin, "ffmpeg", OLD)
     const programs = createPrograms(contextOf(place))

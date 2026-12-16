@@ -7,6 +7,9 @@ export type ListedProgram = Extract<ProgramName, "ffmpeg" | "ffprobe">
  * What a tool can need of a build of ffmpeg or ffprobe, each a list of names; a protocol is needed in one
  * direction. `decodedCodecs` are codecs the build must decode, by the name a header gives a codec, and `options`
  * are options the program must take, by their name without the dash.
+ *
+ * A name may give alternatives, with `|` between them (`fps_mode|vsync`): the build holds it when it holds one of
+ * them. Versions rename an option, and a tool that takes either name needs one of the two.
  */
 export const NEED_KINDS = [
   "inputProtocols",
@@ -42,6 +45,14 @@ export const NEED_WORDS: Readonly<Record<NeedKind, string>> = {
 export type Need =
   | { program: Exclude<ProgramName, ListedProgram> }
   | ({ program: ListedProgram } & { readonly [Kind in NeedKind]?: readonly string[] })
+
+/** What stands between the alternatives of one name. */
+export const ALTERNATIVE = "|"
+
+/** One name of a need as a sentence says it: its alternatives with `or` between them. */
+export function sayName(name: string): string {
+  return name.split(ALTERNATIVE).join(" or ")
+}
 
 /** The names of one kind a need holds; none for a program that lists nothing. */
 export function needed(need: Need, kind: NeedKind): readonly string[] {
