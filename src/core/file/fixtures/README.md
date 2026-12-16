@@ -1,12 +1,17 @@
 # File fixtures
 
 Small files of each kind the tools admit, for the tests that tell what a file
-is from its bytes (`../tell.test.ts`) and that read what a picture's header
-says (`../picture.test.ts` and the tests in `../picture/`). None comes from a
-third party: each was made on one machine from a test pattern or a tone of the
-generating program's own, so the readers are checked against bytes that a
-program other than this package's code wrote. `mark.svg` was written by hand,
-and the PNGs that no encoder writes as asked by a script.
+is from its bytes (`../tell.test.ts`), that read what a picture's header says
+(`../picture.test.ts` and the tests in `../picture/`) and that read what the
+header of a video or of a sound says (`../read.*.test.ts` and the tests in
+`../container/`). None comes from a third party: each was made on one machine
+from a test pattern or a tone of the generating program's own, so the readers
+are checked against bytes that a program other than this package's code
+wrote. `mark.svg` was written by hand, and the PNGs that no encoder writes as
+asked by a script.
+
+`ffprobe/` holds what two builds of `ffprobe` printed for each file that
+`ffprobe` reads; [What ffprobe printed](#what-ffprobe-printed) says how.
 
 | Program | Version                                             |
 | ------- | --------------------------------------------------- |
@@ -203,3 +208,38 @@ compressed. `interlaced.png` holds its rows as the seven passes; `animated.png`
 holds an `acTL` chunk for three frames and two plays, and for each frame an
 `fcTL` chunk with a delay of 1 over 10, the first before the `IDAT` chunk and
 the others before an `fdAT` chunk.
+
+## What ffprobe printed
+
+`ffprobe/<build>/<file>.json` is what a build of `ffprobe` printed on its
+standard output for a file above, run as the package runs it:
+
+```sh
+ffprobe -hide_banner -loglevel error -threads 4 -protocol_whitelist file <more> \
+  -f <demuxer> -i /dev/fd/3 -show_format -show_streams -of json 3< <file>
+```
+
+`<demuxer>` is the one the package tells for the file's kind, and `<more>` is
+`-enable_drefs 0 -use_absolute_path 0` for the demuxer `mov`. Every run ended
+with 0 and printed nothing on its error output. The files are kept as they
+were printed, and no line of them is written by hand.
+
+| Build          | Where it came from                      |
+| -------------- | --------------------------------------- |
+| `ffmpeg-4.4.2` | Ubuntu 22.04 (`4.4.2-0ubuntu0.22.04.1`) |
+| `ffmpeg-9.1`   | Alpine edge (`9.1`)                     |
+
+They are the oldest and the newest of seven builds that were run on these
+files: 4.4.2, 5.1.9, 6.1.1, 7.1.6, 8.0.1, 8.1.2 and 9.1. Every value the
+reader takes from what a build between them printed is one that the oldest or
+the newest gives. The two differ in these:
+
+- the field order of H.264 in an MP4 or a QuickTime file, which 4.4.2 does
+  not print;
+- the duration of an MP3 with a frame that says how long the sound is
+  (`tone.mp3`, `cover.mp3`): 0.548571 s up to 7.1.6, and 0.5 s from 8.0.1 on;
+- the duration of the container of `ntsc.mp4` and of `uneven.mp4`, which
+  changes between 5.1.9 and 6.1.1, and with it the bit rate the package works
+  out from it;
+- the bit rate of the sound of `fragments.mp4`, 24,445 or 24,446;
+- the codec of the file attached to `subtitled.mkv`, which only 4.4.2 names.
