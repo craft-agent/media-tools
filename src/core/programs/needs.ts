@@ -3,7 +3,11 @@ import type { ProgramName } from "./names"
 /** The programs that list what their build holds. */
 export type ListedProgram = Extract<ProgramName, "ffmpeg" | "ffprobe">
 
-/** What a tool can need of a build of ffmpeg or ffprobe, each a list of names; a protocol is needed in one direction. */
+/**
+ * What a tool can need of a build of ffmpeg or ffprobe, each a list of names; a protocol is needed in one
+ * direction. `decodedCodecs` are codecs the build must decode, by the name a header gives a codec, and `options`
+ * are options the program must take, by their name without the dash.
+ */
 export const NEED_KINDS = [
   "inputProtocols",
   "outputProtocols",
@@ -12,6 +16,8 @@ export const NEED_KINDS = [
   "decoders",
   "encoders",
   "filters",
+  "decodedCodecs",
+  "options",
 ] as const
 
 export type NeedKind = (typeof NEED_KINDS)[number]
@@ -25,6 +31,8 @@ export const NEED_WORDS: Readonly<Record<NeedKind, string>> = {
   decoders: "decoder",
   encoders: "encoder",
   filters: "filter",
+  decodedCodecs: "decoder for codec",
+  options: "option",
 }
 
 /**

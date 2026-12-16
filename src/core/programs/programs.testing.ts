@@ -16,8 +16,9 @@ import type { ListedProgram } from "./needs"
 
 /**
  * What a real build printed, from `fixtures/<build>/<file>.txt`. Each file is the output of the build's version or
- * listing command, shortened to the lines above the entries and the entries the tests name. The builds are those of
- * Ubuntu 22.04 (FFmpeg 4.4.2), Debian 13 (7.1.6), Ubuntu 26.04 (8.0.1) and Homebrew (8.1.2).
+ * listing command, shortened to the lines above the entries and the entries the tests name; `options.txt` is the
+ * long help, shortened the same way. The builds are those of Ubuntu 22.04 (FFmpeg 4.4.2), Debian 13 (7.1.6),
+ * Ubuntu 26.04 (8.0.1), Homebrew (8.1.2) and Alpine edge (9.1).
  */
 export function printed(build: string, file: string): string {
   return readFileSync(new URL(`./fixtures/${build}/${file}.txt`, import.meta.url), "utf8")
@@ -47,9 +48,9 @@ export function fakeProgram(dir: string, name: string, body = "exit 0"): string 
 }
 
 /**
- * A fake of ffmpeg or ffprobe in `dir` that answers the version and the listing commands with what `build`
- * printed (see `printed`), and adds the arguments of each run to `<dir>/<name>.runs`. Run with anything else it
- * does `otherwise`, a line of shell, or fails as a build does on an option it does not know.
+ * A fake of ffmpeg or ffprobe in `dir` that answers the version, the listing commands and the long help with
+ * what `build` printed (see `printed`), and adds the arguments of each run to `<dir>/<name>.runs`. Run with
+ * anything else it does `otherwise`, a line of shell, or fails as a build does on an option it does not know.
  */
 export function fakeBuild(dir: string, name: ListedProgram, build: string, otherwise?: string): string {
   const fixtures = fileURLToPath(new URL(`./fixtures/${build}/`, import.meta.url))
@@ -60,7 +61,8 @@ export function fakeBuild(dir: string, name: ListedProgram, build: string, other
       `echo "$*" >> "${join(dir, `${name}.runs`)}"`,
       'case "$2" in',
       `  -version) /bin/cat "${fixtures}${name}-version.txt" ;;`,
-      `  -protocols|-demuxers|-muxers|-decoders|-encoders|-filters) /bin/cat "${fixtures}\${2#-}.txt" ;;`,
+      `  -protocols|-demuxers|-muxers|-decoders|-encoders|-filters|-codecs) /bin/cat "${fixtures}\${2#-}.txt" ;;`,
+      `  -h) /bin/cat "${fixtures}options.txt" ;;`,
       `  *) ${otherwise ?? "echo \"Unrecognized option '$2'.\" >&2; exit 1"} ;;`,
       "esac",
     ].join("\n"),

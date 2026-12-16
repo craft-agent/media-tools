@@ -1,0 +1,52 @@
+Universal media converter
+usage: ffmpeg [options] [[infile options] -i infile]... {[outfile options] outfile}...
+
+Getting help:
+    -h      -- print basic options
+    -h long -- print more options
+    -h full -- print all options (including all format and codec specific options, very long)
+    -h type=name -- print all options for the named decoder/encoder/demuxer/muxer/filter/bsf/protocol
+    See man ffmpeg for detailed description of the options.
+
+Per-stream options can be followed by :<stream_spec> to apply that option to specific streams only. <stream_spec> can be a stream index, or v/a/s for video/audio/subtitle (see manual for full syntax).
+
+Print help / information / capabilities:
+-L                  show license
+-h <topic>          show help
+
+Advanced information / capabilities:
+-codecs             show available codecs
+
+Global options (affect whole program instead of just one file):
+-y                  overwrite output files
+
+Advanced global options:
+-copyts             copy timestamps
+-copytb <mode>      copy input stream time base when stream copying
+
+Per-file options (input and output):
+-f <fmt>            force container format (auto-detected otherwise)
+-t <duration>       stop transcoding after specified duration
+
+Advanced per-file options (output-only):
+-map <[-]input_file_id[:stream_specifier][,sync_file_id[:stream_specifier]]>  set input stream mapping
+
+Per-stream options:
+-c[:<stream_spec>] <codec>  select encoder/decoder ('copy' to copy stream without reencoding)
+
+Advanced per-stream options:
+-codec[:<stream_spec>] <codec>  alias for -c (select encoder/decoder)
+-enc_time_base[:<stream_spec>] <ratio>  set the desired time base for the encoder (1:24, 1:48000 or 0.04166, 2.0833e-5). two special values are defined - 0 = use frame rate (video) or sample rate (audio),-1 = match source time base
+
+Video options:
+-vn                 disable video
+
+Advanced Video options:
+-fps_mode[:<stream_spec>]  set framerate mode for matching video streams
+-autorotate[:<stream_spec>]  automatically insert correct rotate filters
+
+Audio options:
+-an                 disable audio
+
+Subtitle options:
+-sn                 disable subtitle

@@ -1,0 +1,31 @@
+Codecs:
+ D..... = Decoding supported
+ .E.... = Encoding supported
+ ..V... = Video codec
+ ..A... = Audio codec
+ ..S... = Subtitle codec
+ ...I.. = Intra frame-only codec
+ ....L. = Lossy compression
+ .....S = Lossless compression
+ -------
+ D.VI.S 012v                 Uncompressed 4:2:2 10-bit
+ .EVIL. a64_multi            Multicolor charset for Commodore 64 (encoders: a64multi )
+ DEV..S apng                 APNG (Animated Portable Network Graphics) image
+ DEVI.S bmp                  BMP (Windows and OS/2 bitmap)
+ DEV..S gif                  CompuServe GIF (Graphics Interchange Format)
+ DEV.LS h264                 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 (decoders: h264 h264_v4l2m2m h264_cuvid ) (encoders: libx264 libx264rgb h264_nvenc h264_omx h264_v4l2m2m h264_vaapi nvenc nvenc_h264 )
+ DEVIL. mjpeg                Motion JPEG (decoders: mjpeg mjpeg_cuvid ) (encoders: mjpeg mjpeg_vaapi )
+ DEV..S png                  PNG (Portable Network Graphics) image
+ DEV.L. vp9                  Google VP9 (decoders: vp9 vp9_v4l2m2m libvpx-vp9 vp9_cuvid ) (encoders: libvpx-vp9 vp9_vaapi )
+ DEVILS webp                 WebP (encoders: libwebp_anim libwebp )
+ DEAIL. aac                  AAC (Advanced Audio Coding) (decoders: aac aac_fixed )
+ D.AIL. amr_nb               AMR-NB (Adaptive Multi-Rate NarrowBand) (decoders: amrnb )
+ DEAI.S flac                 FLAC (Free Lossless Audio Codec)
+ DEAIL. mp3                  MP3 (MPEG audio layer 3) (decoders: mp3float mp3 ) (encoders: libmp3lame libshine )
+ DEAIL. opus                 Opus (Opus Interactive Audio Codec) (decoders: opus libopus ) (encoders: opus libopus )
+ DEAI.S pcm_s16le            PCM signed 16-bit little-endian
+ DEAIL. vorbis               Vorbis (decoders: vorbis libvorbis ) (encoders: vorbis libvorbis )
+ ..D... bin_data             binary data
+ ..D... ttf                  TrueType font
+ DES... mov_text             MOV text
+ DES... subrip               SubRip subtitle (decoders: srt subrip ) (encoders: srt subrip )

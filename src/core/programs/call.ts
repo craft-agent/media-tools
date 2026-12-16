@@ -74,6 +74,8 @@ const LIST_OF: Readonly<Record<Exclude<NeedKind, "inputProtocols" | "outputProto
   decoders: "decoders",
   encoders: "encoders",
   filters: "filters",
+  decodedCodecs: "codecs",
+  options: "options",
 }
 
 /**

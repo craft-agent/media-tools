@@ -4,7 +4,16 @@ import { abortError, type ExecResult } from "../exec"
 import { exitFailure, run } from "../runner"
 import type { ToolContext } from "../tool"
 import { toldName, type FoundProgram, type LookupContext, type Search } from "./find"
-import { parseFilters, parseFlagged, parseProtocols, parseVersion, type ListName, type Protocols } from "./lists"
+import {
+  parseDecoded,
+  parseFilters,
+  parseFlagged,
+  parseOptions,
+  parseProtocols,
+  parseVersion,
+  type ListName,
+  type Protocols,
+} from "./lists"
 import { START_DIRECTORY, type ProgramName } from "./names"
 
 /** How long a question asked of a build may take, in milliseconds; see "Limits" in `docs/conventions.md`. */
@@ -111,14 +120,36 @@ export async function askProtocols(
   return "noAnswer" in printed ? printed : listOf(program, "protocols", parseProtocols(printed.answer))
 }
 
-/** Asks a build of ffmpeg or ffprobe for the names on one of its other lists. */
+/** What a build is asked for each list by: the list's own option, and the long help for the options. */
+function listArguments(list: NamedList): string[] {
+  return ["-hide_banner", ...(list === "options" ? ["-h", "long"] : [`-${list}`])]
+}
+
+/** The names a build printed for a list, read as that list is laid out. */
+function namesOf(program: FoundProgram, list: NamedList, printed: string): Set<string> | undefined {
+  switch (list) {
+    case "filters":
+      return parseFilters(printed)
+    case "codecs":
+      return parseDecoded(printed)
+    case "options":
+      return parseOptions(program.name, printed)
+    default:
+      return parseFlagged(printed)
+  }
+}
+
+/**
+ * Asks a build of ffmpeg or ffprobe for the names on one of its other lists. Of its codecs the names are those
+ * it decodes, and its options are those its long help names.
+ */
 export async function askNames(
   program: FoundProgram,
   list: NamedList,
   basics: RunBasics,
   timeoutMs = ASK_TIMEOUT_MS,
 ): Promise<Answer<ReadonlySet<string>>> {
-  const printed = await ask(program, ["-hide_banner", `-${list}`], basics, timeoutMs)
+  const printed = await ask(program, listArguments(list), basics, timeoutMs)
   if ("noAnswer" in printed) return printed
-  return listOf(program, list, list === "filters" ? parseFilters(printed.answer) : parseFlagged(printed.answer))
+  return listOf(program, list, namesOf(program, list, printed.answer))
 }
