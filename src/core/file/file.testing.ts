@@ -1,10 +1,27 @@
 import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { sourceOfBytes, type ByteSource } from "./source"
 import type { Rule, Told } from "./tell/rule"
 
 /** The bytes of a fixture: a real file of `fixtures/`, which the README there describes. */
 export function fixture(name: string): Uint8Array {
   return new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)))
+}
+
+/** The builds whose ffprobe was recorded: the oldest and the newest of those that were measured. */
+export const OLDEST = "ffmpeg-4.4.2"
+export const NEWEST = "ffmpeg-9.1"
+
+export type RecordedBuild = typeof OLDEST | typeof NEWEST
+
+/** Where the recording of what a build of ffprobe printed for a fixture is kept, in `fixtures/ffprobe/`. */
+export function recordingPath(name: string, build: RecordedBuild = OLDEST): string {
+  return fileURLToPath(new URL(`./fixtures/ffprobe/${build}/${name}.json`, import.meta.url))
+}
+
+/** What a build of ffprobe printed for a fixture: a recording, which the README of the fixtures describes. */
+export function recorded(build: RecordedBuild, name: string): string {
+  return readFileSync(recordingPath(name, build), "utf8")
 }
 
 /** Bytes put together from single bytes, texts of ASCII and runs of bytes, in the order given. */
