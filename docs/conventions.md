@@ -375,8 +375,10 @@ Every entry point takes the same settings:
   option and what it must be. A package should not have to check a directory
   or a limit again inside its tool. They reach a tool as `context.options`,
   keyed by name, and one that is not given is absent: a neutral default means
-  unset, and the tool then does nothing extra. A tool reads an option when it
-  runs, so a change applies on the next call.
+  unset, and the tool then does nothing extra. One option has a default that
+  is a choice, the directory tools write under, which the entry point
+  resolves ("Files"). A tool reads an option when it runs, so a change
+  applies on the next call.
 - **`unattended`** says that no person can answer a question, as in a
   scheduled job, CI or a headless run; **`grants_dir`** is the `path` where
   grants and their use are kept. See "Writes no one is there to approve".
@@ -687,8 +689,9 @@ and every entry point checks them the same way.
   what a person had.
 - **No argument widens what a call may reach.** Beyond the working directory,
   the directories a call reads (`input_dirs`), the directory it writes to
-  (`output_dir`) and the programs it runs (`ffmpeg_path`, `ffprobe_path`,
-  `rsvg_convert_path`) are settings, since a model chooses the arguments.
+  (`output_dir`), which it also reads back from, and the programs it runs
+  (`ffmpeg_path`, `ffprobe_path`, `rsvg_convert_path`) are settings, since a
+  model chooses the arguments.
 - **Several operations are one argument, in the caller's order.** Where a
   tool applies more than one operation to a file, the call lists them and
   they run as listed. No order is built in, and the result gives the order
@@ -1022,7 +1025,9 @@ How a header, the pixels and the samples are read:
   own install directory or the directory the grants are kept in. A measure
   and a still show what a file holds, so a tool that read any path would show
   an agent a file its harness keeps from it. Each of these directories is a
-  person's to answer for, with every directory on the way to it.
+  person's to answer for, with every directory on the way to it. The output
+  directory is among them once it is there: what one call wrote is a source
+  of the next. One that does not qualify as an output directory adds nothing.
 - **A path is inside such a directory when it is spelled inside it**, as the
   directory was given or by its real path. Nothing is looked at to tell, so a
   path outside is refused as `forbidden` in the same words whatever is there,
@@ -1142,14 +1147,23 @@ How a header, the pixels and the samples are read:
 - **A tool writes files only under the directory a setting names**, judged by
   real path and never through a link. The setting is `output_dir`. Unset, the
   entry point resolves it to `~/Downloads/<name>`, where a person looks for
-  what a tool saved, so `src/core` never learns the package's name. No
-  argument names where a file goes, no location is a consumer's, and no path
-  is a fixed temporary one.
+  what a tool saved, so `src/core` never learns the package's name. It puts
+  the directory among the call's options either way, so a tool reads one
+  place. No argument names where a file goes, no location is a consumer's,
+  and no path is a fixed temporary one.
 - **The output directory is never inside the tools' own install directory or
   the directory the grants are kept in, nor holds either**, judged by the
   real path of the part that exists, before any prompt and again once it is
-  created. A home directory never qualifies: a tool that wrote anywhere under
-  one would have no folder of its own to be held to.
+  created. The home directory never qualifies, nor a directory that holds it:
+  a tool that wrote anywhere under a home would have no folder of its own to
+  be held to. One that does not qualify is refused as `forbidden`, in words
+  that name the setting and no path. Nothing qualifies by what could not be
+  told: a part of the path that cannot be looked at refuses the directory,
+  and so does a link on its way that leads nowhere, since nothing is made
+  through a link. Two names still to be made that differ only in case or in
+  how a letter is written are taken for one, since a volume may fold them.
+  Another place a volume is mounted at stands above no path as it is spelled,
+  and is not told to hold what the volume holds.
 - **Each domain that writes has its folder, and each call a new one in it**:
   `<output_dir>/<domain>/<time>/`, the domain as the tool's ID has it (`still`
   for `media_still_create`) and the time in UTC as `YYYYMMDD-HHMMSS`, with

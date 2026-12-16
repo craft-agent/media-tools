@@ -26,7 +26,7 @@ afterEach(() => {
 const ctx = (more: Partial<ReadableContext> = {}): ReadableContext => ({ cwd: work, ...more })
 const refusal = async (dir: string, context = ctx()) => placeOf(dir, context).catch((e: unknown) => e)
 const OUTSIDE =
-  "The directory is outside those a call may read: the working directory and the directories the input_dirs setting adds. A person adds it to the setting to allow it."
+  "The directory is outside those a call may read: the working directory, the output directory and the directories the input_dirs setting adds. A person adds it to that setting to allow it."
 const KEPT = {
   code: "forbidden",
   message: "The directory is one the tools keep their own files in, or inside one. Name another directory.",
@@ -117,6 +117,53 @@ describe("a directory a call may read", () => {
     for (const other of [join("/System/Volumes/Data", work), work.toUpperCase()]) {
       if (other === work || !existsSync(other)) continue
       expect(await placeOf(join(other, "sub"), ctx())).toMatchObject({ root: work, names: ["sub"] })
+    }
+  })
+})
+
+describe("the output directory", () => {
+  test("is a directory a call may read once it is there, with what is inside it", async () => {
+    const context = ctx({ options: { output_dir: extra } })
+    expect(await placeOf(extra, context)).toMatchObject({ root: extra, names: [] })
+    expect(await placeOf(join(extra, "still", "absent"), context)).toMatchObject({
+      root: extra,
+      names: ["still", "absent"],
+    })
+    // The setting names it through a link: it is a root by that name and by its real path.
+    symlinkSync(extra, join(root, "saved"))
+    const linked = ctx({ options: { output_dir: join(root, "saved") } })
+    for (const dir of [join(root, "saved", "deep"), join(extra, "deep")]) {
+      expect(await placeOf(dir, linked)).toMatchObject({ root: extra, names: ["deep"] })
+    }
+  })
+
+  test("adds nothing to read while it is not there", async () => {
+    const later = join(root, "later")
+    const context = ctx({ options: { output_dir: later } })
+    for (const dir of [later, join(later, "still")]) {
+      expect(await refusal(dir, context)).toMatchObject({ code: "forbidden", message: OUTSIDE })
+    }
+    mkdirSync(later)
+    expect(await placeOf(join(later, "still"), context)).toMatchObject({ root: later, names: ["still"] })
+  })
+
+  test("is the first such directory a link outside leads into, as any other is", async () => {
+    // The link's target passes through the output directory and out of it again, into the working directory.
+    symlinkSync(`${extra}/deep/../../work/sub`, join(elsewhere, "through"))
+    expect(await placeOf(join(elsewhere, "through"), ctx())).toMatchObject({ root: work, names: ["sub"] })
+    const context = ctx({ options: { output_dir: extra } })
+    expect(await refusal(join(elsewhere, "through"), context)).toMatchObject({ code: "forbidden", message: OUTSIDE })
+  })
+
+  test("adds nothing to read where it does not qualify as one", async () => {
+    const runtime = { cli: "tools-cli", env: { HOME: extra } }
+    for (const context of [
+      // The home directory, a directory that holds what the tools keep, and one the tools keep.
+      ctx({ options: { output_dir: extra }, runtime }),
+      ctx({ options: { output_dir: extra }, ownDir: join(extra, "deep") }),
+      ctx({ options: { output_dir: join(extra, "deep") }, ownDir: extra }),
+    ]) {
+      expect(await refusal(join(extra, "deep"), context)).toMatchObject({ code: "forbidden", message: OUTSIDE })
     }
   })
 })

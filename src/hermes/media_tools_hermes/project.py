@@ -17,7 +17,7 @@ TOOLSET_EMOJI: dict[str, str] = {}
 #: The settings the tools themselves read: each snake_case name and a type (``text``, ``boolean``, ``number``,
 #: ``list``, ``path`` or ``paths``) or a dict with ``type`` and optional bounds (``integer``, ``min``, ``max``),
 #: as in ``src/project.ts``. Write OPTIONS on one line with double quotes. A setting ``a_b`` becomes ``--a-b``.
-OPTIONS: dict[str, str | dict[str, object]] = {"input_dirs": {"type": "paths", "max": 20}, "ffmpeg_path": "path", "ffprobe_path": "path", "rsvg_convert_path": "path"}
+OPTIONS: dict[str, str | dict[str, object]] = {"input_dirs": {"type": "paths", "max": 20}, "output_dir": "path", "ffmpeg_path": "path", "ffprobe_path": "path", "rsvg_convert_path": "path"}
 
 __all__ = [
     "CLI_NAME",

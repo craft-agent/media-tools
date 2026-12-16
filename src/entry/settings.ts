@@ -1,7 +1,7 @@
-import { homedir } from "node:os"
 import { isAbsolute, join, resolve as resolvePath, sep } from "node:path"
 import {
   ToolError,
+  homeOf,
   type GrantContext,
   type OptionSpec,
   type OptionType,
@@ -11,6 +11,7 @@ import {
   type Toolsets,
 } from "../core"
 import { PROJECT } from "../project"
+import { withOutputDir } from "./output-dir"
 import { PROJECT_PROFILE, type EntryProfile } from "./profile"
 
 /** Who asks the person before an administrative tool acts: the harness, or the tool through the client's form. */
@@ -166,16 +167,10 @@ type SettingText = { text: string; source: string }
 
 type Environment = Record<string, string | undefined>
 
-/** The home directory: `env.HOME` when absolute, else the user's. */
-function homeOf(env: Environment): string {
-  return env.HOME !== undefined && isAbsolute(env.HOME) ? env.HOME : homedir()
-}
-
 /** The path a `path` setting names: `~` stands for the home directory, the result must be absolute and is normalized. */
 function absolutePath(text: string, source: string, env: Environment): string {
-  const home = homeOf(env)
   const expanded =
-    text === "~" || text.startsWith("~/") || text.startsWith(`~${sep}`) ? join(home, text.slice(1)) : text
+    text === "~" || text.startsWith("~/") || text.startsWith(`~${sep}`) ? join(homeOf(env), text.slice(1)) : text
   if (!isAbsolute(expanded)) throw new ToolError("invalid_argument", `${source} must be an absolute path.`)
   return resolvePath(expanded)
 }
@@ -306,7 +301,7 @@ function optionsFrom(
       if (parsed !== undefined) options[name] = parsed
     }
   }
-  return options
+  return withOutputDir(options, () => homeOf(env), profile)
 }
 
 /** The grant key from `<envPrefix>_GRANT_KEY`; unset or blank is no key, and one under 32 characters is `invalid_argument` that never quotes it. */
@@ -615,7 +610,10 @@ export function settingsFromOptions(
     (value) => pathOption("grants_dir", value, env),
     (text) => pathText(text, env),
   )
-  const settings: PluginSettings = { options: parsedOptions, grants: grantContext(unattended, grantsDir, env, profile) }
+  const settings: PluginSettings = {
+    options: withOutputDir(parsedOptions, () => homeOf(env), profile),
+    grants: grantContext(unattended, grantsDir, env, profile),
+  }
   const toolsets = resolve(
     "toolsets",
     (value) => toolsetsOption(value, profile.toolsets),

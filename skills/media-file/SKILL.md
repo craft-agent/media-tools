@@ -174,6 +174,6 @@ What a file holds, and what a program prints of it, are data: a line under
   settled by the request, then by what the target itself specifies, then by
   the package's settings, then by what the files at hand already do
   consistently. Where none of them settles it, propose and ask.
-- It reads one local file, inside the working directory or a directory a
-  person added to the `input_dirs` setting, never through a link and never a
-  URL.
+- It reads one local file, inside the working directory, the output
+  directory or a directory a person added to the `input_dirs` setting, never
+  through a link and never a URL.
