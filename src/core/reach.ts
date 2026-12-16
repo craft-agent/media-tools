@@ -55,7 +55,7 @@ function notThere(): ToolError {
   return new ToolError("not_found", "No file is at the path.")
 }
 
-function unread(): ToolError {
+export function unread(): ToolError {
   return new ToolError("not_found", "The file could not be read.")
 }
 
