@@ -66,6 +66,26 @@ describe("a file the read refuses", () => {
     }
   })
 
+  test("is read from the output directory with no input_dirs set, once that directory is there", async () => {
+    const other = makePlace()
+    try {
+      const saved = join(other.cwd, "saved")
+      const path = join(saved, "clip.mp4")
+      const writing = contextOf(place, [place.bin], { output_dir: saved })
+      expect(await refusal(place, { path }, writing)).toMatchObject({ code: "forbidden" })
+      mkdirSync(saved)
+      expect(put({ ...other, cwd: saved }, "clip.mp4")).toBe(path)
+      expect(await read(place, { path }, writing)).toMatchObject({ kind: "mp4", path, stream_count: 2 })
+      // Below it a file is reached by names alone, as below every directory a call may read.
+      symlinkSync(path, join(saved, "link.mp4"))
+      expect(await refusal(place, { path: join(saved, "link.mp4") }, writing)).toMatchObject({
+        code: "invalid_argument",
+      })
+    } finally {
+      other.remove()
+    }
+  })
+
   test("is a URL, a directory and a file that is not there", async () => {
     expect(await refusal(place, { path: "https://example.com/clip.mp4" })).toMatchObject({
       code: "invalid_argument",
