@@ -85,6 +85,8 @@ describe("the spec of the file read", () => {
       "container",
       "stream_count",
       "streams",
+      "decoded",
+      "ended",
       "reported",
       "programs",
       "failed",

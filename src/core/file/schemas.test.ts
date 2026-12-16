@@ -56,6 +56,17 @@ describe("the form of a result", () => {
     expect(takes({ cut: { streams: 2, images: 1, reported: 3 } })).toBe(true)
   })
 
+  test("takes of a decode only what it names: no other end, no other type, and no line of the program", () => {
+    expect(takes({ ended: "done" })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "subtitle" }] })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "video", lines: 10 }] })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "video", frames: -1 }] })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "video", header_frames: 0 }] })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "audio", sample_rate: 0 }] })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "video", spacing: { even: true } }] })).toBe(false)
+    expect(takes({ decoded: [{ index: 0, type: "video", first_frame: { ticks: 0.5, seconds: 0 } }] })).toBe(false)
+  })
+
   test("takes no key it does not name, at the top or inside a part", () => {
     expect(takes({ title: "A title a person wrote" })).toBe(false)
     expect(takes({ streams: [{ index: 0, tags: { title: "A title a person wrote" } }] })).toBe(false)
@@ -91,11 +102,25 @@ describe("the form of a result", () => {
     expect(takes({ failed: [{ what: "picture", reason: "program_failed", detail: "x" }] })).toBe(false)
   })
 
+  test("names a decode, and the one stream of it, among what was not run and what failed", () => {
+    expect(takes({ not_run: [{ what: "decode", reason: "nothing_to_decode", detail: "x" }] })).toBe(true)
+    const lacking = { what: "decode", index: 2, reason: "build_lacks", program: "ffmpeg", detail: "x" }
+    expect(takes({ not_run: [{ ...lacking, lacks: ["decoder for codec prores"] }, lacking] })).toBe(true)
+    expect(takes({ not_run: [{ ...lacking, index: -1 }] })).toBe(false)
+    expect(takes({ failed: [{ what: "decode", reason: "unreadable_output", program: "ffmpeg", detail: "x" }] })).toBe(
+      true,
+    )
+    expect(takes({ failed: [{ what: "decode", reason: "nothing_to_decode", detail: "x" }] })).toBe(false)
+  })
+
   test("is written as a JSON schema that closes every object", () => {
     const schema = z.toJSONSchema(fileReadOutput)
     expect(schema.additionalProperties).toBe(false)
     expect(schema.properties?.container).toMatchObject({ additionalProperties: false })
     expect(schema.properties?.streams).toMatchObject({ items: { additionalProperties: false } })
     expect(schema.properties?.picture).toMatchObject({ additionalProperties: false })
+    expect(schema.properties?.decoded).toMatchObject({
+      items: { additionalProperties: false, properties: { spacing: { additionalProperties: false } } },
+    })
   })
 })
