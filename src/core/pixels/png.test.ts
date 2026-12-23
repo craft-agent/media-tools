@@ -29,7 +29,7 @@ describe("the pixels of a PNG", () => {
       interlaced: name.includes("interlaced"),
     })
     expect(pixels.upperByte).toBe(name.includes("16"))
-    expect(pixels.animated).toBe(false)
+    expect([pixels.animated, pixels.frames]).toEqual([false, 1])
   })
 
   test("are read with no change to the bytes of the file, whose picture data lies in several chunks", async () => {
@@ -40,9 +40,12 @@ describe("the pixels of a PNG", () => {
   })
 
   test("are those of the still picture of an animated PNG", async () => {
-    for (const name of ["animated.png", "fallback.png"]) {
+    for (const [name, frames] of [
+      ["animated.png", 3],
+      ["fallback.png", 1],
+    ] as const) {
       const pixels = await read(headerFixture(name))
-      expect([pixels.width, pixels.height, pixels.animated]).toEqual([20, 12, true])
+      expect([pixels.width, pixels.height, pixels.animated, pixels.frames]).toEqual([20, 12, true, frames])
       expect(colorsOf(pixels.data)).toEqual(["ff0000ff"])
     }
   })

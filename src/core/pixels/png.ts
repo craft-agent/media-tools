@@ -26,6 +26,8 @@ export type PngPixels = Rgba & {
   upperByte: boolean
   /** Whether the file holds an animation, of which the still picture was read. */
   animated: boolean
+  /** The frames the file's header counts: 1 for a still. */
+  frames: number
 }
 
 /** The bits of a sample that is read by its upper byte. */
@@ -182,6 +184,7 @@ export async function readPngPixels(source: ByteSource, signal?: AbortSignal): P
       stored: { bits, color, interlaced },
       upperByte: bits === UPPER_BYTE_BITS,
       animated: header.animation !== undefined,
+      frames: header.frames,
     }
   } catch (error) {
     if (error instanceof PictureError) throw refused(error.message)
