@@ -3,3 +3,5 @@ src/core/file/fixtures/ffprobe/** linguist-generated
 src/core/file/fixtures/ffmpeg/** linguist-generated
 # What the file read gives of a fixture, written from what those programs printed.
 src/core/file/fixtures/expected/** linguist-generated
+# The pixels a reader must give of a fixture, as raw bytes: none of them is a line of text.
+src/core/pixels/fixtures/expected/** binary
