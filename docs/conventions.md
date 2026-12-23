@@ -713,9 +713,11 @@ and every entry point checks them the same way.
   (with what the build lacks) and `time_limit`. A value a file does not give
   is left out, and an `absent` beside it gives the reason under the value's
   name, so a missing key is never read as a 0. A writer's result adds
-  `folder`, `record` and `files`, the paths of what it made. `errors` stays
-  what "Results" makes of it: a step that failed once the call had made
-  something.
+  `folder` and `record`, the paths of what it made; `record_sha256`, the hash
+  a caller keeps to know the record again; and `files`, each with its `name`,
+  its `path`, its `size_bytes` and its `sha256`, beside what the tool
+  measured of it. `errors` stays what "Results" makes of it: a step that
+  failed once the call had made something.
 - **What no tool does**: call a generation model, synthesize or recognize
   speech, reach the network, install a program, or score a look or a sound.
   Each is another program's work or a person's decision.
@@ -1245,17 +1247,98 @@ How a header, the pixels and the samples are read:
   takes away what it made. One in which a file may be is kept.
 - **A record is written last, beside the files** (`record.json`), so a folder
   that holds one is whole as the call left it, and a folder without one is a
-  call that did not finish. It gives the version of its own form; the tool
-  and the package's version; the arguments as executed, each path in them
-  given as the source or the file it names; each source by its name, its
-  size and its SHA-256; each file written by its path relative to the record,
-  its size and its SHA-256; the programs that ran, with their versions; the
-  measures the tool took of what it wrote, each with its method; and what
-  failed or did not run.
-- **A record names files relative to itself and holds nothing of the
-  machine**: no absolute path, no user and no host. Its folder can then be
-  moved or copied and still be checked, and a record shows nothing of where
-  it was made.
+  call that did not finish. It is written as a file of the call is, and once
+  it is asked for the call writes no more. It gives `record_version`, the
+  version of its own form; `tool` and `package_version`; `arguments`, as
+  executed; `sources`, each by its `name`, its `size_bytes` and its `sha256`;
+  `files`, each by its `name` in the folder, its `size_bytes` and its
+  `sha256`; `programs`, those that ran, each by its `name` and the `version`
+  its build gives of itself; `measures`, what the tool took of what it wrote,
+  each with its method; and `failed` and `not_run`. A call that wrote no file
+  has no record. Neither has one whose folder may hold a file the call could
+  not tell: no record says that such a folder is whole.
+- **A record has no place for a path.** Its folder can then be moved or
+  copied and still be checked, and a record shows nothing of where it was
+  made. A written file stands by its name in the folder, and a source by the
+  file's own name, as the file had it where the call ran and without its
+  directory: two sources can have one name. What a tool states of its own
+  holds no `/` and no `\`, in a text or in a key, and a text without either
+  says nothing of where a file lay. A version, the package's and a program's,
+  is one such word. An entry of `failed` or of `not_run` is `what` and
+  `reason`, each a word, with `index`, `program` and `lacks` where they
+  apply, and nothing else. The sentence a result gives beside them stays in
+  the result, where it is for the person who reads it and can hold what a
+  program printed: a tool that copied it would write no record in its first
+  test, and not only on the machine where a program happens to print a path.
+  The form holds a record to all of this where it is written and where it is
+  read. What it cannot hold a tool to is the tool's to keep: its measures are
+  numbers and the package's own words, and nothing a program printed.
+- **A record's arguments are the caller's.** A path among them stands as
+  `{ "source": n }`, the source's place among `sources` from 0, or as
+  `{ "file": name }`, the file written: the tool knows which of its arguments
+  name a file, puts each so, and its tests hold it to that. Whatever else the
+  caller gave stands as it was given, a text that names a path among it: a
+  caller that labels a picture with the path it gave has the path in the
+  picture, and the record repeats it. No look at a text can tell such a label
+  from a path a tool forgot, so none is taken: one would fail a call for what
+  its caller wrote.
+- **A record gives no time.** The folder's name says when the call ran, and a
+  time says nothing of what a file was made from. The sources stand in the
+  order the tool took them and a tool states its parts in one order, so two
+  calls of a tool that made the same from the same write the same record,
+  byte for byte. The package's version reaches a tool from the entry point,
+  since `src/core` knows no project.
+- **A hash is the SHA-256 of a file's bytes, in lowercase hexadecimal.** A
+  written file's is taken as its bytes are written, and a source's from the
+  open file the tool judged. A record holds no hash of what a file decodes
+  to: bytes are hashed with no program and the same on every machine, while
+  decoded pixels or samples can only be checked by decoding again, under one
+  conversion and one build. Whether two files hold the same pixels or samples
+  is a measure, which the tools that read them take and state with its
+  method.
+- **A source is taken before it is used, and told again when the record is
+  made.** A tool takes a file as a source before it hands the file to a
+  program, and the package hashes it whole from the open file the tool
+  judged, one source at a time. A program then reads the source through an
+  open of its own, so only the file's size and times can tell that both read
+  the same bytes. The file is held to those it had when the tool opened it,
+  once it is hashed and again when the record is made, by which time every
+  program has read it: a source that changed fails the call as `stale`. A
+  record then names the bytes the call read, as far as a size and two times
+  tell: where a file system keeps its times coarsely, a change within one
+  tick of them that keeps the size is not told. One file is one source,
+  however often and through however many opens a call takes it.
+- **No record is made after a source that was not taken**: one that could
+  not be read, one that changed, or one the call was refused, whatever the
+  tool makes of the failure. A source whose hashing the call's time stopped
+  is the one exception: it was not taken, the tool lists what it left undone,
+  and the record names the sources the call has. That holds until the record
+  is asked for. A source still being taken by then is one the tool did not
+  wait for, and where its time passes the record fails. A source asked for
+  once the record is asked for is refused: the record names the sources the
+  call had, and fails with the refusal where it is not being written yet.
+- **What a tool states is what is written, or the call has no record.** The
+  record is held to its form before it is written out and read back before
+  it is given its name. A number that is none, a value that is none where
+  the form takes one and a value that would write itself as something else
+  are each refused there, never written as `null` or as another value. A
+  part an entry may leave out, and does, is not written.
+- **A call that wrote a file ends in its record, or fails.** A writer makes
+  one thing, the folder with its record, and has made nothing until the
+  record is written: one that fails before leaves its files with no record,
+  and one that ended without asking for its record has failed. So what
+  "Results" keeps from being lost is kept here by the failure. No result
+  presents files without a record as made, and a failure a tool tells names
+  their folder under `details.folder`, so the caller still learns where they
+  are; where the call fails once its record is written, the folder is whole,
+  and the failure says that too. A failure nobody told of stays what "Errors"
+  makes of it, a mistake the entry point reports as one. A call that was
+  cancelled is given its cancellation and nothing more, whatever failed in
+  the same moment and whatever it had made; a stop that is not the call's
+  cancellation is none, but a tool's mistake. A record that was given its
+  name and could not be told again may be there, whole: the call fails all
+  the same, saying that no record was confirmed, and a later read of the
+  folder says what it holds.
 - **Verifying a record hashes and compares, and nothing more.**
   `media_record_read` says which files of a folder match their record, which
   differ, which are missing and which the record does not name, and whether
@@ -1270,9 +1353,16 @@ How a header, the pixels and the samples are read:
   record is the one it saw keeps the record's hash and gives it to the read,
   which says whether the record is that one.
 - **Each media tool that writes is of class add.** Its target is its domain's
-  folder (`<output_dir>/still`), so an "always" answer covers that folder and
-  nothing else. Its `describe` gives the sources and, where the tool can tell
-  before it runs, how many files the call will write.
+  folder (`<output_dir>/still`), as the setting spells the directory, so an
+  "always" answer covers the folder the setting names and nothing else. Its
+  gate refuses a call whose output directory does not qualify, as every gate
+  does: before the approval, where the entry point is the one that asks. Its
+  `describe` gives the sources and, where the tool can tell before it runs,
+  how many files the call will write.
+- **Every tool that writes goes through one code path**: the folder, the
+  files, the sources and the record of a call are made in one place, which
+  also ends the call's writing however the call ended. No tool writes a file
+  or a record of its own.
 - **Scratch is not output.** What a tool keeps for itself during a call (the
   pixels or the samples a program decoded, a file it hands to a program) goes
   into a private directory made for the call under the system's temporary
@@ -1351,11 +1441,15 @@ How a header, the pixels and the samples are read:
   a build that takes one of them holds it.
 - **A build is asked on every call that needs it, and nothing is kept between
   calls.** A call asks a program for its version and for the lists it needs,
-  each once. A question takes a few hundredths of a second, and an answer
-  kept longer would outlive a program a person replaced. A build is said to
-  lack only what a list it gave does not hold. A program that stops
-  answering, or prints in a list's place something that is none, is reported
-  as one that does not answer, never as a build without the item.
+  each once. A version is the word after the program's name on the first line
+  the build prints: at most 200 characters, with no `/` and no `\` among
+  them. A word that is none is no answer, so what a result names as a build's
+  version is what a record can name, and says nothing of where the build
+  lay. A question takes a few hundredths of a second, and an answer kept
+  longer would outlive a program a person replaced. A build is said to lack
+  only what a list it gave does not hold. A program that stops answering, or
+  prints in a list's place something that is none, is reported as one that
+  does not answer, never as a build without the item.
 - **A command of the command line, never a tool, says what was found**: each
   program, where it is, its version, and what its build lacks of what the
   tools need. It names the directories of `PATH` that were not searched for
@@ -1520,6 +1614,27 @@ decodes.
 - **A call reads at most 100 files and writes at most 100.** More is refused
   as `invalid_argument`, naming the limit, rather than done in part: a call
   that dropped a file without a word would read as a call that took them all.
+  A tool refuses such a call from its arguments. The code every writer goes
+  through holds the same two numbers, and there one more is a tool's mistake.
+- **A source is hashed whole, whatever its length**, within the call's time:
+  256 MiB take about a tenth of a second, and the hashing stops between two
+  reads once the time has passed.
+- **A record takes at most 1,048,576 bytes, holds at most 20,000 values and
+  nests at most 32 levels.** It names at most 100 sources and 100 files, each
+  in some 150 bytes and four values, and the rest is what the tool states:
+  its arguments, its measures and what failed or did not run. A megabyte
+  holds that many times over, and is what a read holds whole when it checks a
+  record. A value is whatever JSON holds, each list and each object counted
+  with what is in it, and no tool states more of them or nests them deeper. A
+  read counts both before it walks a record, and tells what is wrong in a few
+  words however long a key is, so that a record someone else wrote, of
+  whatever shape, is answered and never thrown on: one of 20,000 values that
+  are each wrong takes some two hundredths of a second. A source's name has
+  at most 255 characters, the most a file system gives a file, and a version
+  at most 200. No key of a record is `__proto__`, which a reader would take
+  for no key. A record past any of these is a tool's mistake and is not
+  written, and one that is read so is not well formed, which the read says by
+  its first 100 problems.
 - **A list in a result is cut, and says so.** `limit` caps the entries of
   the lists a read names for it, from 1 to 200 and 50 by default; `failed`
   and `not_run` hold at most 100 entries each; and `cut` counts what was left
