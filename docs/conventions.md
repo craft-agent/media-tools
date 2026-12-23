@@ -1010,6 +1010,47 @@ How a header, the pixels and the samples are read:
   checks a size before it allocates for it, and a file that does not fit its
   own header is an error that names what is wrong, never a guess at the
   picture or the sound.
+- **A PNG's pixels are those its specification gives**, of every color type
+  and depth the format has, stored in one pass or in seven. A sample of fewer
+  than 8 bits is spread over the whole range, so that its largest value is
+  255, and one of 16 bits is read by its upper byte. A color of a palette
+  takes the alpha its `tRNS` chunk gives it. In a gray or an RGB picture the
+  one color such a chunk names is fully transparent wherever every sample of
+  a pixel is that color's, by all the bits the file stores, and nowhere else.
+  No gamma, no profile and no background the file names is applied. Of a PNG
+  that holds an animation the still picture is read, which need not be a
+  frame of it. Two decoders in wide use leave the specification here: of a
+  gray PNG of fewer than 8 bits they ignore the transparent color, so a
+  fixture's pixels are kept as the specification gives them, and held against
+  a second decoder wherever that one keeps to it.
+- **A PNG that does not fit itself is refused, naming what is wrong**: what
+  the header read refuses, and beside it a chunk whose bytes do not give its
+  checksum; picture data that is cut, that is no compressed stream, that
+  inflates to more or fewer bytes than its header's size takes, or that lies
+  in chunks which do not follow one another; a row with a filter the format
+  does not have; a pixel that names a color past the end of its palette; in a
+  picture whose pixels name the colors of a palette, a palette that before
+  the picture data is missing, is not from 1 to 256 whole colors or is there
+  twice; in a gray, an RGB or such a picture, a second chunk of transparency
+  before the picture data, since which of two would count is not the file's
+  to leave open; and a file that ends before its last chunk. Whether a chunk
+  of transparency marks any is told by its length, as the header read tells
+  it. One of a length its color type does not have marks nothing and is no
+  error; in a picture of a palette, the same holds of one longer than the
+  palette and of one that stands before it. What the read takes nothing from
+  is held to its checksum and to nothing else: the data of every other
+  chunk, and what follows the compressed stream inside the picture data.
+  What follows the last chunk is held to nothing but the limit on the file's
+  bytes. The header read checks no checksum: it reads the data of few
+  chunks, and of a still none past the start of its picture data. The pixel
+  read reads the whole file and checks every one, since pixels that were
+  damaged on the way would be measured as another picture.
+- **The pixels of a PNG, and what a result says of how the file stores them,
+  are of one read of the whole file.** Its header is read again from those
+  bytes and held to the limits again: a file can change after the read that
+  first held it to them. A read that gives fewer bytes than the file held
+  when it was opened is refused, and a call that was cancelled before its
+  pixels were read gives none.
 - **The pixels and the samples of every other type that holds them are read
   through ffmpeg's decoder**, run with flags the package fixes, and the
   result names the decoder and its version. Of a type that loses information
@@ -1663,8 +1704,14 @@ decodes.
   that does not run.
 - **An image whose pixels are read is at most 48 megapixels and 32,767 pixels
   on a side, and its file at most 256 MiB.** The pixels of one image are held
-  whole, and 48 megapixels are 192 megabytes of them; an 8-bit PNG of that
-  size takes little more at its largest. A larger image is refused, naming
+  whole, and 48 megapixels are 192 megabytes of them. A PNG of that size is
+  held beside them as its file, once, and as its inflated picture data, which
+  at its largest is a byte a row more than the pixels for samples of 8 bits,
+  and than twice the pixels for samples of 16 bits. Measured, the read of one
+  took up to 0.6 GiB beside its file, its pixels among them, and under a
+  second and a half. However many chunks a file is cut into, its read holds
+  no more. A larger file is refused before any of it is read, and a larger
+  picture on its header, before the file is read whole; each refusal names
   the limit. An image a tool composes, such as a sheet or an atlas, keeps to
   the same pixels, so every image a tool writes is one its reads accept.
 - **A sound whose samples are read holds at most 2,000,000,000 samples over
