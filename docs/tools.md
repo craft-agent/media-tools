@@ -124,6 +124,56 @@ The skill is [`media-file`](../skills/media-file/SKILL.md), shown as
 says which number answers which question, what a header can and cannot say,
 why two frame rates or two sizes can both be right, and what a record shows.
 
+## Image (`image`)
+
+On by default. Measures the pixels of a picture. It saves no file, so it is
+registered under `read_only` too.
+
+| Tool               | What it does                                                                    | Class |
+| ------------------ | ------------------------------------------------------------------------------- | ----- |
+| `media_image_read` | `measure`: what a picture's pixels count: its alpha, and where its content sits | read  |
+
+`measure` reads every pixel of one PNG, JPEG, GIF or WebP as 8-bit RGBA, with
+alpha not multiplied in, and counts. An ICO holds a set of images and an SVG
+has no pixels until it is drawn, so each is refused.
+
+- `alpha` gives how many pixels are fully transparent (0), partly transparent
+  (1 to 254) and opaque (255), and the mean alpha in levels from 0 to 255.
+- `box` is the smallest box around every pixel that is not fully transparent,
+  with its `margins` to the four edges and the `offset` of its middle from
+  the picture's. With `alpha_at_least`, `box_at_least` is the box around the
+  pixels of at least that alpha, so that a faint edge does not decide where a
+  subject is. A picture with no such pixel has no box, with the reason under
+  `absent`.
+- `pixels` says how the pixels were read: what decoded them, which picture of
+  the file they are and, for a frame a decoder gave, its layout and how it
+  became red, green and blue.
+
+Where the pixels come from:
+
+- A PNG's are read by the package itself, with no program, as the PNG
+  specification gives them: the same file gives the same numbers on every
+  machine. A PNG that does not fit itself, by a chunk's checksum or by the
+  length of its picture data, is refused, naming what is wrong. Of a PNG that
+  holds an animation the still picture is measured.
+- Of a JPEG, a GIF and a WebP, `ffmpeg` decodes the first frame, as stored
+  and with no turn the file asks for, and the package makes the pixels of the
+  planes its decoder gives. Where `lossy` is true they are the reading of the
+  build under `programs`: another decoder can give others.
+- A GIF's frame is its whole screen. Where its first image is not all of
+  it, `pixels.first_image` says where the image lies, and what is around it
+  is the decoder's filling, counted with the rest: the screen's background
+  color, or full transparency. Decoders do not agree on it.
+- Without `ffprobe` or `ffmpeg` the read still gives the kind, the size and
+  the picture's size, and lists the pixels under `not_run`. A frame that did
+  not decode is under `failed`, and what a program said of the file under
+  `reported`. [Programs](programs.md) says how the package finds them.
+- A picture is at most 48 megapixels and 32,767 pixels on a side, in a file
+  of at most 256 MiB. A larger file is refused before any of it is read, and
+  a larger picture on its header.
+
+No number says how a picture looks, and no threshold is built in.
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;
