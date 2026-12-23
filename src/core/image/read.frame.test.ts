@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { Buffer } from "node:buffer"
 import { join } from "node:path"
 import { NEWEST, fixture, putBytes, recordingPath } from "../file/file.testing"
-import { fakeFrame, framePicture, printing, type FakeFrame } from "../pixels/pixels.testing"
+import { expectedFrame, fakeFrame, framePicture, hexPixels, printing, type FakeFrame } from "../pixels/pixels.testing"
 import { makePlace, type Place } from "../programs/programs.testing"
-import { read } from "./read.testing"
+import { DEFAULT_LIMIT } from "../result"
+import { read, readFrame, type How } from "./read.testing"
 import { DECODER_NOTE, NO_PIXELS_NOTE, type ImageReadOutput } from "./schemas"
 
 /** The place a test runs in, with its fakes of the programs. */
@@ -16,14 +17,21 @@ beforeEach(() => {
 
 afterEach(() => place.remove())
 
-/** How a kept frame fixture is measured: by which fakes, and of which bytes in place of the picture's own. */
-type How = FakeFrame & { bytes?: Uint8Array }
+/** Measures a kept frame fixture in the test's place. */
+const measure = (name: string, how?: How, args?: Record<string, unknown>) => readFrame(place, name, how, args)
 
-/** Measures a kept frame fixture, with the fakes printing what was kept of it. */
-function measure(name: string, how: How = {}, args: Record<string, unknown> = {}): Promise<ImageReadOutput> {
-  fakeFrame(place.bin, name, how)
-  const path = putBytes(place, name, how.bytes ?? framePicture(name))
-  return read(place, { path, ...args })
+/** The colors a result must give of these pixels, by a count of this test's own. */
+function colorsOf(data: Uint8Array): { hex: string; pixels: number }[] {
+  const counts = new Map<string, number>()
+  for (const pixel of hexPixels(data)) {
+    if (!pixel.endsWith("ff")) continue
+    const hex = `#${pixel.slice(0, 6)}`
+    counts.set(hex, (counts.get(hex) ?? 0) + 1)
+  }
+  // Six digits in one case stand in the order of the numbers they write.
+  return Array.from(counts, ([hex, pixels]) => ({ hex, pixels })).sort(
+    (one, other) => other.pixels - one.pixels || (one.hex < other.hex ? -1 : 1),
+  )
 }
 
 /** Where the one image of `gif-part.gif` starts, after its header and its palette of four colors. */
@@ -57,6 +65,8 @@ const WHOLE = {
 describe("what the image read measures of a decoded frame", () => {
   test("is every count of a JPEG, with how its frame was made", async () => {
     const result = await measure("jpeg-420.jpg")
+    const colors = colorsOf(expectedFrame("jpeg-420.jpg"))
+    expect(colors.length).toBeGreaterThan(DEFAULT_LIMIT)
     expect(result).toEqual({
       report_version: 1,
       method: "measure",
@@ -74,10 +84,12 @@ describe("what the image read measures of a decoded frame", () => {
         lossy: true,
       },
       alpha: { transparent: 0, partial: 0, opaque: 273, mean: 255, box: WHOLE },
+      colors: { distinct: colors.length, list: colors.slice(0, DEFAULT_LIMIT) },
       reported: [],
       programs: BOTH,
       failed: [],
       not_run: [],
+      cut: { "colors.list": colors.length - DEFAULT_LIMIT },
       note: DECODER_NOTE,
     })
   })

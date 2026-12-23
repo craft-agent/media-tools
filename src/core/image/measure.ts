@@ -17,6 +17,7 @@ import {
 } from "../result"
 import type { ToolContext } from "../tool"
 import { measureAlpha } from "./alpha"
+import { colorLists, measureColors } from "./measures"
 import { readImagePixels } from "./pixels"
 import {
   DECODER_NOTE,
@@ -69,7 +70,8 @@ async function measureOpened(
   const read = await readImagePixels(file, kind, head, source, { programs, time })
   const { pixels, how, failed, notRun } = read
   const counts: Cut = {}
-  const reported = capped(read.reported, args.limit ?? DEFAULT_LIMIT, "reported", counts)
+  const limit = args.limit ?? DEFAULT_LIMIT
+  const reported = capped(read.reported, limit, "reported", counts)
   const result: ImageReadOutput = {
     report_version: REPORT_VERSION,
     method: args.method,
@@ -79,7 +81,11 @@ async function measureOpened(
     ...read.size,
     ...(pixels === undefined || how === undefined
       ? {}
-      : { pixels: how, alpha: measureAlpha(pixels, args.alpha_at_least) }),
+      : {
+          pixels: how,
+          alpha: measureAlpha(pixels, args.alpha_at_least),
+          ...measureColors(pixels, args, limit, counts),
+        }),
     reported,
     programs: programs.used(),
     failed: failed === undefined ? [] : [{ what: "pixels", ...failed }],
@@ -87,7 +93,7 @@ async function measureOpened(
     cut: counts,
     note: how === undefined ? NO_PIXELS_NOTE : NOTES[how.decoded_by],
   }
-  fitResult(result, [{ name: "reported", entries: reported, excerpts: true }], counts)
+  fitResult(result, [{ name: "reported", entries: reported, excerpts: true }, ...colorLists(result)], counts)
   if (Object.keys(counts).length === 0) delete result.cut
   return result
 }

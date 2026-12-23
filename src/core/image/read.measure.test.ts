@@ -60,6 +60,7 @@ describe("what the image read measures of a PNG", () => {
       height: 16,
       pixels: { count: 400, decoded_by: "package", frame: "still" },
       alpha: { transparent: 240, partial: 48, opaque: 112, mean: 86.76, box: SUBJECT },
+      colors: { distinct: 1, list: [{ hex: "#c85028", pixels: 112 }] },
       reported: [],
       programs: [],
       failed: [],
