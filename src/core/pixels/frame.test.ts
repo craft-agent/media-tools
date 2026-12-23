@@ -3,22 +3,23 @@ import { readFileSync, renameSync, utimesSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { ToolError, isAbortError, isToolError } from "../errors"
 import { abortError } from "../exec"
-import {
-  NEWEST,
-  OLDEST,
-  fixture,
-  putBytes,
-  recordingPath,
-  untilStarted,
-  type RecordedBuild,
-} from "../file/file.testing"
+import { NEWEST, OLDEST, fixture, putBytes, recordingPath, untilStarted } from "../file/file.testing"
 import { openJudged, type JudgedFile } from "../judged"
 import { createPrograms } from "../programs/call"
 import { contextOf, fakeBuild, fakeProgram, makePlace, runsOf, type Place } from "../programs/programs.testing"
 import { startTimeLimit, type TimeLimit } from "../result"
 import type { ToolContext } from "../tool"
 import { readFramePixels, type FrameFailed, type FrameKind, type FrameMethod, type FrameRead } from "./frame"
-import { FRAMES, expectedFrame, framePicture, framePlanesPath, frameProbePath } from "./pixels.testing"
+import {
+  FRAMES,
+  expectedFrame,
+  fakeFrame,
+  framePicture,
+  framePlanesPath,
+  frameProbePath,
+  printing,
+  type FakeFrame,
+} from "./pixels.testing"
 
 /** The place a test runs in, with its fakes of the programs. */
 let place: Place
@@ -36,13 +37,7 @@ function renewPlace(): void {
 }
 
 /** How a frame is read in a test. */
-type How = {
-  /** The build whose kept ffprobe output is printed. The fakes answer for their build as the newest one does. */
-  build?: RecordedBuild
-  /** A line of shell in place of printing that output; `false` for no fake of ffprobe. */
-  probe?: string | false
-  /** A line of shell in place of writing the kept planes; `false` for no fake of ffmpeg. */
-  decode?: string | false
+type How = FakeFrame & {
   /** The bytes of the file, in place of the kept picture of its name. */
   bytes?: Uint8Array
   /** The size the judged file is said to have. */
@@ -65,14 +60,9 @@ const KIND_OF: Readonly<Record<string, FrameKind>> = { jpg: "jpeg", webp: "webp"
 /** The width and height of every kept picture. */
 const KEPT_SIZE = { width: 21, height: 13 }
 
-/** The line of shell that writes a kept file on standard output. */
-const printing = (path: string) => `/bin/cat "${path}"`
-
 /** Reads the frame of a picture put into the place: the file judged, then handed on. */
 async function read(name: string, how: How = {}): Promise<FrameRead> {
-  if (how.probe !== false)
-    fakeBuild(place.bin, "ffprobe", NEWEST, how.probe ?? printing(frameProbePath(name, how.build)))
-  if (how.decode !== false) fakeBuild(place.bin, "ffmpeg", NEWEST, how.decode ?? printing(framePlanesPath(name)))
+  fakeFrame(place.bin, name, how)
   const ctx = how.ctx ?? contextOf(place)
   const time = startTimeLimit(how.timeoutMs ?? 60_000, ctx.signal)
   const path = putBytes(place, name, how.bytes ?? framePicture(name))

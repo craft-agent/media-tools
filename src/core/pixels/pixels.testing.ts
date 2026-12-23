@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { latin1 } from "../file/bytes"
 import { NEWEST, be, bytesOf, type RecordedBuild } from "../file/file.testing"
 import { PNG_SIGNATURE } from "../file/tell/signatures"
+import { fakeBuild } from "../programs/programs.testing"
 import { layoutOf, type FrameLayout, type FrameWords } from "./frame/layouts"
 import { chunksOf } from "./png/chunks"
 import { crc32 } from "./png/crc"
@@ -80,6 +81,28 @@ export function frameProbePath(name: string, build: RecordedBuild = NEWEST): str
 /** The pixels that must come of a picture's planes, as 8-bit RGBA. */
 export function expectedFrame(name: string): Uint8Array {
   return bytesAt(`${FRAME_FIXTURES}/expected/${name}.rgba`)
+}
+
+/** The line of shell that writes a kept file on standard output. */
+export const printing = (path: string) => `/bin/cat "${path}"`
+
+/** How the fakes of a frame's read differ from the kept files. */
+export type FakeFrame = {
+  /** The build whose kept ffprobe output is printed. The fakes answer for their build as the newest one does. */
+  build?: RecordedBuild
+  /** A line of shell in place of printing that output; `false` for no fake of ffprobe. */
+  probe?: string | false
+  /** A line of shell in place of writing the kept planes; `false` for no fake of ffmpeg. */
+  decode?: string | false
+}
+
+/**
+ * Puts fakes of ffprobe and of ffmpeg into a directory of programs: run on a file, they print what was kept of
+ * the picture of `fixtures/frames/` that is named.
+ */
+export function fakeFrame(bin: string, name: string, how: FakeFrame = {}): void {
+  if (how.probe !== false) fakeBuild(bin, "ffprobe", NEWEST, how.probe ?? printing(frameProbePath(name, how.build)))
+  if (how.decode !== false) fakeBuild(bin, "ffmpeg", NEWEST, how.decode ?? printing(framePlanesPath(name)))
 }
 
 /** RGBA pixels, each as eight hexadecimal digits. */
