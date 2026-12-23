@@ -2,7 +2,7 @@ import { lstat, realpath, stat } from "node:fs/promises"
 import { basename, dirname, isAbsolute, resolve } from "node:path"
 import { ToolError, isAbortError, isToolError } from "../errors"
 import { homeOf } from "../home"
-import { isInTree, type Tree } from "../paths"
+import { folded, isInTree, type Tree } from "../paths"
 import type { ToolContext } from "../tool"
 
 /**
@@ -106,14 +106,6 @@ async function planOf(dir: string): Promise<Plan> {
 /** Whether two trees are one directory. */
 function same(a: Tree, b: Tree): boolean {
   return a.device === b.device && a.number === b.number
-}
-
-/**
- * A name as a volume that folds case and form takes it. Two names that are alike under it are taken for one: a
- * volume may make them one directory, and what was judged to lie apart must still lie apart once it is made.
- */
-function folded(name: string): string {
-  return name.normalize("NFD").toLowerCase()
 }
 
 /**
