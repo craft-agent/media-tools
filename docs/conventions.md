@@ -897,10 +897,45 @@ The terms mean one thing in every tool:
   3 seconds for its range), or with no block above the measure's gate, has no
   such number: it is `not_run` with the reason, and nothing is padded to get
   one.
+- **The K-weighting is the Recommendation's at 48,000 samples a second, and
+  the same analog prototype at any other rate.** BS.1770-5 prints its two
+  filters for 48,000 alone, and asks at another rate for coefficients that
+  give the same response. The package brings to the stream's rate, by the
+  bilinear transform and with a tangent of its own, the prototype that the
+  meters in wide use take; at 48,000 that gives the printed coefficients to
+  their last printed digit, and there the printed ones are used as they are.
+  The curve is not the same at every rate: a full-scale sine of 997 Hz reads
+  −3.01 LKFS at 48,000, as the Recommendation says, and −3.01, −3.03 and
+  −3.00 at 44,100, 96,000 and 8,000. Under 3,364 samples a second half the
+  rate is under the frequency the shelf turns at, and a stream has no
+  loudness: it is `not_run` with that reason.
+- **A block starts at the sample nearest to its time.** A block of the
+  loudness lasts 400 milliseconds and a window of the range 3 seconds, and
+  one of each starts every tenth of a second: at the sample nearest to that
+  time, a tie going to the later, and it holds the nearest whole number of
+  samples to its length. Each start is rounded by itself, so no error adds
+  up over an hour at a rate that tenths of a second do not divide. A block
+  that does not lie whole in the sound is left out, and no silence is put
+  after a sound for its range.
+- **Each gate is the one its document writes.** BS.1770-5 keeps a block
+  whose loudness is above −70 LUFS and above a relative gate, 10 LU under
+  the loudness of the blocks above −70. The reference code of Tech 3342
+  keeps a window that is at or above −70 LUFS and at or above 20 LU under
+  the loudness of the mean of those, and takes the range between two entries
+  of the kept levels in order: for the 10th and the 95th percentile of `n`
+  levels, the entries at `round((n − 1) × p / 100)` counted from 0, with no
+  value made up between two. The meters in wide use keep a block at a
+  threshold in both measures; the two readings differ only for a block that
+  lies on one to the last bit.
 - **A true peak is an estimate, and says so.** It is the largest magnitude of
   the signal oversampled as BS.1770 describes, in dBTP. It depends on the
   filter that interpolates, which the method names, so two meters that follow
-  the standard can differ by a fraction of a decibel.
+  the standard can differ by a fraction of a decibel. The package oversamples
+  by four with the filter BS.1770-5 gives in its Annex 2, at every rate, and
+  takes the larger of what that gives and the sample peak: no phase of the
+  filter hands a sample on as it is, so alone it reads under a sample that is
+  itself a peak. What lies before the first sample and after the last is
+  taken as 0, so a sound that starts at once reads the swing its start makes.
 - **Samples at full scale are counted; clipping is not claimed.** A read
   counts the samples at full scale and the runs of them, each with its
   channel, its start and its length. A sample is at full scale when it is the
