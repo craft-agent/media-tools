@@ -837,6 +837,22 @@ The terms mean one thing in every tool:
   sample of more than 8 bits is read by its upper byte, and the result says
   so. A position is in pixels from the top left, and a box is its `x`, `y`,
   `width` and `height`.
+- **Alpha is counted in three classes, and none of them is called
+  coverage**: the pixels whose alpha is 0, fully transparent; those from 1 to
+  254, partly transparent; and those of 255, opaque. Beside the counts stands
+  the mean alpha over every pixel, in levels from 0 to 255, to three
+  decimals. "Coverage" has meant a mean alpha, a share of opaque pixels and a
+  share of pixels with any alpha by turns, so a result gives each number by
+  what it counts.
+- **Where a picture's content sits is a box by alpha**: the smallest that
+  holds every pixel that is not fully transparent. Where the caller gives an
+  alpha, a second box holds every pixel of at least that alpha, so that a
+  faint edge does not decide where the subject is; which alpha tells a
+  subject from its edge is the caller's to say. A box has its margins to the
+  four edges of the picture and the offset of its middle from the picture's,
+  to the right and down, which is a whole number of half pixels. A picture
+  that holds no such pixel has no box, and the result says so: a box of no
+  size would read as one.
 - **A picture stored as luma and chroma becomes RGB by a conversion the
   method names**: the matrix and the range, from the file's tags or, where it
   has none, as the method says it took them, and how chroma was brought to
