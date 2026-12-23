@@ -40,7 +40,7 @@ const PASS_HZ = 38.13547087602444
 const PASS_Q = 0.5003270373238773
 
 /** The samples a second the Recommendation prints the two filters for. */
-const PRINTED_RATE = 48000
+export const PRINTED_RATE = 48000
 
 /** ITU-R BS.1770-5, Annex 1, Table 1: the shelf at 48,000 samples a second, as printed. */
 const PRINTED_SHELF: Biquad = [
