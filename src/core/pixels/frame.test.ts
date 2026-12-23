@@ -131,6 +131,8 @@ const LIMITED_HALVED = { across: 2, down: 2, range: "limited", matrix: "bt601" }
 /** How the pixels of each kept picture are made. */
 const METHODS: Readonly<Record<string, FrameMethod>> = {
   "gif-clear.gif": { layout: "bgra" },
+  "gif-part-clear.gif": { layout: "bgra" },
+  "gif-part.gif": { layout: "bgra" },
   "gif.gif": { layout: "bgra" },
   "jpeg-420.jpg": { layout: "yuvj420p", color: FULL_HALVED },
   "jpeg-422.jpg": { layout: "yuvj422p", color: { across: 2, down: 1, range: "full", matrix: "bt601" } },
@@ -147,7 +149,7 @@ const METHODS: Readonly<Record<string, FrameMethod>> = {
 describe("the first frame of a picture", () => {
   test("is held for every kept picture", () => {
     expect(Object.keys(METHODS).sort()).toEqual(FRAMES)
-    expect(FRAMES).toHaveLength(12)
+    expect(FRAMES).toHaveLength(14)
   })
 
   for (const build of [OLDEST, NEWEST] as const) {

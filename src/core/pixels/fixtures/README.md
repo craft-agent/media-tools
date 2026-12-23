@@ -119,6 +119,15 @@ color stored at half the resolution ends on a sample that covers one pixel.
 | `webp-lossless-alpha.webp` | lossless with alpha                                                      | `argb`     |
 | `gif.gif`                  | one frame of a palette of 16 colors                                      | `bgra`     |
 | `gif-clear.gif`            | the same, with one color of the palette standing for none                | `bgra`     |
+| `gif-part.gif`             | a first image of 10 by 6 pixels at (3, 2) of the screen                  | `bgra`     |
+| `gif-part-clear.gif`       | the same, with one color of the palette standing for none                | `bgra`     |
+
+The two last are not of the pattern, and no encoder wrote them: a script
+wrote each byte by byte. Their screen has a palette of four colors, the
+second of them its background color, and the pixel at (x, y) of the image
+names the color (x + y) % 4; in `gif-part-clear.gif` a control before the
+image names the third color as standing for none. The image data has a clear
+code before every two pixels, so that no code is longer than three bits.
 
 ### What the programs gave
 
@@ -156,6 +165,14 @@ numbers. They were then compared with what two decoders give of each file:
   those `ffmpeg` gives when it is asked for RGBA. Pillow gives the same of
   the GIFs and of the lossless WebPs, but for the color of a fully
   transparent pixel, which the two do not agree on.
+- **Around a first image that is not the whole of a GIF's screen**, the
+  seven builds give alike what the script that wrote `gif-part.gif` and
+  `gif-part-clear.gif` wrote as their pixels, with no decoder: the screen's
+  background color, opaque, where no color stands for none, and full
+  transparency where one does, each fully transparent pixel white. Other
+  decoders give other pixels there. Of `gif-part.gif` Pillow puts the first
+  color of the palette around the image, in all 213 pixels of it, and
+  ImageMagick 7.1.2 gives the image alone, 10 by 6 pixels.
 - **Pillow decodes a JPEG and a lossy WebP by other arithmetic**, that of
   libjpeg-turbo and of libwebp. Its pixels differ from these by at most 1
   level in a channel for the lossy WebPs and the gray JPEG, by at most 2 for
