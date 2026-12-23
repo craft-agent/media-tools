@@ -877,11 +877,19 @@ The terms mean one thing in every tool:
   with how it was sought. A time rounded twice, in a tool and again in a
   program, can move a cut by a frame.
 - **A level is in decibels relative to full scale**: 20 times the base-10
-  logarithm of a magnitude, so a magnitude of 1 is 0 dB. A sample peak is the
-  largest magnitude among the decoded samples, and is exact; it is not the
-  peak of the sound between them. An RMS level is that of the root of the
-  mean square, so a sine that reaches full scale reads −3.01 dB. A magnitude
-  of 0 has no level: the result gives the magnitude and says so.
+  logarithm of a magnitude, so a magnitude of 1 is 0 dB, and it is given to
+  two decimals. A sample peak is the largest magnitude among the decoded
+  samples, and is exact; it is not the peak of the sound between them. An RMS
+  level is that of the root of the mean square, so a sine that reaches full
+  scale reads −3.01 dB. A magnitude of 0 has no level: the result gives the
+  magnitude and says so. A DC offset is the mean of a channel's samples, to
+  six decimals.
+- **A peak's level is rounded up, never to the nearest.** A peak is held
+  against a ceiling, and one of −0.996 dB must not read as the −1.00 it
+  exceeds. Every other level is rounded to the nearest: a loudness is held
+  against a target from both sides. The decimals are taken from the exact
+  value of the number that was computed, so no rounding on the way decides
+  them.
 - **Loudness is ITU-R BS.1770's, and its range EBU Tech 3342's**: the
   integrated loudness in LUFS and the loudness range in LU, both computed by
   the package from the samples. The method names the revision it follows. A
@@ -896,16 +904,23 @@ The terms mean one thing in every tool:
 - **Samples at full scale are counted; clipping is not claimed.** A read
   counts the samples at full scale and the runs of them, each with its
   channel, its start and its length. A sample is at full scale when it is the
-  largest or the smallest value its integer format holds, or, as floating
-  point, when its magnitude is at least 1. Whether a run is a clipped peak is
-  the reader's to say: one sample at full scale may be a peak that was
-  brought there on purpose.
+  largest or the smallest value its whole-number format holds, by the depth
+  the stream's header gives: 32,767 and −32,768 of 16 bits, which a rule of
+  "at least 1" would never find. Where the stream is floating point, or its
+  coding loses information, it is one whose magnitude is at least 1. A run is
+  such samples one after another in one channel, whichever end each is at.
+  Whether a run is a clipped peak is the reader's to say: one sample at full
+  scale may be a peak that was brought there on purpose.
 - **Silence is under the caller's level.** A sample is silent when its
   magnitude, in every channel, is under a level the call gives. Where the
   call gives none, a read reports digital silence alone, the samples that are
   exactly 0, and names it so. Silence at the head and at the tail is the run
   of such samples from either end, and a silent stretch inside is a run of at
-  least the length the call gives.
+  least the length the call gives. The stretches inside are counted only
+  where the call gives that length: no length is neutral, since every run of
+  two silent samples is a stretch at a length of two. Where every sample is
+  silent, the head and the tail are each the whole sound, and nothing is
+  inside.
 - **Two colors match within a tolerance when no channel differs by more than
   it**: a whole number of levels from 0 to 255, and 0 by default, where any
   difference counts. A distance between two colors is named in the result,
