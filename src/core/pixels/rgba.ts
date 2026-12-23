@@ -11,3 +11,11 @@ export type Rgba = {
 
 /** The bytes one pixel takes. */
 export const RGBA_BYTES = 4
+
+/** Where the green, the blue and the alpha of a pixel stand among its bytes, after its red. */
+export const GREEN = 1
+export const BLUE = 2
+export const ALPHA = 3
+
+/** The alpha of a pixel that hides what lies under it. */
+export const OPAQUE = 255

@@ -1,6 +1,6 @@
 import { unfit } from "../../file/picture/error"
 import { MARK_SAMPLE_BYTES, PALETTE_COLOR_BYTES, PNG_SAMPLES, type PngColor } from "../../file/picture/png"
-import { RGBA_BYTES, type Rgba } from "../rgba"
+import { ALPHA, BLUE, GREEN, OPAQUE, RGBA_BYTES, type Rgba } from "../rgba"
 import { BITS_PER_BYTE, BYTE_MASK, FILTER_BYTES, rowBytes, type Pass } from "./passes"
 
 /** How a PNG stores a pixel, with its palette and its transparent color where it has them. */
@@ -13,13 +13,7 @@ export type PngStore = {
   transparency?: Uint8Array
 }
 
-/** Where each channel after the first stands among the channels of a pixel. */
-const GREEN = 1
-const BLUE = 2
-const ALPHA = 3
-
-/** The alpha of a pixel that hides what lies under it, and of one that hides nothing. */
-const OPAQUE = 255
+/** The alpha of a pixel that hides nothing of what lies under it. */
 const TRANSPARENT = 0
 
 /** What a sample of fewer than 8 bits is multiplied by, so that its largest value is 255. */
