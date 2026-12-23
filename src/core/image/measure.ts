@@ -17,7 +17,7 @@ import {
 } from "../result"
 import type { ToolContext } from "../tool"
 import { measureAlpha } from "./alpha"
-import { colorLists, measureColors } from "./measures"
+import { colorLists, measureColors, type ColorMeasures } from "./measures"
 import { readImagePixels } from "./pixels"
 import {
   DECODER_NOTE,
@@ -29,6 +29,7 @@ import {
   type ImageReadInput,
   type ImageReadOutput,
 } from "./schemas"
+import { thresholdsOf } from "./thresholds"
 
 /** The note of a result, by what decoded the pixels it measured. */
 const NOTES: Readonly<Record<ImagePixels["decoded_by"], string>> = { package: PACKAGE_NOTE, ffmpeg: DECODER_NOTE }
@@ -53,6 +54,9 @@ function unmeasured(kind: Kind): ToolError {
   )
 }
 
+/** What a result takes from the pixels, where they were read. */
+type PixelMeasures = Pick<ImageReadOutput, "pixels" | "alpha"> & ColorMeasures
+
 /** What the read gives of a file that was opened, within the call's time. */
 async function measureOpened(
   file: JudgedFile,
@@ -72,6 +76,17 @@ async function measureOpened(
   const counts: Cut = {}
   const limit = args.limit ?? DEFAULT_LIMIT
   const reported = capped(read.reported, limit, "reported", counts)
+  const measures: PixelMeasures =
+    pixels === undefined || how === undefined
+      ? {}
+      : {
+          pixels: how,
+          alpha: measureAlpha(pixels, args.alpha_at_least),
+          ...measureColors(pixels, args, limit, counts),
+        }
+  const thresholds = thresholdsOf(args, { size_bytes: file.size, ...measures })
+  // The result lists `thresholds` before its own `absent`, which comes with the measures of the colors.
+  const { absent, ...taken } = measures
   const result: ImageReadOutput = {
     report_version: REPORT_VERSION,
     method: args.method,
@@ -79,13 +94,9 @@ async function measureOpened(
     kind,
     size_bytes: file.size,
     ...read.size,
-    ...(pixels === undefined || how === undefined
-      ? {}
-      : {
-          pixels: how,
-          alpha: measureAlpha(pixels, args.alpha_at_least),
-          ...measureColors(pixels, args, limit, counts),
-        }),
+    ...taken,
+    ...(thresholds === undefined ? {} : { thresholds }),
+    ...(absent === undefined ? {} : { absent }),
     reported,
     programs: programs.used(),
     failed: failed === undefined ? [] : [{ what: "pixels", ...failed }],
@@ -99,16 +110,23 @@ async function measureOpened(
 }
 
 /**
- * `measure`: what the pixels of one picture count. The file is opened once, as a call may read it, and one past
- * the limit on an image's bytes is refused before any of it is read. Its kind is told from its bytes, and a kind
- * that is no one picture of pixels is refused. The call's time runs from before the file is opened, and the file is
- * closed when the read has settled.
+ * `measure`: what the pixels of one picture count. A call that gives a least contrast and no backdrop to hold it
+ * against is refused before anything is opened. The file is opened once, as a call may read it, and one past the
+ * limit on an image's bytes is refused before any of it is read. Its kind is told from its bytes, and a kind that is
+ * no one picture of pixels is refused. The call's time runs from before the file is opened, and the file is closed
+ * when the read has settled.
  */
 export async function measureImage(
   args: ImageReadInput,
   ctx: ToolContext,
   timeoutMs = CALL_TIMEOUT_MS,
 ): Promise<ImageReadOutput> {
+  if (args.min_contrast !== undefined && args.backdrops === undefined) {
+    throw new ToolError(
+      "invalid_argument",
+      "min_contrast is held against the contrast that backdrops ask for, and the call gives no backdrops.",
+    )
+  }
   const time = startTimeLimit(timeoutMs, ctx.signal)
   try {
     const file = await openJudged(args.path, ctx)

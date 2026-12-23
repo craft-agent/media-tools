@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { putBytes } from "../file/file.testing"
 import { fakeFrame, framePicture, type FakeFrame } from "../pixels/pixels.testing"
 import { contextOf, type Place } from "../programs/programs.testing"
@@ -33,3 +34,11 @@ export function readFrame(
   const path = putBytes(place, name, how.bytes ?? framePicture(name))
   return read(place, { path, ...args })
 }
+
+/** Puts a picture of this module's own fixtures, which the README there describes, into a place: its path there. */
+export function putKept(place: Place, name: string): string {
+  return putBytes(place, name, new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))))
+}
+
+/** The colors of the stripes of `palette.png`, from the left. */
+export const STRIPES = ["#102030", "#405060", "#708090", "#a0b0c0"]

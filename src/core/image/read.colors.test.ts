@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { Buffer } from "node:buffer"
-import { readFileSync } from "node:fs"
 import { putBytes } from "../file/file.testing"
 import { framePlanesPath, pictureOf, pngOf, printing } from "../pixels/pixels.testing"
 import { makePlace, type Place } from "../programs/programs.testing"
-import { read, readFrame, refusal } from "./read.testing"
+import { STRIPES, putKept, read, readFrame, refusal } from "./read.testing"
 
 /** The place a test runs in. */
 let place: Place
@@ -15,15 +14,11 @@ beforeEach(() => {
 
 afterEach(() => place.remove())
 
-/** Puts a picture of this module's own fixtures, which the README there describes, into the place. */
-const kept = (name: string) =>
-  putBytes(place, name, new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))))
+/** Puts a picture of this module's own fixtures into the place of the test. */
+const kept = (name: string) => putKept(place, name)
 
 /** The color of the subject of the cutout, as a result lists it over its opaque pixels. */
 const SUBJECT_COLOR = { hex: "#c85028", pixels: 112 }
-
-/** The colors of the stripes of `palette.png`, from the left. */
-const STRIPES = ["#102030", "#405060", "#708090", "#a0b0c0"]
 
 describe("what is left of a key color in a picture", () => {
   /** What the three opaque pixels of the ground's color in `residue.png` give. */
