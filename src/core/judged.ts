@@ -3,6 +3,7 @@ import type { FileHandle } from "node:fs/promises"
 import { basename, dirname, resolve, sep } from "node:path"
 import { ToolError } from "./errors"
 import { reachFile } from "./reach"
+import { reachFolder, type ReachedFolder } from "./reach-folder"
 import { pathIn, placeOf, type ReadableContext } from "./readable"
 
 /** The longest path that is looked at: no system takes a longer one, and a path is taken apart name by name. */
@@ -46,15 +47,30 @@ function same(a: BigIntStats, b: BigIntStats): boolean {
   return a.dev === b.dev && a.ino === b.ino
 }
 
+/** Refuses what is no path of a file or a folder, before anything is looked at: `what` is which of the two. */
+function refuseNoPath(path: string, what: "file" | "folder"): void {
+  if (URL_START.test(path)) throw new ToolError("invalid_argument", `A ${what} is named by a path, never a URL.`)
+  if (path.length > MAX_PATH_LENGTH) throw new ToolError("invalid_argument", "The path is longer than a path can be.")
+  if (path.includes("\0")) throw new ToolError("invalid_argument", "The path holds a character no file name can.")
+}
+
+/**
+ * Reaches the folder at `path`, absolute or relative to the working directory, when a call may read it: the path
+ * is spelled inside a directory the call may read, or names one, and no name from there to the folder is a link.
+ * A URL is refused before anything is looked at. Whoever reached the folder lets go of it.
+ */
+export async function reachJudged(path: string, ctx: ReadableContext): Promise<ReachedFolder> {
+  refuseNoPath(path, "folder")
+  return reachFolder(await placeOf(resolve(ctx.cwd, path), ctx))
+}
+
 /**
  * Opens the file at `path`, absolute or relative to the working directory, when a call may read it: the path is
  * spelled inside a directory the call may read, no name from there to the file is a link, and the file is a
  * plain file. A URL is refused before anything is looked at. Whoever opened the file closes it.
  */
 export async function openJudged(path: string, ctx: ReadableContext): Promise<JudgedFile> {
-  if (URL_START.test(path)) throw new ToolError("invalid_argument", "A file is named by a path, never a URL.")
-  if (path.length > MAX_PATH_LENGTH) throw new ToolError("invalid_argument", "The path is longer than a path can be.")
-  if (path.includes("\0")) throw new ToolError("invalid_argument", "The path holds a character no file name can.")
+  refuseNoPath(path, "file")
   if (path.endsWith(sep)) throw new ToolError("invalid_argument", "The path names a directory, not a file.")
   const absolute = resolve(ctx.cwd, path)
   const name = basename(absolute)

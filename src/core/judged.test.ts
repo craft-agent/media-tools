@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, statSync, sym
 import type { FileHandle } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { openJudged, type JudgedFile } from "./judged"
+import { openJudged, reachJudged, type JudgedFile } from "./judged"
 import type { ReadableContext } from "./readable"
 
 let root: string
@@ -160,5 +160,47 @@ describe("another open of a judged file", () => {
     expect(await late).toMatchObject({ code: "internal_error" })
     expect(await file.reopen().catch((e: unknown) => e)).toMatchObject({ code: "internal_error" })
     await file.close()
+  })
+})
+
+describe("a folder a call may read", () => {
+  /** The real path of the folder at `path` once it is reached, or the refusal. */
+  const folder = async (path: string, context = ctx()): Promise<unknown> => {
+    try {
+      const reached = await reachJudged(path, context)
+      await reached.close()
+      return reached.path
+    } catch (error) {
+      return error
+    }
+  }
+
+  test("is reached by an absolute path and by one relative to the working directory, however it ends", async () => {
+    for (const path of [join(work, "sub"), "sub", "./sub/", "sub/../sub"])
+      expect(await folder(path)).toBe(join(work, "sub"))
+    // The working directory is a folder like any other.
+    for (const path of [".", "", work]) expect([path, await folder(path)]).toEqual([path, work])
+  })
+
+  test("is reached in a directory the setting adds, and nowhere else", async () => {
+    expect(await folder(elsewhere, ctx({ options: { input_dirs: [elsewhere] } }))).toBe(elsewhere)
+    expect(await folder(elsewhere)).toMatchObject({ code: "forbidden", details: { setting: "input_dirs" } })
+    expect(await folder("..")).toMatchObject({ code: "forbidden" })
+  })
+
+  test("is no URL, no path longer than a path can be and none with a character no name holds", async () => {
+    expect(await folder("https://example.com/sub")).toMatchObject({
+      code: "invalid_argument",
+      message: "A folder is named by a path, never a URL.",
+    })
+    expect(await folder(`sub/${"n".repeat(5000)}`)).toMatchObject({ code: "invalid_argument" })
+    expect(await folder("sub\u0000")).toMatchObject({ code: "invalid_argument" })
+  })
+
+  test("is no file, no link and nothing that is not there", async () => {
+    symlinkSync(join(work, "sub"), join(work, "to-sub"))
+    expect(await folder("letters")).toMatchObject({ code: "invalid_argument" })
+    expect(await folder("to-sub")).toMatchObject({ code: "invalid_argument" })
+    expect(await folder("absent")).toMatchObject({ code: "not_found", message: "No folder is at the path." })
   })
 })
