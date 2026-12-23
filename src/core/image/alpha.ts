@@ -1,25 +1,13 @@
 import { decimalOf } from "../decimal"
 import { ALPHA, OPAQUE, RGBA_BYTES, type Rgba } from "../pixels/rgba"
-import { placed } from "./box"
-import type { ImageAlpha, ImageBox } from "./schemas"
+import { boxOf, unmet } from "./box"
+import type { ImageAlpha } from "./schemas"
 
 /** The decimals the mean alpha is kept to. */
 const MEAN_DIGITS = 3
 
-/** Why a picture in which no pixel shows has no box. */
-const NONE_SHOWS = "Every pixel is fully transparent."
-
-/** The first and the last column and row in which a pixel of a kind was met; the last is -1 where none was. */
-type Extent = { left: number; top: number; right: number; bottom: number }
-
-/** The extent in a picture of this size before any pixel of a kind is met. */
-const unmet = (width: number, height: number): Extent => ({ left: width, top: height, right: -1, bottom: -1 })
-
-/** The box of an extent as a result gives it, and none where no pixel was met. */
-function boxOf({ left, top, right, bottom }: Extent, picture: Rgba): ImageBox | undefined {
-  if (right < 0) return undefined
-  return placed({ x: left, y: top, width: right - left + 1, height: bottom - top + 1 }, picture)
-}
+/** Why a picture in which no pixel shows lacks what is taken from the pixels that show. */
+export const NONE_SHOWS = "Every pixel is fully transparent."
 
 /**
  * What the alpha of a picture's pixels counts, with the box of those that show and, where asked, of those of at
