@@ -57,7 +57,8 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
   the record names. Its skill is `media-file`.
 - **Image** (`image`): measures the pixels of a picture: how much of it is
   transparent, where its content sits, which colors it holds, what is left
-  of a key color and how far it is from a palette.
+  of a key color and how far it is from a palette. Its skill is
+  `media-image`.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 

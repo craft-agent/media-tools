@@ -217,6 +217,12 @@ Where the pixels come from:
 
 No number says how a picture looks, and no threshold is built in.
 
+The skill is [`media-image`](../skills/media-image/SKILL.md), shown as
+`media-tools:media-image` in Claude Code and `media-tools:image` in Hermes. It
+says which number answers which question, what the numbers can and cannot
+show of a cutout that kept a part of its background or lost a part of its
+subject, and what a decoded picture can and cannot promise.
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;
