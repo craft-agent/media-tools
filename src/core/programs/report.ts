@@ -25,6 +25,19 @@ export const DECODE_NEED = {
 } as const satisfies Need
 
 /**
+ * What reading the first frame of a picture needs of a build of ffmpeg beside its input: to write the frame raw
+ * on its standard output, as it is stored, and to put in no conversion of its own, so that the bytes it writes
+ * are the decoder's.
+ */
+export const FRAME_NEED = {
+  program: "ffmpeg",
+  outputProtocols: ["pipe"],
+  muxers: ["rawvideo"],
+  encoders: ["rawvideo"],
+  options: ["autorotate", "auto_conversion_filters"],
+} as const satisfies Need
+
+/**
  * What the tools need of each program's build, whichever tool it is: to read each kind of file the tools admit as
  * a local file, and of ffmpeg to give what it decodes on its standard output. A tool that needs more of a build
  * says so in its own run; a change that adds such a tool adds the need here, so that a person is told of it
