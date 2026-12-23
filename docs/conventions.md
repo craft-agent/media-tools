@@ -864,8 +864,9 @@ The terms mean one thing in every tool:
   and no read claims that it does.
 - **Samples are as stored**: at the stream's own rate, in its own channels and
   their order, as numbers where full scale is 1. A signed 16-bit sample is
-  divided by 32,768, and an unsigned one is centered first. The samples of a
-  codec that loses information are taken from the decoder as floating point,
+  divided by 32,768, and an unsigned one is centered first. A program that
+  decodes is asked for 64-bit floating point: every sample a decoder gives, a
+  whole number of up to 32 bits or 32-bit floating point, fits one exactly,
   so one past full scale is seen and not cut off on the way. Nothing is
   resampled, mixed down or normalized before a measure unless the call asks,
   and the method then says it.
@@ -1110,6 +1111,24 @@ How a header, the pixels and the samples are read:
   first held it to them. A read that gives fewer bytes than the file held
   when it was opened is refused, and a call that was cancelled before its
   pixels were read gives none.
+- **A PCM WAV is one that holds its samples as they are**: whole numbers of
+  8, 16, 24 or 32 bits, or floating point of 32 or 64, in a RIFF or an RF64
+  file, with or without the form that names its channels and with or without
+  a length in its header. A sample is read by all the bits of its container,
+  also where the header gives fewer valid bits, as a decoder reads it; the
+  valid bits tell which samples are at full scale. A WAV coded any other way
+  (A-law, ADPCM, MPEG audio) is decoded like any other sound.
+- **Every WAV is held to its structure, and one of which two readers would
+  take different samples is refused**, naming where they part. FFmpeg
+  decodes the last of two `data` chunks; in an RF64 file it wants the `ds64`
+  chunk first and takes the samples' length from it, whatever length the
+  `data` chunk gives of its own; and it reads what follows a `data` chunk of
+  no bytes as samples. So a second `data` chunk, a second `fmt ` chunk
+  before the samples, an RF64 file whose first chunk is not `ds64` or whose
+  two lengths differ, and a `data` chunk of no bytes with bytes after it are
+  each an error. What follows the samples is not judged otherwise, and the
+  length a RIFF header gives the whole file is held against nothing here:
+  the file read gives it beside the file's size.
 - **The pixels and the samples of every other type that holds them are read
   through ffmpeg's decoder**, run with flags the package fixes, and the
   result names the decoder and its version. Of a type that loses information
@@ -1177,6 +1196,22 @@ How a header, the pixels and the samples are read:
   is not read in, another matrix, and color at half the resolution that is
   sited elsewhere than in the middle are not guessed at: the read fails,
   naming what `ffprobe` said.
+- **A sound's run maps the one stream and keeps its rate and its channels.**
+  It asks for 64-bit floating point in a Sun AU stream, whose header of 32
+  bytes says the rate and the channels of the samples that follow. They are
+  taken from there, from the decoding itself, and never from what a header
+  of the file claimed, so samples are never cut into frames by a count the
+  decoder did not give. The run keeps the file's names out of that header.
+  It lets ffmpeg bring a decoder's own sample format to 64-bit floating
+  point, which divides by a power of two or copies: told to put in no
+  conversion of its own, a build writes nothing of a stream whose decoder
+  gives another format, which is every one but a stream of 64-bit floats.
+  Of the streams that lose nothing which were measured (PCM of every width
+  in WAV, PCM of 16 and of 24 bits in QuickTime, FLAC alone and in
+  Matroska), seven builds from FFmpeg 4.4.2 to 9.1 write the same samples,
+  each the stored number over a power of two, which is what the package's
+  own reading of a WAV gives. The samples are measured as they arrive and
+  none is kept.
 - **An SVG has no pixels until it is drawn.** `rsvg-convert` draws it at the
   size asked, and the result names the renderer, its version and the size.
 
@@ -1841,7 +1876,15 @@ decodes.
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a
   second. A stream has at most 8 channels and 192,000 samples a second. The
   count bounds the time a measure takes, what a tool stages in scratch and
-  the size of a WAV, whose header counts its bytes in 32 bits.
+  the size of a WAV, whose header counts its bytes in 32 bits. A sample has
+  a magnitude of at most 3.4 × 10^38 times full scale, the largest 32-bit
+  floating point holds: every decoder but that of 64-bit floats gives 32
+  bits at most. A file of 64-bit floats can hold samples whose squares are
+  past what a number holds, and a sum or a filter fed with them comes to
+  hold infinities and then what is no number, so a bound is set, and set
+  where no sound comes near it. A sound is held to these by its header
+  where that tells them, and otherwise as its samples arrive from the
+  decoder: the call is refused there, naming the limit.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that
