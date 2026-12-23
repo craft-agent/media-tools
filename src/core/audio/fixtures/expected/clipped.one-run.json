@@ -1,0 +1,135 @@
+{
+  "arguments": {
+    "method": "measure",
+    "path": "clipped.wav",
+    "limit": 1
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "wav",
+    "size_bytes": 1644,
+    "stream": {
+      "index": 0,
+      "sample_rate": 8000,
+      "channels": 2,
+      "decoded_by": "package",
+      "stored": "whole",
+      "bits": 16
+    },
+    "samples": {
+      "decoded": 400,
+      "start": 0,
+      "measured": 400,
+      "seconds": 0.05
+    },
+    "peak": {
+      "magnitude": 1.0,
+      "level": 0.0
+    },
+    "true_peak": {
+      "level": 0.05
+    },
+    "rms": {
+      "level": -5.17
+    },
+    "loudness": {
+      "method": "itu_r_bs_1770_5",
+      "k_weighting": "transformed",
+      "weights": [1, 1],
+      "absent": {
+        "integrated": "The sound holds 400 samples, fewer than one block of 400 milliseconds."
+      },
+      "blocks": {
+        "whole": 0,
+        "above": 0,
+        "kept": 0
+      }
+    },
+    "loudness_range": {
+      "method": "ebu_tech_3342",
+      "absent": {
+        "range": "The sound holds 400 samples, fewer than one window of 3 seconds."
+      },
+      "windows": {
+        "whole": 0,
+        "above": 0,
+        "kept": 0
+      }
+    },
+    "channels": [
+      {
+        "peak": {
+          "magnitude": 1.0,
+          "level": 0.0
+        },
+        "true_peak": {
+          "level": 0.05
+        },
+        "rms": {
+          "level": -4.17
+        },
+        "dc": -1e-6,
+        "first": 0.0,
+        "last": -0.062774658203125
+      },
+      {
+        "peak": {
+          "magnitude": 1.0,
+          "level": 0.0
+        },
+        "true_peak": {
+          "level": 0.05
+        },
+        "rms": {
+          "level": -6.47
+        },
+        "dc": -0.03458,
+        "first": 0.0,
+        "last": -0.047088623046875
+      }
+    ],
+    "full_scale": {
+      "rule": "whole",
+      "bits": 16,
+      "samples": 51,
+      "runs": 3,
+      "list": [
+        {
+          "channel": 0,
+          "start": 92,
+          "length": 17
+        }
+      ]
+    },
+    "silence": {
+      "digital": true,
+      "head": {
+        "samples": 1,
+        "seconds": 0.000125
+      },
+      "tail": {
+        "samples": 0,
+        "seconds": 0.0
+      }
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [
+      {
+        "what": "loudness",
+        "reason": "too_short",
+        "detail": "The sound holds 400 samples, fewer than one block of 400 milliseconds."
+      },
+      {
+        "what": "loudness_range",
+        "reason": "too_short",
+        "detail": "The sound holds 400 samples, fewer than one window of 3 seconds."
+      }
+    ],
+    "cut": {
+      "full_scale.list": 2
+    }
+  }
+}

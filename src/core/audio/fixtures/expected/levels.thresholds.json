@@ -1,0 +1,117 @@
+{
+  "arguments": {
+    "method": "measure",
+    "path": "levels.wav",
+    "target_loudness": -23,
+    "loudness_tolerance": 1,
+    "max_true_peak": -1
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "wav",
+    "size_bytes": 112044,
+    "stream": {
+      "index": 0,
+      "sample_rate": 8000,
+      "channels": 1,
+      "decoded_by": "package",
+      "stored": "whole",
+      "bits": 16
+    },
+    "samples": {
+      "decoded": 56000,
+      "start": 0,
+      "measured": 56000,
+      "seconds": 7.0
+    },
+    "peak": {
+      "magnitude": 0.1099853515625,
+      "level": -19.17
+    },
+    "true_peak": {
+      "level": -19.1
+    },
+    "rms": {
+      "level": -25.1
+    },
+    "loudness": {
+      "method": "itu_r_bs_1770_5",
+      "k_weighting": "transformed",
+      "weights": [1],
+      "integrated": -25.7,
+      "blocks": {
+        "whole": 67,
+        "above": 67,
+        "kept": 67,
+        "relative_gate": -35.7
+      }
+    },
+    "loudness_range": {
+      "method": "ebu_tech_3342",
+      "range": 7.26,
+      "low": -30.75,
+      "high": -23.49,
+      "windows": {
+        "whole": 41,
+        "above": 41,
+        "kept": 41,
+        "relative_gate": -45.39
+      }
+    },
+    "channels": [
+      {
+        "peak": {
+          "magnitude": 0.1099853515625,
+          "level": -19.17
+        },
+        "true_peak": {
+          "level": -19.1
+        },
+        "rms": {
+          "level": -25.1
+        },
+        "dc": 0.009999,
+        "first": 0.010009765625,
+        "last": 0.001495361328125
+      }
+    ],
+    "full_scale": {
+      "rule": "whole",
+      "bits": 16,
+      "samples": 0,
+      "runs": 0,
+      "list": []
+    },
+    "silence": {
+      "digital": true,
+      "head": {
+        "samples": 0,
+        "seconds": 0.0
+      },
+      "tail": {
+        "samples": 0,
+        "seconds": 0.0
+      }
+    },
+    "thresholds": [
+      {
+        "name": "target_loudness",
+        "given": -23,
+        "tolerance": 1,
+        "measured": -25.7,
+        "met": false
+      },
+      {
+        "name": "max_true_peak",
+        "given": -1,
+        "measured": -19.1,
+        "met": true
+      }
+    ],
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  }
+}

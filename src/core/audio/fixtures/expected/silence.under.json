@@ -1,0 +1,120 @@
+{
+  "arguments": {
+    "method": "measure",
+    "path": "silence.wav",
+    "silence_under": -50,
+    "min_silence": 0.05
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "wav",
+    "size_bytes": 40044,
+    "stream": {
+      "index": 0,
+      "sample_rate": 8000,
+      "channels": 1,
+      "decoded_by": "package",
+      "stored": "whole",
+      "bits": 16
+    },
+    "samples": {
+      "decoded": 20000,
+      "start": 0,
+      "measured": 20000,
+      "seconds": 2.5
+    },
+    "peak": {
+      "magnitude": 0.251190185546875,
+      "level": -11.99
+    },
+    "true_peak": {
+      "level": -11.81
+    },
+    "rms": {
+      "level": -19.45
+    },
+    "loudness": {
+      "method": "itu_r_bs_1770_5",
+      "k_weighting": "transformed",
+      "weights": [1],
+      "integrated": -17.09,
+      "blocks": {
+        "whole": 22,
+        "above": 14,
+        "kept": 13,
+        "relative_gate": -27.41
+      }
+    },
+    "loudness_range": {
+      "method": "ebu_tech_3342",
+      "absent": {
+        "range": "The sound holds 20,000 samples, fewer than one window of 3 seconds."
+      },
+      "windows": {
+        "whole": 0,
+        "above": 0,
+        "kept": 0
+      }
+    },
+    "channels": [
+      {
+        "peak": {
+          "magnitude": 0.251190185546875,
+          "level": -11.99
+        },
+        "true_peak": {
+          "level": -11.81
+        },
+        "rms": {
+          "level": -19.45
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": 0.0
+      }
+    ],
+    "full_scale": {
+      "rule": "whole",
+      "bits": 16,
+      "samples": 0,
+      "runs": 0,
+      "list": []
+    },
+    "silence": {
+      "under": -50,
+      "head": {
+        "samples": 4000,
+        "seconds": 0.5
+      },
+      "tail": {
+        "samples": 8000,
+        "seconds": 1.0
+      },
+      "inside": {
+        "min": {
+          "samples": 400,
+          "seconds": 0.05
+        },
+        "count": 1,
+        "list": [
+          {
+            "start": 7600,
+            "samples": 800,
+            "seconds": 0.1
+          }
+        ]
+      }
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [
+      {
+        "what": "loudness_range",
+        "reason": "too_short",
+        "detail": "The sound holds 20,000 samples, fewer than one window of 3 seconds."
+      }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "arguments": {
+    "method": "measure",
+    "path": "tone.wav",
+    "start": 0.05,
+    "end": 0.45
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "wav",
+    "size_bytes": 48044,
+    "stream": {
+      "index": 0,
+      "sample_rate": 48000,
+      "channels": 1,
+      "decoded_by": "package",
+      "stored": "whole",
+      "bits": 16
+    },
+    "samples": {
+      "decoded": 24000,
+      "start": 2400,
+      "measured": 19200,
+      "seconds": 0.4
+    },
+    "peak": {
+      "magnitude": 0.5,
+      "level": -6.02
+    },
+    "true_peak": {
+      "level": -6.01
+    },
+    "rms": {
+      "level": -9.03
+    },
+    "loudness": {
+      "method": "itu_r_bs_1770_5",
+      "k_weighting": "printed",
+      "weights": [1],
+      "integrated": -9.02,
+      "blocks": {
+        "whole": 1,
+        "above": 1,
+        "kept": 1,
+        "relative_gate": -19.02
+      }
+    },
+    "loudness_range": {
+      "method": "ebu_tech_3342",
+      "absent": {
+        "range": "The sound holds 19,200 samples, fewer than one window of 3 seconds."
+      },
+      "windows": {
+        "whole": 0,
+        "above": 0,
+        "kept": 0
+      }
+    },
+    "channels": [
+      {
+        "peak": {
+          "magnitude": 0.5,
+          "level": -6.02
+        },
+        "true_peak": {
+          "level": -6.01
+        },
+        "rms": {
+          "level": -9.03
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.065277099609375
+      }
+    ],
+    "full_scale": {
+      "rule": "whole",
+      "bits": 16,
+      "samples": 0,
+      "runs": 0,
+      "list": []
+    },
+    "silence": {
+      "digital": true,
+      "head": {
+        "samples": 1,
+        "seconds": 2.1e-5
+      },
+      "tail": {
+        "samples": 0,
+        "seconds": 0.0
+      }
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [
+      {
+        "what": "loudness_range",
+        "reason": "too_short",
+        "detail": "The sound holds 19,200 samples, fewer than one window of 3 seconds."
+      }
+    ]
+  }
+}
