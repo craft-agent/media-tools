@@ -2,6 +2,7 @@ File formats:
  D. = Demuxing supported
  .E = Muxing supported
  --
+  E au              Sun AU
   E framecrc        framecrc testing
   E matroska        Matroska
   E mp4             MP4 (MPEG-4 Part 14)
