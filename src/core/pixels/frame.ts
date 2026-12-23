@@ -46,9 +46,22 @@ export type FramePixels = Rgba & { method: FrameMethod }
  */
 export type FrameNotRun = Omit<HeaderNotRun, "what">
 
+/**
+ * Why a frame that was tried gave no pixels: a program ended badly, wrote what cannot be read, named no picture in
+ * the file, gave the picture another size than its own header does, or gave its frame in a layout the package
+ * makes no pixels of.
+ */
+export const FRAME_FAILURES = [
+  "program_failed",
+  "unreadable_output",
+  "no_frame",
+  "size_differs",
+  "unknown_layout",
+] as const
+
 /** A frame that was tried and gave no pixels, as a result lists it under `failed`. */
 export type FrameFailed = {
-  reason: "program_failed" | "unreadable_output" | "no_frame" | "size_differs" | "unknown_layout"
+  reason: (typeof FRAME_FAILURES)[number]
   program: ProgramName
   detail: string
 }
