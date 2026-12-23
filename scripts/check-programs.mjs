@@ -28,7 +28,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, dirname, join } from "node:path"
+import { basename, dirname, extname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 
@@ -46,6 +46,8 @@ export { writeRecorded } from "./src/core/output/record"
 export { createPrograms } from "./src/core/programs/call"
 export { PROGRAM_SETTINGS } from "./src/core/programs/names"
 export { runProgram } from "./src/core/programs/run"
+export { readFramePixels } from "./src/core/pixels/frame"
+export { startTimeLimit } from "./src/core/result"
 export { parseNamedOptions } from "./src/entry/settings"
 `
 /** The sound the checks read: one second on one channel, 44,100 samples of 16 bits. */
@@ -73,6 +75,19 @@ const EXPECTED = join(FIXTURES, "expected")
 const EXPECTATION_ENDING = ".json"
 /** The one file among the fixtures that is none: it describes them. */
 const FIXTURES_README = "README.md"
+/** The pictures whose first frame is read, and beside them the pixels kept of each. */
+const FRAMES = join(ROOT, "src", "core", "pixels", "fixtures", "frames")
+const FRAME_PIXELS = join(FRAMES, "expected")
+const PIXELS_ENDING = ".rgba"
+/** The kind a picture is read as, by the ending of its name, and the size every one of them has. */
+const FRAME_KINDS = { ".jpg": "jpeg", ".webp": "webp", ".gif": "gif" }
+const FRAME_SIZE = { width: 21, height: 13 }
+/** The picture that is cut short for a check, the name it is cut under, and how much of it is left. */
+const CUT_FROM = "jpeg-420.jpg"
+const CUT_AS = "jpeg-cut.jpg"
+const CUT_PART = 0.7
+/** What the read says of an ffmpeg that ended with an exit other than 0, which is how it ends on damage it stops at. */
+const ENDED_BADLY = /^ffmpeg ended with exit [1-9]\d*\.$/
 const READ = "media_file_read"
 const METHODS = ["probe", "decode"]
 /** The read that holds a folder against its record, and the tool the check writes as, with its domain's folder. */
@@ -188,6 +203,17 @@ async function bundleInto(dir) {
   return import(pathToFileURL(outfile).href)
 }
 
+/** What a read of a frame gave that is not the pixels expected, for the line of a check that failed. */
+function frameApart({ pixels, failed, notRun, reported }, expected) {
+  if (pixels === undefined) return JSON.stringify({ failed, notRun, reported })
+  if (pixels.width !== FRAME_SIZE.width || pixels.height !== FRAME_SIZE.height) {
+    return `the frame is ${pixels.width} by ${pixels.height} pixels`
+  }
+  let at = 0
+  while (at < expected.length && pixels.data[at] === expected[at]) at++
+  return `byte ${at} is ${pixels.data[at]}, not ${expected[at]}`
+}
+
 /** The checks of the programs run on judged files, in `work`, a directory of `scratch`. */
 async function checkRuns(lib, scratch, work) {
   // The settings the command read are read here the same way, so both parts look at the same programs.
@@ -251,6 +277,61 @@ async function checkRuns(lib, scratch, work) {
       check("an option of the input is told to that input", latter, half.said)
     }),
   )
+
+  await subject("the first frame of a picture", async () => {
+    /** Reads the first frame of a picture of the working directory, with the real programs. */
+    const frameOf = (name) =>
+      judged(name, async (file) => {
+        const time = lib.startTimeLimit(LIMIT_MS)
+        try {
+          const how = { programs: lib.createPrograms({ ...ctx, signal: time.signal }), time }
+          return await lib.readFramePixels(file, { kind: FRAME_KINDS[extname(name)], ...FRAME_SIZE }, how)
+        } finally {
+          time.end()
+        }
+      })
+    const pictures = readdirSync(FRAME_PIXELS)
+      .filter((kept) => kept.endsWith(PIXELS_ENDING))
+      .map((kept) => kept.slice(0, -PIXELS_ENDING.length))
+      .sort()
+    // A picture whose pixels were not kept, or pixels whose picture is gone, would be passed over without a word.
+    const there = readdirSync(FRAMES)
+      .filter((name) => Object.hasOwn(FRAME_KINDS, extname(name)))
+      .sort()
+    check(
+      "the pixels that are kept are those of the pictures of the frames, each one's",
+      isDeepStrictEqual(pictures, there),
+      JSON.stringify({ kept: pictures, pictures: there }),
+    )
+    for (const name of pictures) {
+      await subject(`the first frame of ${name}`, async () => {
+        copyFileSync(join(FRAMES, name), join(work, name))
+        const read = await frameOf(name)
+        const expected = readFileSync(join(FRAME_PIXELS, `${name}${PIXELS_ENDING}`))
+        const same =
+          read.pixels !== undefined &&
+          read.pixels.width === FRAME_SIZE.width &&
+          read.pixels.height === FRAME_SIZE.height &&
+          expected.equals(read.pixels.data)
+        check(`the first frame of ${name} gives the pixels kept for it`, same, same ? "" : frameApart(read, expected))
+      })
+    }
+    // A build left to itself fills in what it cannot decode of such a file and ends well.
+    const whole = readFileSync(join(FRAMES, CUT_FROM))
+    writeFileSync(join(work, CUT_AS), whole.subarray(0, Math.floor(whole.length * CUT_PART)))
+    const cut = await frameOf(CUT_AS)
+    const stopped =
+      cut.pixels === undefined &&
+      cut.failed?.reason === "program_failed" &&
+      cut.failed.program === "ffmpeg" &&
+      ENDED_BADLY.test(cut.failed.detail) &&
+      cut.reported.length > 0
+    check(
+      "a JPEG that is cut short gives no pixels: its decoder stops at what it finds damaged, and says so",
+      stopped,
+      JSON.stringify({ pixels: cut.pixels && "some", failed: cut.failed, notRun: cut.notRun, reported: cut.reported }),
+    )
+  })
 
   await subject("a list of files under a media file's name", async () => {
     writeFileSync(join(work, "list.wav"), "ffconcat version 1.0\nfile 'tone.wav'\n")
