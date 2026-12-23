@@ -113,6 +113,11 @@ describe("an output directory that does not qualify", () => {
       expect(await refused(dir, more)).toMatchObject(refusal("kept"))
     }
     expect(await refused(join(root, "later", "grunts"), more)).toBe("qualifies")
+    // A letter with several forms in a case is one letter on such a volume: `ß` is `ss`, and `ſ` is `s`.
+    const forms = { grants: { unattended: false, dir: join(root, "Later", "Ma\u00dfe"), key: undefined } }
+    for (const dir of [join(root, "later", "MASSE"), join(root, "later", "ma\u017f\u017fe", "out")]) {
+      expect(await refused(dir, forms)).toMatchObject(refusal("kept"))
+    }
   })
 
   test("is one a link leads into what the tools keep, and one under another name of it", async () => {
