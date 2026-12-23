@@ -52,6 +52,11 @@ export const SAMPLES_NEED = {
   options: ["map_metadata"],
 } as const satisfies Need
 
+/** What a decode and a read of samples both need of one kind, each name once. */
+function ofBoth(kind: "outputProtocols" | "muxers" | "encoders" | "options"): string[] {
+  return [...new Set<string>([...DECODE_NEED[kind], ...SAMPLES_NEED[kind]])]
+}
+
 /**
  * What the tools need of each program's build, whichever tool it is: to read each kind of file the tools admit as
  * a local file, and of ffmpeg to give what it decodes on its standard output. A tool that needs more of a build
@@ -60,7 +65,16 @@ export const SAMPLES_NEED = {
  */
 export const NEEDS: readonly Need[] = [
   { program: "ffprobe", inputProtocols: ["file"], demuxers: DEMUXERS },
-  { ...DECODE_NEED, inputProtocols: ["file"], demuxers: DEMUXERS },
+  {
+    program: "ffmpeg",
+    inputProtocols: ["file"],
+    outputProtocols: ofBoth("outputProtocols"),
+    demuxers: DEMUXERS,
+    muxers: ofBoth("muxers"),
+    encoders: ofBoth("encoders"),
+    filters: SAMPLES_NEED.filters,
+    options: ofBoth("options"),
+  },
   { program: "rsvg-convert" },
 ]
 
