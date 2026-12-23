@@ -1,5 +1,4 @@
-/** The parts of a second a time is kept to: a microsecond. */
-const PARTS = 1_000_000n
+import { decimalOf } from "../decimal"
 
 /** The digits a microsecond takes after the point. */
 const PART_DIGITS = 6
@@ -41,9 +40,5 @@ export function less(a: Fraction, b: Fraction): boolean {
  * wherever it is computed. A time past what a number holds is not finite: no header of a file gives one.
  */
 export function seconds(time: Fraction): number {
-  const scaled = time.ticks * PARTS
-  const magnitude = scaled < 0n ? -scaled : scaled
-  const rounded = (magnitude * 2n + time.perSecond) / (time.perSecond * 2n)
-  const digits = `${rounded / PARTS}.${String(rounded % PARTS).padStart(PART_DIGITS, "0")}`
-  return Number(scaled < 0n && rounded !== 0n ? `-${digits}` : digits)
+  return decimalOf(time.ticks, time.perSecond, PART_DIGITS)
 }
