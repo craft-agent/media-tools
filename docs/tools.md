@@ -173,6 +173,24 @@ measure of a color: it shows none, and the color it stores is not the
 picture's. `limit` caps the list of colors and the places of each key color,
 and `cut` counts what was left out.
 
+A threshold is the caller's, and none is built in. Each one a call gives is
+answered under `thresholds`, with the number it was held against, as the
+result gives it, and whether that meets it:
+
+| Threshold                   | Held against                                       |
+| --------------------------- | -------------------------------------------------- |
+| `max_size_bytes`            | the file's size                                    |
+| `min_margin`                | the least of the four margins of the content's box |
+| `max_offset`                | the larger of the two offsets of that box's middle |
+| `max_pixels` of a key color | the pixels that show and match it                  |
+| `max_off` of a palette      | the pixels off it                                  |
+| `min_contrast`              | the ratio to each backdrop                         |
+
+The box is `box_at_least` where the call gives `alpha_at_least`, and `box`
+otherwise. A number that could not be taken, such as the margin of a picture
+in which nothing shows, is answered with its reason and with no `met`: what
+was not measured is not met.
+
 Where the pixels come from:
 
 - A PNG's are read by the package itself, with no program, as the PNG
