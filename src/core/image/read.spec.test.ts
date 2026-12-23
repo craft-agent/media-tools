@@ -41,7 +41,11 @@ describe("the spec of the image read", () => {
       "backdrops",
       "key_colors",
       "limit",
+      "max_offset",
+      "max_size_bytes",
       "method",
+      "min_contrast",
+      "min_margin",
       "palette",
       "path",
     ])
