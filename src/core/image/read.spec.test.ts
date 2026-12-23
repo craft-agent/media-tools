@@ -36,7 +36,15 @@ describe("the spec of the image read", () => {
   })
 
   test("takes no argument that names a program, an option or where a file goes", () => {
-    expect(Object.keys(imageRead.input.shape).sort()).toEqual(["alpha_at_least", "limit", "method", "path"])
+    expect(Object.keys(imageRead.input.shape).sort()).toEqual([
+      "alpha_at_least",
+      "backdrops",
+      "key_colors",
+      "limit",
+      "method",
+      "palette",
+      "path",
+    ])
     const schema = inputJsonSchema(imageRead) as { required: string[]; additionalProperties: boolean }
     expect(schema.required.sort()).toEqual(["method", "path"])
     expect(schema.additionalProperties).toBe(false)
