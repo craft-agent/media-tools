@@ -129,9 +129,9 @@ why two frame rates or two sizes can both be right, and what a record shows.
 On by default. Measures the pixels of a picture. It saves no file, so it is
 registered under `read_only` too.
 
-| Tool               | What it does                                                                    | Class |
-| ------------------ | ------------------------------------------------------------------------------- | ----- |
-| `media_image_read` | `measure`: what a picture's pixels count: its alpha, and where its content sits | read  |
+| Tool               | What it does                                                                                                                                       | Class |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_image_read` | `measure`: what a picture's pixels count: its alpha, where its content sits, its colors, what is left of a key color, how far it is from a palette | read  |
 
 `measure` reads every pixel of one PNG, JPEG, GIF or WebP as 8-bit RGBA, with
 alpha not multiplied in, and counts. An ICO holds a set of images and an SVG
@@ -145,9 +145,33 @@ has no pixels until it is drawn, so each is refused.
   pixels of at least that alpha, so that a faint edge does not decide where a
   subject is. A picture with no such pixel has no box, with the reason under
   `absent`.
+- `colors` gives the colors of the opaque pixels: how many there are, and the
+  most common with the pixels that have exactly each. None is quantized, so
+  a color one level off another is another color.
+- With `key_colors`, up to 8 colors each with a tolerance of its own,
+  `key_colors` counts for each the pixels that show and match it, the opaque
+  and the partly transparent apart, with the box around them and where the
+  first are. That is what is left of a background that was keyed out, or a
+  part of the subject of the same color: which of the two is the reader's to
+  tell, and the places are there to tell it by.
+- With `palette`, up to 256 colors and a tolerance, `palette` counts the
+  pixels whose color matches none of them and, where any pixel shows, gives
+  the one furthest from the palette with its distance, which is the largest
+  difference of a channel.
+- With `backdrops`, up to 16 colors, `contrast` is the WCAG 2 ratio of the
+  picture's most common opaque color to each, where any pixel is opaque: the
+  exact ratio, cut to three decimals and never rounded up, so that it does
+  not read as a ratio it does not reach. It is a ratio of two colors, and
+  says nothing of where either is in the picture.
 - `pixels` says how the pixels were read: what decoded them, which picture of
   the file they are and, for a frame a decoder gave, its layout and how it
   became red, green and blue.
+
+Two colors match when no channel differs by more than the tolerance, which is
+0 unless the call gives one. A fully transparent pixel is counted in no
+measure of a color: it shows none, and the color it stores is not the
+picture's. `limit` caps the list of colors and the places of each key color,
+and `cut` counts what was left out.
 
 Where the pixels come from:
 
