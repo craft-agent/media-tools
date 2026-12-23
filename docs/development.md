@@ -24,7 +24,10 @@ proposed.
    with `config_schema` in `plugin.yaml`), and a variable the tool reads
    besides the settings into `toolVariables`.
 4. Add or update the toolset's skill, `skills/<prefix>-<toolset>/SKILL.md`,
-   whose frontmatter names the toolset under `metadata`.
+   whose frontmatter names the toolset under `metadata`. A test holds every
+   skill to what [the conventions](conventions.md#the-skills) ask of it: it
+   names each tool of its toolset, carries none of the names a skill must not
+   carry, and keeps its links inside its own folder.
 5. Run `pnpm run build && pnpm run manifests` to list the tool in
    `plugin.yaml` and its variables in Codex's manifest, then describe it in
    [`tools.md`](tools.md), and a new toolset in the README's
