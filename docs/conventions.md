@@ -1091,6 +1091,17 @@ How a header, the pixels and the samples are read:
   data it cannot read. What a decoder said is carried as `reported`, and
   pixels that come with nothing reported show that a frame decoded, never
   that the file is whole.
+- **A GIF's first frame is its whole screen, and what lies around its first
+  image is the decoder's.** A GIF puts each image somewhere on a screen, and
+  the first need not cover it. Around one that does not, each of those builds
+  puts the screen's background color, opaque, where the file has a palette
+  for its screen and has named no color as standing for none by then, and
+  full transparency otherwise; a pixel it gives as fully transparent is
+  white, whatever the palette holds there. Decoders do not agree on that
+  area, and another gives the image alone. So the header read gives where
+  the first image lies, as `first_image`, wherever it is not the whole of the
+  screen, and a measure of the frame carries it: the pixels around the image
+  are counted with the rest, and are no pixels of the file.
 - **The package and both programs read one file.** The package reads the
   picture's header from the file as it was opened, `ffprobe` says how the
   frame is stored and `ffmpeg` writes it, each from an open of its own, and
