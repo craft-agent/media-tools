@@ -20,6 +20,7 @@ Advanced global options:
 -vsync              video sync method
 -copyts             copy timestamps
 -copytb mode        copy input stream time base when stream copying
+-auto_conversion_filters  enable automatic conversion filters globally
 
 Per-file main options:
 -f fmt              force format
