@@ -138,8 +138,11 @@ export type ToolSpec<I extends z.ZodObject<any> = z.ZodObject<any>, O extends z.
 /** A client meta key that makes the client ask even under an allow rule. */
 export const REQUIRES_USER_INTERACTION = "anthropic/requiresUserInteraction"
 
-const TOOL_ID_PATTERN = /^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){2,}$/
-const MAX_TOOL_ID_LENGTH = 40
+/** A tool's ID: a prefix, a domain of one part or several, and a verb, joined by `_`. */
+export const TOOL_ID_PATTERN = /^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){2,}$/
+
+/** The most characters of a tool's ID. */
+export const MAX_TOOL_ID_LENGTH = 40
 const READ_TOOL_SUFFIX = "_read"
 const BOUND_NAME_PATTERN = /^[a-z][a-z0-9_]*$/
 const MAX_BOUND_NAME_LENGTH = 40
