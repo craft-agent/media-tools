@@ -468,7 +468,7 @@ export const imageReadOutput = z.strictObject({
     .array(threshold)
     .optional()
     .describe(
-      "One answer for each threshold the call gave, and for each key color and each backdrop it is held against. A number that could not be taken is answered with its reason under `absent`, and with no `met`: what was not measured is not met. No threshold is built in, and none that was not given is answered.",
+      "One answer for each threshold the call gave, and for each key color and each backdrop it is held against: the size first, then the margin and the offset, the key colors, the palette and the backdrops, those of the key colors and of the backdrops in the call's order. A number that could not be taken is answered with its reason under `absent`, and with no `met`: what was not measured is not met. No threshold is built in, and none that was not given is answered.",
     ),
   absent: absent.optional(),
   reported: z

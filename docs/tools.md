@@ -189,7 +189,8 @@ result gives it, and whether that meets it:
 The box is `box_at_least` where the call gives `alpha_at_least`, and `box`
 otherwise. A number that could not be taken, such as the margin of a picture
 in which nothing shows, is answered with its reason and with no `met`: what
-was not measured is not met.
+was not measured is not met. The answers stand in the order of the table, and
+those of the key colors and of the backdrops in the call's order.
 
 Where the pixels come from:
 
