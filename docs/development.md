@@ -32,6 +32,34 @@ proposed.
 
 [`conventions.md`](conventions.md) has the rules each step follows.
 
+### A tool that writes files
+
+A media tool that writes goes through one code path,
+`src/core/output/record.ts`, and writes no file or record of its own:
+
+- `targets` is `outputTargets(id, ctx)`, the folder of the tool's domain as
+  the `output_dir` setting spells it, and `gate` calls `gateOutput(ctx)`,
+  which refuses a call whose output directory does not qualify before anyone
+  is asked (both in `src/core/output/writer.ts`).
+- `execute` runs its writing in `writeRecorded(id, ctx, write)`. Inside, the
+  tool takes each file it reads with `recording.source(file)` before it hands
+  the file to a program, writes each file with `recording.write`, and ends
+  with `recording.finish`, which writes the record last and gives the
+  `folder`, the `record`, its `record_sha256` and the `files` of the result.
+- The statement gives the arguments as executed, with each path replaced by
+  what `source` gave for it or by `{ file: name }`, the programs that ran,
+  the measures of what was written and what failed or did not run. An entry
+  of the result's `failed` or `not_run` goes in through `notDoneOf`, which
+  leaves its sentence to the result.
+- The output schema spreads `writerResult` and extends `writtenFile` with
+  what the tool measured of each file.
+
+A test of the tool reads the record back and holds it to what was stated: a
+path the tool was given stands among the arguments as a source or a file,
+never as a path. `pnpm run check:programs` writes a folder and verifies it on
+the file system at hand, which is where the calls a write is made of run for
+real on each system.
+
 A package declares each option as `text`, `boolean`, `number`, `list`, `path`
 or `paths`, or as an object with `type` and optional bounds. For example, in
 `src/project.ts`:
