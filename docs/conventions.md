@@ -750,6 +750,9 @@ and every entry point checks them the same way.
 - **A count is whole, and any other number is kept to the digits its method
   states**, rounded by the package to the nearest, a half away from zero. A
   result then reads the same, digit for digit, wherever it was computed. A
+  number that is held against a least value is cut to its digits instead, and
+  its method says so: rounded to the nearest, a ratio of 4.4996 would read as
+  the 4.5 it does not reach. A
   number the file does not give, or that could not be taken, is absent with
   the reason, never 0, and a result holds no infinity and nothing that is no
   number: JSON cannot write either.
@@ -908,6 +911,46 @@ The terms mean one thing in every tool:
   and the one every tool has is the largest difference of a channel. Neither
   is perceptual: each says how far apart the numbers are, never how visible
   the difference is.
+- **A color is its red, green and blue, written `#rrggbb`**, in lowercase in a
+  result. The colors a picture holds are those of its opaque pixels, each
+  with how many pixels have exactly it. None is quantized: a color one level
+  off another is another color, and that difference is often the question.
+  The most common comes first, and of two as common the one whose red, then
+  green, then blue is lower.
+- **A fully transparent pixel is counted in no measure of a color.** It shows
+  none, and the color it stores is not the picture's: a decoder gives every
+  such pixel of a GIF as white, whatever the file's palette holds for it. A
+  measure of a color counts the opaque pixels and the partly transparent ones
+  apart, since a color under an alpha of less than 255 is not the color a
+  viewer sees.
+- **What is left of a key color is counted, and where.** For a color the
+  caller gives, a read counts the pixels that show and match it within its
+  tolerance, with the box around them and the places of the first of them,
+  row by row from the top. Whether they are a leak or a part of the subject
+  is the reader's to say.
+- **A pixel is off a palette when its color matches none of the palette's
+  within the tolerance**, and its distance from the palette is its distance
+  from the nearest of them. A read gives how many pixels are off, the largest
+  distance and where the first pixel that far off is.
+- **Contrast is the ratio WCAG 2 defines between two colors**: the relative
+  luminance of the lighter plus 0.05, over that of the darker plus 0.05,
+  where a luminance is 0.2126 of red, 0.7152 of green and 0.0722 of blue,
+  each made linear. A channel `c` of 8 bits is `c / 255 / 12.92` up to 10,
+  and `((c / 255 + 0.055) / 1.055)` to the power 2.4 from 11 on, which is
+  where both thresholds the guidelines have had, 0.03928 and 0.04045, put
+  every value of 8 bits. A ratio is cut to three decimals, and never rounded
+  up: the guidelines hold a ratio against a least value, which one that is
+  rounded up could read as reaching. The three decimals are the exact
+  ratio's. The package works in whole numbers: a channel that is divided is a
+  fraction, kept whole, and one that takes the power is the fifth root of a
+  twelfth power, which is bounded from below and from above to 18 decimals.
+  That bounds the ratio from both sides, and where both bounds are cut to one
+  number, that is the ratio's; where they are not, they are taken again with
+  more decimals. A runtime's own power is an approximation that differs
+  between runtimes, and a value cut off before the ratio is taken would cut
+  a ratio that is a whole number of thousandths to the one below. A result
+  says which two colors a ratio is of: it is a number of two colors, never of
+  how a picture reads.
 - **How a level moves between two points, and how a channel count changes,
   are named rules.** A fade and an envelope name their curve, and a change of
   channels its matrix, each from a closed list this document gives by its
