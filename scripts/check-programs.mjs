@@ -1,8 +1,9 @@
 // Checks the package against what `pnpm test` never runs alike on every system: the calls a write is made of, and
 // the real ffprobe, ffmpeg and rsvg-convert. It checks what a call that writes leaves in its folder and what the
 // record read then says of it, what the `programs` command finds, what the programs give when they are run on
-// files the package judged, and what the file read gives of every fixture and the image read of its fixtures. A
-// write and a run call the functions the tools call, from a bundle this script builds; a read runs the tool
+// files the package judged, the pixels the package reads of each PNG, held to those the PNG specification gives
+// and to those ffmpeg decodes, and what the file read gives of every fixture and the image read of its fixtures.
+// A write and a run call the functions the tools call, from a bundle this script builds; a read runs the tool
 // through the built command line, as a harness does. The programs are those the package finds: on `PATH`, or
 // where the variables of their settings name them.
 //
@@ -47,6 +48,8 @@ export { createPrograms } from "./src/core/programs/call"
 export { PROGRAM_SETTINGS } from "./src/core/programs/names"
 export { runProgram } from "./src/core/programs/run"
 export { readFramePixels } from "./src/core/pixels/frame"
+export { sourceOf } from "./src/core/file/source"
+export { readPngPixels } from "./src/core/pixels/png"
 export { startTimeLimit } from "./src/core/result"
 export { parseNamedOptions } from "./src/entry/settings"
 `
@@ -79,12 +82,27 @@ const FIXTURES_README = "README.md"
 const FRAMES = join(ROOT, "src", "core", "pixels", "fixtures", "frames")
 const FRAME_PIXELS = join(FRAMES, "expected")
 const PIXELS_ENDING = ".rgba"
+/** The PNGs whose pixels the package reads itself, and beside them the pixels the PNG specification gives of each. */
+const PNGS = join(ROOT, "src", "core", "pixels", "fixtures")
+const PNG_PIXELS = join(PNGS, "expected")
+/** How the name of a PNG ends. */
+const PNG_ENDING = ".png"
+/**
+ * The PNGs ffmpeg reads otherwise than the PNG specification does: it ignores the transparent color a gray PNG of
+ * fewer than 8 bits names, and leaves every pixel opaque. Of these the red, green and blue alone are held to
+ * ffmpeg's.
+ */
+const READ_OTHERWISE = ["gray2-trns.png", "gray4-trns.png"]
 /** The fixtures of the image read, and beside them what it gives of each by the call kept with it. */
 const IMAGE_FIXTURES = join(ROOT, "src", "core", "image", "fixtures")
 const IMAGE_EXPECTED = join(IMAGE_FIXTURES, "expected")
 /** The tool of the image read, and the method of it that measures. */
 const IMAGE_READ = "media_image_read"
 const MEASURE = "measure"
+/** The bytes of a pixel as 8-bit RGBA. */
+const RGBA_BYTES = 4
+/** Where a pixel's alpha is among its bytes: the last of them. */
+const ALPHA_AT = RGBA_BYTES - 1
 /** The kind a picture is read as, by the ending of its name, and the size every one of them has. */
 const FRAME_KINDS = { ".jpg": "jpeg", ".webp": "webp", ".gif": "gif" }
 const FRAME_SIZE = { width: 21, height: 13 }
@@ -215,9 +233,23 @@ function frameApart({ pixels, failed, notRun, reported }, expected) {
   if (pixels.width !== FRAME_SIZE.width || pixels.height !== FRAME_SIZE.height) {
     return `the frame is ${pixels.width} by ${pixels.height} pixels`
   }
+  return pixelsApart(pixels.data, expected)
+}
+
+/** Where bytes of pixels differ from those expected, for the line of a check that failed. */
+function pixelsApart(given, expected) {
+  if (given.length !== expected.length) return `${given.length} bytes, not ${expected.length}`
   let at = 0
-  while (at < expected.length && pixels.data[at] === expected[at]) at++
-  return `byte ${at} is ${pixels.data[at]}, not ${expected[at]}`
+  while (at < expected.length && given[at] === expected[at]) at++
+  return `byte ${at} is ${given[at]}, not ${expected[at]}`
+}
+
+/** The names of the pictures whose pixels `dir` keeps. */
+function keptPixels(dir) {
+  return readdirSync(dir)
+    .filter((kept) => kept.endsWith(PIXELS_ENDING))
+    .map((kept) => kept.slice(0, -PIXELS_ENDING.length))
+    .sort()
 }
 
 /** The checks of the programs run on judged files, in `work`, a directory of `scratch`. */
@@ -296,10 +328,7 @@ async function checkRuns(lib, scratch, work) {
           time.end()
         }
       })
-    const pictures = readdirSync(FRAME_PIXELS)
-      .filter((kept) => kept.endsWith(PIXELS_ENDING))
-      .map((kept) => kept.slice(0, -PIXELS_ENDING.length))
-      .sort()
+    const pictures = keptPixels(FRAME_PIXELS)
     // A picture whose pixels were not kept, or pixels whose picture is gone, would be passed over without a word.
     const there = readdirSync(FRAMES)
       .filter((name) => Object.hasOwn(FRAME_KINDS, extname(name)))
@@ -337,6 +366,80 @@ async function checkRuns(lib, scratch, work) {
       stopped,
       JSON.stringify({ pixels: cut.pixels && "some", failed: cut.failed, notRun: cut.notRun, reported: cut.reported }),
     )
+  })
+
+  await subject("the pixels of a PNG", async () => {
+    const names = keptPixels(PNG_PIXELS)
+    const there = readdirSync(PNGS)
+      .filter((name) => extname(name) === PNG_ENDING)
+      .sort()
+    check(
+      "the pixels that are kept are those of the PNGs, each one's",
+      isDeepStrictEqual(names, there),
+      JSON.stringify({ kept: names, pngs: there }),
+    )
+    check(
+      "each PNG that ffmpeg reads otherwise is one of them",
+      READ_OTHERWISE.every((name) => names.includes(name)),
+      READ_OTHERWISE.join(", "),
+    )
+    for (const name of names) {
+      await subject(`the pixels of ${name}`, async () => {
+        copyFileSync(join(PNGS, name), join(work, name))
+        const expected = readFileSync(join(PNG_PIXELS, `${name}${PIXELS_ENDING}`))
+        await judged(name, async (file) => {
+          const read = await lib.readPngPixels(lib.sourceOf(file))
+          check(
+            `the package reads of ${name} the pixels the PNG specification gives`,
+            expected.equals(read.data),
+            pixelsApart(read.data, expected),
+          )
+          // The package's own read of a frame forbids ffmpeg any conversion. This check asks for one: it holds
+          // two readers of a PNG that share no code to each other, and ffmpeg gives a PNG in a layout of its
+          // decoder's choosing. Asked for RGBA of it, every build that was measured gives the samples the file
+          // holds, but for the alpha of the PNGs named above: FFmpeg 4.4.2, 5.1.9, 6.1.1, 7.1.6, 8.0.1, 8.1.2 and
+          // 9.1 on arm64, and 6.1.1 on amd64.
+          const layout = read.upperByte ? "rgba64be" : "rgba"
+          const output = ["-pix_fmt", layout, "-threads", "4", "-c:v", "rawvideo", "-f", "rawvideo", "-"]
+          const chunks = []
+          const ran = await lib.runProgram(programs, {
+            need: {
+              program: "ffmpeg",
+              outputProtocols: ["pipe"],
+              muxers: ["rawvideo"],
+              decoders: ["png"],
+              encoders: ["rawvideo"],
+              filters: ["scale"],
+            },
+            inputs: [{ file, demuxer: "png_pipe" }],
+            rest: ["-map", "0:v:0", "-frames:v", "1", ...output],
+            bytes: { max: MAX_BYTES, take: (chunk) => void chunks.push(Buffer.from(chunk)) },
+            timeoutMs: LIMIT_MS,
+          })
+          const given = Buffer.concat(chunks)
+          const whole = printed(ran) !== undefined && ran.result.bytes === given.length
+          // Asked for 8 bits of a 16-bit sample ffmpeg rounds, where the specification's reading here is the upper
+          // byte: the first of the two, which are big-endian.
+          const sampleBytes = read.upperByte ? 2 : 1
+          const eightBit = Uint8Array.from(
+            { length: Math.ceil(given.length / sampleBytes) },
+            (_, at) => given[at * sampleBytes],
+          )
+          const alphaHeld = !READ_OTHERWISE.includes(name)
+          const compared = alphaHeld
+            ? eightBit
+            : eightBit.map((byte, at) => (at % RGBA_BYTES === ALPHA_AT ? read.data[at] : byte))
+          const same = Buffer.compare(compared, read.data) === 0
+          check(
+            alphaHeld
+              ? `ffmpeg decodes ${name} to the pixels the package reads`
+              : `ffmpeg decodes ${name} to the red, green and blue the package reads; its alpha is not held`,
+            whole && same,
+            same ? outcomeOf(ran) : `${outcomeOf(ran)}; ${pixelsApart(compared, read.data)}`,
+          )
+        })
+      })
+    }
   })
 
   await subject("a list of files under a media file's name", async () => {
