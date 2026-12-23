@@ -31,6 +31,10 @@ program `HOME`, `TMPDIR` and the locale (`LANG`, `LC_ALL` and `LC_CTYPE`) as
 they are set where the harness runs. These are no settings: no flag and no
 option sets them.
 
+A flag that is on or off, such as `--read-only`, means `true` alone;
+`--read-only=false` turns off what the variable turns on. After the `=` it
+takes `true`, `false`, `1` or `0`, as the variable does.
+
 Lists are comma-separated in a flag or a variable. A package's own settings,
 listed in `options` in `src/project.ts`, take a row each here and are read the
 same way. A `path` is trimmed; `~` and `~/…` (also with the platform separator)
@@ -61,6 +65,10 @@ bounds. Where each harness reads them:
           read_only: false
           exclude_tools: []
   ```
+
+  A setting given there wins over its variable, also when it is `false`, an
+  empty list or a blank text (except a blank `language`, which counts as left
+  out). Leave a setting out to let its variable apply.
 
   Without a `language` setting, the approval card follows Hermes's own
   `display.language` (or `HERMES_LANGUAGE`), the language of its approval
