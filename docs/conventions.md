@@ -1057,6 +1057,56 @@ How a header, the pixels and the samples are read:
   (a JPEG, a lossy WebP, most video and most compressed sound) the result
   says that these are that decoder's pixels or samples: two decoders give
   different ones, and so does one decoder under two sets of flags.
+- **Of a picture, ffmpeg decodes and converts nothing.** One run is asked for
+  the first frame, with no turn the file asks for, in the layout its decoder
+  gives, which `ffprobe` names. The run is told to put in no conversion of
+  its own, so it fails where the layout it is asked for is not the
+  decoder's. What it writes are the decoder's planes: seven builds from
+  FFmpeg 4.4 to 9.1 give them alike, byte for byte, of every fixture, and so
+  does one of them on another kind of processor. Asked for RGBA instead, the
+  same builds give pixels that differ with the flags of the conversion and
+  with the processor.
+- **A frame that decodes only in part gives no pixels, where its decoder can
+  tell.** Left to itself, each of those builds fills in what it cannot decode
+  of a JPEG that is cut short, and ends well. So the run tells the decoder to
+  stop at what it finds damaged, and each of them then ends badly and writes
+  nothing. No decoder tells every damage: a file whose bytes were changed can
+  decode to another picture without a word, and a GIF's decoder goes on past
+  data it cannot read. What a decoder said is carried as `reported`, and
+  pixels that come with nothing reported show that a frame decoded, never
+  that the file is whole.
+- **The package and both programs read one file.** The package reads the
+  picture's header from the file as it was opened, `ffprobe` says how the
+  frame is stored and `ffmpeg` writes it, each from an open of its own, and
+  the bytes are read by what `ffprobe` said. A picture `ffprobe` gives
+  another size than its own header does gives no pixels. A file that is seen
+  to have been written meanwhile fails the call as `stale`, since what was
+  read of it before would be laid on what was read of it after: its length is
+  held to what it was when it was opened, and the time of its last writing to
+  what it was before `ffprobe` read it. A writing that leaves both as they
+  were is not seen.
+- **The package makes 8-bit RGBA of those planes itself, for a closed list of
+  layouts**, each by the name `ffprobe` gives it: `gray`; `argb` and `bgra`;
+  `gbrap`, in which the decoder gives a JPEG of four inks as the red, green
+  and blue it made of them; `yuvj444p`, `yuvj422p` and `yuvj420p`, in full
+  range; and `yuv420p` and `yuva420p`, in the range `ffprobe` names. Gray,
+  and red, green and blue, are read as the whole range of a byte. A plane of
+  color stored at half the resolution along a side is brought to the
+  picture's size with each of its samples taken as lying in the middle of
+  the two pixels it is for, the last one too where the picture ends on the
+  first of its two. That is where `ffprobe` sites those of a JPEG, and where
+  they are taken to lie when it names no siting. A pixel takes three parts of
+  the sample that covers it and one of the next sample on its side, 9, 3, 3
+  and 1 of sixteen where both sides are halved, and an edge stands for what
+  lies past it. Luma and color become red, green and blue by the
+  matrix of BT.601, under either name `ffprobe` has for it, with 0.299 of red
+  and 0.114 of blue in luma, in full range or in limited range, where luma
+  goes from 16 to 235 and color from 16 to 240. Both steps are taken in whole
+  numbers and rounded to the nearest, a half up, so the pixels are the same
+  under every runtime. A layout that is not on the list, a range the layout
+  is not read in, another matrix, and color at half the resolution that is
+  sited elsewhere than in the middle are not guessed at: the read fails,
+  naming what `ffprobe` said.
 - **An SVG has no pixels until it is drawn.** `rsvg-convert` draws it at the
   size asked, and the result names the renderer, its version and the size.
 
@@ -1710,10 +1760,12 @@ decodes.
   and than twice the pixels for samples of 16 bits. Measured, the read of one
   took up to 0.6 GiB beside its file, its pixels among them, and under a
   second and a half. However many chunks a file is cut into, its read holds
-  no more. A larger file is refused before any of it is read, and a larger
-  picture on its header, before the file is read whole; each refusal names
-  the limit. An image a tool composes, such as a sheet or an atlas, keeps to
-  the same pixels, so every image a tool writes is one its reads accept.
+  no more. A frame a decoder gives is held as the bytes the decoder wrote, at
+  most as many as its pixels, and as the pixels. A larger file is refused
+  before any of it is read, and a larger picture on its header, before the
+  file is read whole or decoded; each refusal names the limit. An image a
+  tool composes, such as a sheet or an atlas, keeps to the same pixels, so
+  every image a tool writes is one its reads accept.
 - **A sound whose samples are read holds at most 2,000,000,000 samples over
   its channels, and one a tool writes at most 400,000,000**: about five and
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a
