@@ -123,6 +123,15 @@ export function hexPixels(data: Uint8Array): string[] {
   return Buffer.from(data).toString("hex").match(/.{8}/g) ?? []
 }
 
+/** Whole numbers that follow from a seed, the same on every run: a generator of the kind C's `rand` is. */
+export function numbersFrom(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648
+    return Math.floor(state / 128)
+  }
+}
+
 /** The names of the fixtures. */
 export const FIXTURES: string[] = readdirSync(new URL("./fixtures", import.meta.url))
   .filter((name) => name.endsWith(".png"))

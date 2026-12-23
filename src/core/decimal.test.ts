@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { decimalOf } from "./decimal"
+import { cutDecimalOf, decimalOf } from "./decimal"
 import { isToolError } from "./errors"
 
 describe("a fraction kept to decimals", () => {
@@ -49,5 +49,48 @@ describe("a fraction kept to decimals", () => {
       thrown = error
     }
     expect(isToolError(thrown) && thrown.code).toBe("internal_error")
+  })
+})
+
+describe("a fraction cut to decimals", () => {
+  test.each<[numerator: bigint, denominator: bigint, digits: number, number: number]>([
+    [1n, 2n, 0, 0],
+    [5n, 2n, 0, 2],
+    [10_005n, 10_000n, 3, 1],
+    [10_009n, 10_000n, 3, 1],
+    [10_010n, 10_000n, 3, 1.001],
+    [44_999n, 10_000n, 3, 4.499],
+    [2n, 3n, 3, 0.666],
+    [-2n, 3n, 3, -0.666],
+    [-10_009n, 10_000n, 3, -1],
+  ])("is never further from zero than the fraction: %p over %p at %p", (numerator, denominator, digits, number) => {
+    expect(cutDecimalOf(numerator, denominator, digits)).toBe(number)
+  })
+
+  test("is the fraction itself where it ends within the decimals", () => {
+    expect(cutDecimalOf(1045n, 1000n, 3)).toBe(1.045)
+    expect(cutDecimalOf(21n, 1n, 3)).toBe(21)
+    expect(cutDecimalOf(1n, 8n, 3)).toBe(0.125)
+  })
+
+  test("is 0 and never -0 where a negative fraction is cut to it", () => {
+    expect(Object.is(cutDecimalOf(-1n, 3n, 0), 0)).toBe(true)
+    expect(Object.is(cutDecimalOf(-9n, 10_000n, 3), 0)).toBe(true)
+  })
+
+  test("is refused as a caller's bug as a rounded one is", () => {
+    for (const [denominator, digits] of [
+      [0n, 3],
+      [1n, 16],
+      [1n, 1.5],
+    ] as const) {
+      let thrown: unknown
+      try {
+        cutDecimalOf(1n, denominator, digits)
+      } catch (error) {
+        thrown = error
+      }
+      expect(isToolError(thrown) && thrown.code).toBe("internal_error")
+    }
   })
 })
