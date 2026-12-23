@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer"
 import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { deflateSync } from "node:zlib"
 import { latin1 } from "../file/bytes"
 import { NEWEST, be, bytesOf, type RecordedBuild } from "../file/file.testing"
 import { PNG_SIGNATURE } from "../file/tell/signatures"
@@ -8,6 +9,7 @@ import { fakeBuild } from "../programs/programs.testing"
 import { layoutOf, type FrameLayout, type FrameWords } from "./frame/layouts"
 import { chunksOf } from "./png/chunks"
 import { crc32 } from "./png/crc"
+import { RGBA_BYTES, type Rgba } from "./rgba"
 
 /** The bytes of a file whose path is given from this directory. */
 const bytesAt = (path: string) => new Uint8Array(readFileSync(new URL(path, import.meta.url)))
@@ -103,6 +105,17 @@ export type FakeFrame = {
 export function fakeFrame(bin: string, name: string, how: FakeFrame = {}): void {
   if (how.probe !== false) fakeBuild(bin, "ffprobe", NEWEST, how.probe ?? printing(frameProbePath(name, how.build)))
   if (how.decode !== false) fakeBuild(bin, "ffmpeg", NEWEST, how.decode ?? printing(framePlanesPath(name)))
+}
+
+/** A PNG of 8-bit RGBA that holds these pixels, each row with no filter. */
+export function pngOf({ width, height, data }: Rgba): Uint8Array {
+  const row = width * RGBA_BYTES
+  const rows = Array.from({ length: height }, (_, y) => bytesOf(0, data.subarray(y * row, (y + 1) * row)))
+  return png([
+    chunk("IHDR", bytesOf(be(width, 4), be(height, 4), 8, 6, 0, 0, 0)),
+    chunk("IDAT", deflateSync(Buffer.concat(rows))),
+    chunk("IEND", new Uint8Array(0)),
+  ])
 }
 
 /** RGBA pixels, each as eight hexadecimal digits. */
