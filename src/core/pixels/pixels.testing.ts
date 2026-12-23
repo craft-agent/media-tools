@@ -123,6 +123,11 @@ export function hexPixels(data: Uint8Array): string[] {
   return Buffer.from(data).toString("hex").match(/.{8}/g) ?? []
 }
 
+/** A picture `width` pixels wide of these RGBA pixels, row by row, each as eight hexadecimal digits. */
+export function pictureOf(width: number, pixels: readonly string[]): Rgba {
+  return { width, height: pixels.length / width, data: new Uint8Array(Buffer.from(pixels.join(""), "hex")) }
+}
+
 /** Whole numbers that follow from a seed, the same on every run: a generator of the kind C's `rand` is. */
 export function numbersFrom(seed: number): () => number {
   let state = seed
