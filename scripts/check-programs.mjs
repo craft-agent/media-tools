@@ -1,10 +1,10 @@
 // Checks the package against what `pnpm test` never runs alike on every system: the calls a write is made of, and
 // the real ffprobe, ffmpeg and rsvg-convert. It checks what a call that writes leaves in its folder and what the
 // record read then says of it, what the `programs` command finds, what the programs give when they are run on
-// files the package judged, and what the file read gives of every fixture. A write and a run call the functions
-// the tools call, from a bundle this script builds; a read runs the tool through the built command line, as a
-// harness does. The programs are those the package finds: on `PATH`, or where the variables of their settings
-// name them.
+// files the package judged, and what the file read gives of every fixture and the image read of its fixtures. A
+// write and a run call the functions the tools call, from a bundle this script builds; a read runs the tool
+// through the built command line, as a harness does. The programs are those the package finds: on `PATH`, or
+// where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
@@ -79,6 +79,12 @@ const FIXTURES_README = "README.md"
 const FRAMES = join(ROOT, "src", "core", "pixels", "fixtures", "frames")
 const FRAME_PIXELS = join(FRAMES, "expected")
 const PIXELS_ENDING = ".rgba"
+/** The fixtures of the image read, and beside them what it gives of each by the call kept with it. */
+const IMAGE_FIXTURES = join(ROOT, "src", "core", "image", "fixtures")
+const IMAGE_EXPECTED = join(IMAGE_FIXTURES, "expected")
+/** The tool of the image read, and the method of it that measures. */
+const IMAGE_READ = "media_image_read"
+const MEASURE = "measure"
 /** The kind a picture is read as, by the ending of its name, and the size every one of them has. */
 const FRAME_KINDS = { ".jpg": "jpeg", ".webp": "webp", ".gif": "gif" }
 const FRAME_SIZE = { width: 21, height: 13 }
@@ -519,32 +525,40 @@ function callThrough(tool, dir, args, flags = []) {
   return printed
 }
 
-/** What the file read's command prints for a file in `dir` by a method. */
-function readThrough(dir, name, method) {
-  return callThrough(READ, dir, { method, path: name })
+/** What the command of a read prints for a call of `tool` on a file in `dir`, under the settings every call has. */
+function readThrough(dir, tool, args) {
+  return callThrough(tool, dir, args)
 }
 
-/** The fixtures that have an expectation, by name; a check of its own holds them to the fixtures that are there. */
-async function expectedFixtures() {
-  const checkName = "every fixture of the file read has an expectation, and every expectation a fixture"
-  let expected = []
+/**
+ * The files of `fixtures` that `expected` keeps a JSON file for, by name; the check of `checkName` holds them to
+ * the files that are there.
+ */
+async function expectedFixtures(fixtures, expected, checkName) {
+  let names = []
   await subject(checkName, () => {
-    expected = readdirSync(EXPECTED)
+    names = readdirSync(expected)
       .filter((file) => file.endsWith(EXPECTATION_ENDING))
       .map((file) => file.slice(0, -EXPECTATION_ENDING.length))
       .sort()
-    const fixtures = readdirSync(FIXTURES, { withFileTypes: true })
+    const there = readdirSync(fixtures, { withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name !== FIXTURES_README)
       .map((entry) => entry.name)
-    const bare = fixtures.filter((name) => !expected.includes(name))
-    const stray = expected.filter((name) => !fixtures.includes(name))
+    const bare = there.filter((name) => !names.includes(name))
+    const stray = names.filter((name) => !there.includes(name))
     check(
       checkName,
-      fixtures.length > 0 && bare.length === 0 && stray.length === 0,
-      `${fixtures.length} fixtures; none for [${bare.join(", ")}], and no fixture for [${stray.join(", ")}]`,
+      there.length > 0 && bare.length === 0 && stray.length === 0,
+      `${there.length} fixtures; none for [${bare.join(", ")}], and no fixture for [${stray.join(", ")}]`,
     )
   })
-  return expected
+  return names
+}
+
+/** The first of the places at which a read gave something else, and how many more there are. */
+function someOf(differences) {
+  const omitted = differences.length > MAX_PLACES ? `; and ${differences.length - MAX_PLACES} more` : ""
+  return differences.slice(0, MAX_PLACES).join("; ") + omitted
 }
 
 /**
@@ -554,18 +568,48 @@ async function expectedFixtures() {
 async function checkFixtures(scratch) {
   const dir = join(scratch, "fixtures")
   mkdirSync(dir)
-  for (const name of await expectedFixtures()) {
+  const names = await expectedFixtures(
+    FIXTURES,
+    EXPECTED,
+    "every fixture of the file read has an expectation, and every expectation a fixture",
+  )
+  for (const name of names) {
     const checkName = `${READ} gives of ${name} what its expectation holds`
     await subject(checkName, () => {
       const expectation = JSON.parse(readFileSync(join(EXPECTED, `${name}${EXPECTATION_ENDING}`), "utf8"))
       const path = join(dir, name)
       copyFileSync(join(FIXTURES, name), path)
       const differences = METHODS.flatMap((method) => {
-        const held = heldOf(readThrough(dir, name, method), path, expectation.apart?.[method] ?? [])
+        const printed = readThrough(dir, READ, { method, path: name })
+        const held = heldOf(printed, path, expectation.apart?.[method] ?? [])
         return placesApart(held, expectation[method]).map((place) => `${method}: ${place}`)
       })
-      const omitted = differences.length > MAX_PLACES ? `; and ${differences.length - MAX_PLACES} more` : ""
-      check(checkName, differences.length === 0, differences.slice(0, MAX_PLACES).join("; ") + omitted)
+      check(checkName, differences.length === 0, someOf(differences))
+    })
+  }
+}
+
+/**
+ * The image read on each of its fixtures, through the built command line, by the call kept for it: the result is
+ * what is kept, on every system and under every runtime, since no program reads a PNG.
+ */
+async function checkMeasures(scratch) {
+  const dir = join(scratch, "measures")
+  mkdirSync(dir)
+  const names = await expectedFixtures(
+    IMAGE_FIXTURES,
+    IMAGE_EXPECTED,
+    "every fixture of the image read has a kept call, and every kept call a fixture",
+  )
+  for (const name of names) {
+    const checkName = `${IMAGE_READ} gives of ${name} what is kept for it`
+    await subject(checkName, () => {
+      const kept = JSON.parse(readFileSync(join(IMAGE_EXPECTED, `${name}${EXPECTATION_ENDING}`), "utf8"))
+      const path = join(dir, name)
+      copyFileSync(join(IMAGE_FIXTURES, name), path)
+      const printed = readThrough(dir, IMAGE_READ, { method: MEASURE, path: name, ...kept.arguments })
+      const differences = placesApart(heldOf(printed, path, []), kept.result)
+      check(checkName, differences.length === 0, someOf(differences))
     })
   }
 }
@@ -774,6 +818,7 @@ async function main() {
     checkCommand(work)
     await checkRuns(lib, scratch, work)
     await checkFixtures(scratch)
+    await checkMeasures(scratch)
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
