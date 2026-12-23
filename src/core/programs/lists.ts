@@ -1,3 +1,4 @@
+import { isVersion } from "../version"
 import type { ProgramName } from "./names"
 
 /**
@@ -36,14 +37,16 @@ function linesOf(text: string): string[] {
 /**
  * The version on the first line of `<program> -version`, as the text the build gives: a release number, a
  * distribution's string (`7.1.6-0+deb13u1`) or what a build from source was described as. It is a name for the
- * build, never something to compare. Undefined when the line does not start as the program's version line does.
+ * build, never something to compare. Undefined when the line does not start as the program's version line does,
+ * or when the word after it is no version: one that holds a `/` or a `\`, or is longer than a version is. A
+ * result and a record then carry a version as the build's own word.
  */
 export function parseVersion(program: ProgramName, text: string): string | undefined {
   const [first = ""] = linesOf(text)
   const prefix = `${program} version `
   if (!first.startsWith(prefix)) return undefined
-  const [version] = first.slice(prefix.length).split(/\s+/)
-  return version === "" ? undefined : version
+  const [version = ""] = first.slice(prefix.length).split(/\s+/)
+  return isVersion(version) ? version : undefined
 }
 
 /**
