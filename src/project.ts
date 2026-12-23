@@ -11,9 +11,9 @@ export const PROJECT = {
   /** Every setting's environment variable is `<envPrefix>_<SETTING>`. */
   envPrefix: "MEDIA_TOOLS",
   /** The toolsets, in the order `all` lists them. */
-  toolsets: ["file", "image"] as readonly string[],
+  toolsets: ["file", "image", "audio"] as readonly string[],
   /** The toolsets on when a setting names none. */
-  defaultToolsets: ["file", "image"] as readonly string[],
+  defaultToolsets: ["file", "image", "audio"] as readonly string[],
   /** The package's own settings, which the tools themselves read: each snake_case name and its type, with bounds when it needs them. */
   options: {
     input_dirs: { type: "paths", max: 20 },
