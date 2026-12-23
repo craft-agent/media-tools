@@ -23,7 +23,8 @@ with no program.
 
 `probe` reads the header. Of a picture (PNG, JPEG, GIF, WebP, ICO, SVG) the
 package reads it itself: the size, the frames, how the picture can hold
-transparency, an animation's time and a JPEG's orientation. Of a video or a
+transparency, an animation's time, a JPEG's orientation and where a GIF's
+first image lies on its screen. Of a video or a
 sound (MP4, QuickTime, Matroska, WebM, WAV, FLAC, MP3, AAC in ADTS, Ogg)
 `ffprobe` reads it: the container's duration and each stream, a video's with
 its size as stored and as shown, its orientation and its two frame rates as

@@ -121,6 +121,14 @@ const svgRoot = z
     "For an SVG, what its root element writes of its size, as text: a `width` and a `height` that are lengths, such as `20mm`, and a `viewBox` of four numbers. A length is no count of pixels: an SVG has none until it is drawn.",
   )
 
+/** Where a GIF's first image lies on its screen, as the image's descriptor says. */
+export const firstImage = z.strictObject({
+  x: z.int().min(0).describe("Its left edge, in pixels from the screen's left edge."),
+  y: z.int().min(0).describe("Its top edge, in pixels from the screen's top edge."),
+  width: z.int().min(0),
+  height: z.int().min(0),
+})
+
 const picture = z
   .strictObject({
     width: z.int().min(1).optional().describe("In pixels, as stored. An ICO and an SVG have none here."),
@@ -132,6 +140,11 @@ const picture = z
       .describe("The frames the file holds, counted from its structure: 1 for a still. A GIF's are its images."),
     transparency: transparency.optional(),
     animation: animation.optional(),
+    first_image: firstImage
+      .optional()
+      .describe(
+        "For a GIF whose first image is not the whole of its screen: where the image's descriptor puts it, which can reach past the screen. What a decoder shows around it is the decoder's to choose.",
+      ),
     bits: z.int().min(1).optional().describe("For a PNG and a JPEG, the bits of one sample."),
     color: z.enum(PNG_COLORS).optional().describe("For a PNG, how a pixel is stored."),
     interlaced: z.boolean().optional().describe("For a PNG, whether its rows are stored in seven passes."),

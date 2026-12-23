@@ -9,7 +9,8 @@
       "height": 12,
       "frames": 2,
       "transparency": "color",
-      "animation": { "loop_count": 0, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 }
+      "animation": { "loop_count": 0, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 },
+      "first_image": { "x": 19, "y": 11, "width": 1, "height": 1 }
     },
     "reported": [],
     "programs": [],
@@ -26,7 +27,8 @@
       "height": 12,
       "frames": 2,
       "transparency": "color",
-      "animation": { "loop_count": 0, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 }
+      "animation": { "loop_count": 0, "seconds": 0.4, "shortest_frame_seconds": 0.2, "longest_frame_seconds": 0.2 },
+      "first_image": { "x": 19, "y": 11, "width": 1, "height": 1 }
     },
     "stream_count": 1,
     "decoded": [
