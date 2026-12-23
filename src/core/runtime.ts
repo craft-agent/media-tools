@@ -4,4 +4,6 @@ export type ToolRuntime = {
   cli: string
   /** The environment a tool reads its variables from, and hands to the programs it runs. */
   env: Readonly<Record<string, string | undefined>>
+  /** The package's version, which a record names; absent where an entry point gives none. */
+  version?: string
 }

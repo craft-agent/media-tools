@@ -2,6 +2,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { isToolError } from "../core"
 import { exitOnEndSignals } from "../entry/end-signals"
 import { packageRoot } from "../entry/package-root"
+import { PACKAGE_VERSION } from "../entry/runtime"
 import { parseSettings } from "../entry/settings"
 import { PROJECT } from "../project"
 import { PACKAGE_TOOLS } from "../entry/tools"
@@ -16,7 +17,7 @@ async function main(): Promise<void> {
     const settings = parseSettings(process.argv.slice(2), process.env)
     server = createServer(PACKAGE_TOOLS, settings, {
       ownDir: packageRoot(import.meta.url),
-      version: typeof __VERSION__ === "string" ? __VERSION__ : undefined,
+      version: PACKAGE_VERSION,
     })
   } catch (error) {
     if (!isToolError(error)) throw error
