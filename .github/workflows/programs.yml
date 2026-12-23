@@ -2,11 +2,12 @@ name: Programs
 
 # The check with the real media programs: it installs ffmpeg, ffprobe and
 # rsvg-convert with the system's package manager and runs them through the
-# package on macOS and on Linux, under Node.js and under Bun. It is not among
-# the required checks, and runs by hand or when something changes that the
-# command line it runs is built from: the sources but for the Hermes plugin,
-# the build, and the versions of the runtimes. The two lists of paths are the
-# same.
+# package on macOS and on Linux, under Node.js and under Bun. It also has a
+# call write a folder and verifies it there: what keeps a write to its names
+# is another set of calls on each system. It is not among the required
+# checks, and runs by hand or when something changes that the command line it
+# runs is built from: the sources but for the Hermes plugin, the build, and
+# the versions of the runtimes. The two lists of paths are the same.
 
 on:
   push:

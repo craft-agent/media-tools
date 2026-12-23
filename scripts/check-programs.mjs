@@ -1,38 +1,48 @@
-// Checks the package against the real ffprobe, ffmpeg and rsvg-convert, which `pnpm test` never runs: what the
-// `programs` command finds, what the programs give when they are run on files the package judged, and what the
-// file read gives of every fixture. The second part calls the functions the tools call, from a bundle this script
-// builds; the third runs the tool through the built command line, as a harness does.
-// The programs are those the package finds: on `PATH`, or where the variables of their settings name them.
+// Checks the package against what `pnpm test` never runs alike on every system: the calls a write is made of, and
+// the real ffprobe, ffmpeg and rsvg-convert. It checks what a call that writes leaves in its folder and what the
+// record read then says of it, what the `programs` command finds, what the programs give when they are run on
+// files the package judged, and what the file read gives of every fixture. A write and a run call the functions
+// the tools call, from a bundle this script builds; a read runs the tool through the built command line, as a
+// harness does. The programs are those the package finds: on `PATH`, or where the variables of their settings
+// name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
-// Exit: 0 when every check passed, 1 when one failed, 2 when it could not run (no build, or a program not found).
+// Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
+// program not found).
 import { build } from "esbuild"
 import { execFileSync, spawnSync } from "node:child_process"
 import {
   copyFileSync,
+  cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const CLI = join(ROOT, "dist", "cli.js")
+/** The version a record names, which the entry point gives a call. */
+const { version: VERSION } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"))
 const EXIT_FAILED = 1
 const EXIT_NOT_RUN = 2
 const PROGRAMS = ["ffprobe", "ffmpeg", "rsvg-convert"]
 /** What the functions under check are bundled from. */
 const ENTRY = `
 export { openJudged } from "./src/core/judged"
+export { writeRecorded } from "./src/core/output/record"
 export { createPrograms } from "./src/core/programs/call"
 export { PROGRAM_SETTINGS } from "./src/core/programs/names"
 export { runProgram } from "./src/core/programs/run"
@@ -65,6 +75,19 @@ const EXPECTATION_ENDING = ".json"
 const FIXTURES_README = "README.md"
 const READ = "media_file_read"
 const METHODS = ["probe", "decode"]
+/** The read that holds a folder against its record, and the tool the check writes as, with its domain's folder. */
+const VERIFY = "media_record_read"
+const WRITER = "media_check_create"
+const DOMAIN = "check"
+/** The files the check's call writes, each by its name with what it holds, and the name of its record. */
+const WRITTEN = { "first.bin": "the first file", "second.bin": "the second, in two parts" }
+const RECORD = "record.json"
+/** The modes of what a call makes, a folder and a file, each private to its owner; and the bits that say so. */
+const FOLDER_MODE = 0o700
+const FILE_MODE = 0o600
+const PERMISSION_BITS = 0o777
+/** A hash that is no record's. */
+const NO_HASH = "0".repeat(64)
 /** What the command line prints for a call, and what it ends with for each: a result, or the error of a refusal. */
 const PRINTED_EXIT = { result: 0, error: 1 }
 /** How many of the places at which a read gave something else a failed check names. */
@@ -386,12 +409,13 @@ function placesApart(given, expected, path = []) {
 }
 
 /**
- * What the read's command prints for a file in `dir` by a method: a result or an error and nothing beside it,
- * from a run that ended as the command line ends for that.
+ * What the command line prints for a call of `tool` in `dir`: a result or an error and nothing beside it, from a
+ * run that ended as the command line ends for that. `flags` are the settings of the call.
  */
-function readThrough(dir, name, method) {
-  const ran = spawnSync(process.execPath, [CLI, "run", READ, "--cwd", dir], {
-    input: JSON.stringify({ method, path: name }),
+function callThrough(tool, dir, args, flags = []) {
+  const what = `${tool} ${args.method}`
+  const ran = spawnSync(process.execPath, [CLI, "run", tool, "--cwd", dir, ...flags], {
+    input: JSON.stringify(args),
     encoding: "utf8",
     timeout: LIMIT_MS,
   })
@@ -400,18 +424,23 @@ function readThrough(dir, name, method) {
   try {
     printed = JSON.parse(ran.stdout)
   } catch {
-    throw new Error(`${method} printed no JSON: ${ran.stdout.trim()} ${ran.stderr.trim()}`)
+    throw new Error(`${what} printed no JSON: ${ran.stdout.trim()} ${ran.stderr.trim()}`)
   }
   const kinds = isRecord(printed) ? Object.keys(printed) : []
   const [kind] = kinds
   if (kinds.length !== 1 || !Object.hasOwn(PRINTED_EXIT, kind) || !isRecord(printed[kind])) {
-    throw new Error(`${method} printed neither a result nor an error alone: ${ran.stdout.trim()}`)
+    throw new Error(`${what} printed neither a result nor an error alone: ${ran.stdout.trim()}`)
   }
   if (ran.signal !== null || ran.status !== PRINTED_EXIT[kind]) {
     const ended = ran.signal ?? `exit ${ran.status}`
-    throw new Error(`${method} printed its ${kind} and ended with ${ended}, not with exit ${PRINTED_EXIT[kind]}.`)
+    throw new Error(`${what} printed its ${kind} and ended with ${ended}, not with exit ${PRINTED_EXIT[kind]}.`)
   }
   return printed
+}
+
+/** What the file read's command prints for a file in `dir` by a method. */
+function readThrough(dir, name, method) {
+  return callThrough(READ, dir, { method, path: name })
 }
 
 /** The fixtures that have an expectation, by name; a check of its own holds them to the fixtures that are there. */
@@ -460,6 +489,197 @@ async function checkFixtures(scratch) {
   }
 }
 
+/** The names a folder holds, sorted. */
+function namesIn(dir) {
+  return readdirSync(dir).sort()
+}
+
+/** The permissions of what a name holds, a link not followed. */
+function modeOf(path) {
+  return lstatSync(path).mode & PERMISSION_BITS
+}
+
+/** What a call that should fail failed with; undefined where it did not fail. */
+function failureOf(run) {
+  return run.then(
+    () => undefined,
+    (error) => error,
+  )
+}
+
+/**
+ * A call that writes, on the file system at hand, and the record read on what it left. What keeps a write to its
+ * names is another set of calls on each system, so this is where each system's are run for real: a folder is made
+ * and its files are named, the record is written last, and the built command line holds the folder against it.
+ */
+async function checkRecord(lib, scratch) {
+  const work = join(scratch, "record-work")
+  const out = join(scratch, "saved")
+  const elsewhere = join(scratch, "record-elsewhere")
+  for (const dir of [work, elsewhere, join(work, "other")]) mkdirSync(dir)
+  writeFileSync(join(work, "clip.bin"), "the clip")
+  // The clip's bytes under another name, and other bytes as long under the clip's name.
+  writeFileSync(join(work, "renamed.bin"), "the clip")
+  writeFileSync(join(work, "other", "clip.bin"), "THE CLIP")
+  const encoded = (text) => new TextEncoder().encode(text)
+  /** The context of a call that writes below `outputDir`, as an entry point gives it. */
+  const context = (outputDir) => ({
+    cwd: work,
+    options: { output_dir: outputDir },
+    runtime: { cli: "check", env: process.env, version: VERSION },
+  })
+  /** One call: a source taken, two files written, the second as it comes, and the record. */
+  const write = async (ctx) => {
+    const file = await lib.openJudged("clip.bin", ctx)
+    try {
+      return await lib.writeRecorded(WRITER, ctx, async (recording) => {
+        const clip = await recording.source(file)
+        await recording.write("first.bin", encoded(WRITTEN["first.bin"]))
+        const parts = (async function* () {
+          yield encoded("the second, ")
+          yield encoded("in two parts")
+        })()
+        await recording.write("second.bin", parts)
+        return recording.finish({ arguments: { path: clip }, programs: [] })
+      })
+    } finally {
+      await file.close()
+    }
+  }
+  /** What the record read says of a folder, through the built command line, given the output directory. */
+  const verify = (path, more = {}) =>
+    callThrough(VERIFY, work, { method: "verify", path, ...more }, ["--output-dir", out]).result
+
+  let made
+  await subject("a call writes its folder and its record", async () => {
+    made = await write(context(out))
+    const second = await write(context(out))
+    const names = [...Object.keys(WRITTEN), RECORD].sort()
+    const whole =
+      isDeepStrictEqual(namesIn(made.folder), names) &&
+      Object.entries(WRITTEN).every(([name, text]) => readFileSync(join(made.folder, name), "utf8") === text)
+    check("a call's folder holds its files whole and its record, and nothing else", whole, namesIn(made.folder).join())
+    const placed = dirname(made.folder) === join(out, DOMAIN)
+    check("a call's folder lies in the folder of its tool's domain, below the output directory", placed, made.folder)
+    const modes = [modeOf(made.folder), ...names.map((name) => modeOf(join(made.folder, name)))]
+    const kept = modes[0] === FOLDER_MODE && modes.slice(1).every((mode) => mode === FILE_MODE)
+    check("the folder has the mode 700 and each file the mode 600", kept, modes.map((mode) => mode.toString(8)).join())
+    const beside = dirname(second.folder) === dirname(made.folder) && second.folder !== made.folder
+    check("a second call takes a folder of its own, beside the first one's", beside, second.folder)
+    const record = readFileSync(made.record, "utf8")
+    const stated = JSON.parse(record)
+    check("the record holds no `/` and no `\\`, so no path", !/[\\/]/.test(record), record)
+    const sourced =
+      isDeepStrictEqual(stated.arguments, { path: { source: 0 } }) && stated.sources[0]?.name === "clip.bin"
+    check("the record gives a path among the arguments as the source it names", sourced, record)
+    check("the record names the version the call was given", stated.package_version === VERSION, stated.package_version)
+  })
+  if (made === undefined) return
+
+  await subject("the record read holds the folder against its record", () => {
+    const sources = ["clip.bin", "renamed.bin", join("other", "clip.bin")]
+    const said = verify(made.folder, { record_sha256: made.record_sha256, sources })
+    const matches = said.record?.state === "well_formed" && said.file_count === 2 && said.match_count === 2
+    check("the folder a call wrote verifies, read from the output directory", matches, JSON.stringify(said.files))
+    check("the folder holds nothing its record does not name", said.unnamed_count === 0, JSON.stringify(said.unnamed))
+    check("the record is the one whose hash the call gave", said.record?.pinned === "same", said.record?.sha256)
+    // The source where it lay and its bytes under another name are the source; its name with other bytes is not.
+    const states = said.given?.map((file) => file.state)
+    const source =
+      isDeepStrictEqual(states, ["source", "source", "none"]) && isDeepStrictEqual(said.sources?.[0]?.given, [0, 1])
+    check(
+      "a file a caller names is told to be a source of the record by its bytes, whatever its name",
+      source,
+      JSON.stringify(said.given),
+    )
+  })
+
+  const copied = join(work, "copied")
+  await subject("the record read holds a copy of the folder against its record", () => {
+    cpSync(made.folder, copied, { recursive: true })
+    const moved = verify("copied", { record_sha256: NO_HASH, sources: [join("copied", RECORD)] })
+    const matches = moved.record?.state === "well_formed" && moved.match_count === 2 && moved.path === copied
+    check("a folder copied to another directory verifies there", matches, JSON.stringify(moved.files))
+    check("a hash that is not the record's says the record is another one", moved.record?.pinned === "other")
+    check("a file that is no source of the record is told to be none", moved.given?.[0]?.state === "none")
+
+    // Another spelling of a file's name is that file on a volume that folds case, and another name elsewhere.
+    renameSync(join(copied, "first.bin"), join(copied, "FIRST.BIN"))
+    const folds = existsSync(join(copied, "first.bin"))
+    const respelled = verify("copied")
+    // The folder lists the file under its new spelling alone, or the volume did not take the spelling at all.
+    const spelled = namesIn(copied).includes("FIRST.BIN") && !namesIn(copied).includes("first.bin")
+    const taken =
+      spelled &&
+      (folds
+        ? respelled.match_count === 2 && respelled.unnamed_count === 0
+        : respelled.match_count === 1 && isDeepStrictEqual(respelled.unnamed, [{ name: "FIRST.BIN", kind: "file" }]))
+    const volume = folds ? "that file, on a volume that folds case" : "another name, on a volume that does not"
+    const found = JSON.stringify([respelled.files, respelled.unnamed])
+    check(`a file under another spelling of its name is ${volume}`, taken, found)
+    renameSync(join(copied, "FIRST.BIN"), join(copied, "first.bin"))
+
+    writeFileSync(join(copied, "first.bin"), "the first filE")
+    unlinkSync(join(copied, "second.bin"))
+    writeFileSync(join(copied, "notes.txt"), "a note")
+    const changed = verify("copied")
+    const named = isDeepStrictEqual(changed.files, [
+      { name: "first.bin", state: "differ", differs_in: "bytes" },
+      { name: "second.bin", state: "missing" },
+    ])
+    const files = JSON.stringify(changed.files)
+    check("a changed byte names its file, and a file that is gone is missing, not different", named, files)
+    const unnamed = isDeepStrictEqual(changed.unnamed, [{ name: "notes.txt", kind: "file" }])
+    check("a name the record does not name is listed with what it is", unnamed, JSON.stringify(changed.unnamed))
+
+    // A link is never followed, also where it leads to the very bytes the record names.
+    unlinkSync(join(copied, "first.bin"))
+    symlinkSync(join(made.folder, "first.bin"), join(copied, "first.bin"))
+    const linked = verify("copied").files?.find((file) => file.name === "first.bin")
+    const told = isDeepStrictEqual(linked, { name: "first.bin", state: "differ", differs_in: "kind", kind: "link" })
+    check("a file is not read through a link when a folder is verified", told, JSON.stringify(linked))
+    // Neither is the folder itself: a link to it is refused, wherever it leads.
+    symlinkSync(copied, join(work, "to-copied"))
+    const through = callThrough(VERIFY, work, { method: "verify", path: "to-copied" }, ["--output-dir", out]).error
+    check("a folder is not verified through a link", through?.code === "invalid_argument", JSON.stringify(through))
+
+    writeFileSync(join(copied, RECORD), "{ no record")
+    const malformed = verify("copied")
+    const said =
+      malformed.record?.state === "malformed" &&
+      [malformed.file_count, malformed.files, malformed.unnamed].every((part) => part === undefined) &&
+      malformed.absent?.files === "record_malformed"
+    check("a malformed record gives a result that says so, and no file is compared", said, JSON.stringify(malformed))
+    const none = verify(".")
+    const absent = none.record?.state === "absent"
+    check("a folder without a record gives a result that says so", absent, JSON.stringify(none.record))
+  })
+
+  await subject("a call writes nowhere but below an output directory that qualifies", async () => {
+    // The folder of the tool's domain is a link: nothing is written through it, wherever it leads.
+    const linked = join(scratch, "linked")
+    mkdirSync(linked)
+    symlinkSync(elsewhere, join(linked, "check"))
+    const refused = await failureOf(write(context(linked)))
+    const kept = refused?.code === "forbidden" && namesIn(elsewhere).length === 0
+    check(
+      "a link on the way to a call's folder is not written through",
+      kept,
+      `${refused?.code}: ${namesIn(elsewhere)}`,
+    )
+    // The directory the tools are installed in is no output directory, and neither is one inside it.
+    const inside = join(ROOT, "dist", "saved")
+    try {
+      const own = await failureOf(write({ ...context(inside), ownDir: ROOT }))
+      const none = own?.code === "forbidden" && !existsSync(inside)
+      check("an output directory inside the directory the tools are installed in is refused", none, own?.code)
+    } finally {
+      // A write that was not refused left it there, outside the scratch directory.
+      rmSync(inside, { recursive: true, force: true })
+    }
+  })
+}
+
 /** Runs every check in a scratch directory, which is removed however the checks end. */
 async function main() {
   if (!existsSync(CLI)) throw new NotRun("dist/cli.js is not built; run `pnpm run build` first.")
@@ -467,8 +687,11 @@ async function main() {
   try {
     const work = join(scratch, "work")
     mkdirSync(join(work, "sub"), { recursive: true })
+    const lib = await bundleInto(scratch)
+    // A write needs no program, so it is checked before the programs are looked for.
+    await checkRecord(lib, scratch)
     checkCommand(work)
-    await checkRuns(await bundleInto(scratch), scratch, work)
+    await checkRuns(lib, scratch, work)
     await checkFixtures(scratch)
   } finally {
     rmSync(scratch, { recursive: true, force: true })
@@ -477,15 +700,17 @@ async function main() {
 
 const runtime = typeof Bun !== "undefined" ? `Bun ${Bun.version}` : `Node.js ${process.version}`
 console.log(`Checking under ${runtime} on ${process.platform}`)
+let notRun
 try {
   await main()
 } catch (error) {
   if (!(error instanceof NotRun)) throw error
-  console.error(`not run: ${error.message}`)
-  process.exit(EXIT_NOT_RUN)
+  notRun = error.message
+  console.error(`not run: ${notRun}`)
 }
 if (failures.length > 0) {
   console.error(`${failures.length} check(s) failed.`)
   process.exit(EXIT_FAILED)
 }
+if (notRun !== undefined) process.exit(EXIT_NOT_RUN)
 console.log("All checks passed.")

@@ -46,7 +46,7 @@ python scripts/hermes_scan.py --scanner <hermes-agent checkout> "$tree"
 HERMES_AGENT_DIR=<hermes-agent checkout> python -m unittest discover -s scripts -p 'test_*.py'
 ```
 
-`pnpm test` runs against fakes of `ffprobe`, `ffmpeg` and `rsvg-convert`, and passes with none installed. After a change to how a program is found, run or handed a file, or to what a tool reads of a file, also run the check against the real ones, [once they are installed](docs/programs.md#installing-them):
+`pnpm test` runs against fakes of `ffprobe`, `ffmpeg` and `rsvg-convert`, and passes with none installed. After a change to how a program is found, run or handed a file, to what a tool reads of a file, or to how a call writes its folder, its files and its record, also run the check against the real ones, [once they are installed](docs/programs.md#installing-them):
 
 ```sh
 pnpm run build
@@ -54,7 +54,7 @@ pnpm run check:programs         # under Node.js
 bun scripts/check-programs.mjs  # under Bun
 ```
 
-The check runs each program through the package on files it judged, and the file read on [every fixture](src/core/file/fixtures/README.md#what-the-read-gives), which it holds to what every measured build gives of it. It ends with 2 when a program is not found. CI runs it on macOS and on Linux when the sources, the build or the versions of the runtimes change; it is not among the required checks.
+The check has a call write a folder with its record and holds the folder against it through the built command line: what keeps a write to its names is another set of calls on macOS and on Linux, which a test on one system does not run. It then runs each program through the package on files it judged, and the file read on [every fixture](src/core/file/fixtures/README.md#what-the-read-gives), which it holds to what every measured build gives of it. The write is checked first and needs no program; the check ends with 2 when no check failed and a program is not found. CI runs it on macOS and on Linux when the sources, the build or the versions of the runtimes change; it is not among the required checks.
 
 ## Commits
 
