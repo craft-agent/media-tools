@@ -1,8 +1,10 @@
 import { Buffer } from "node:buffer"
 import { readdirSync, readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { latin1 } from "../file/bytes"
-import { be, bytesOf } from "../file/file.testing"
+import { NEWEST, be, bytesOf, type RecordedBuild } from "../file/file.testing"
 import { PNG_SIGNATURE } from "../file/tell/signatures"
+import { layoutOf, type FrameLayout, type FrameWords } from "./frame/layouts"
 import { chunksOf } from "./png/chunks"
 import { crc32 } from "./png/crc"
 
@@ -17,6 +19,67 @@ export function fixture(name: string): Uint8Array {
 /** The pixels a reader must give of a fixture, as 8-bit RGBA. */
 export function expected(name: string): Uint8Array {
   return bytesAt(`./fixtures/expected/${name}.rgba`)
+}
+
+/** The words ffprobe gives for a frame of each layout the package reads, by the layout's name. */
+export const FRAME_WORDS: Readonly<Record<string, FrameWords>> = {
+  gray: { layout: "gray" },
+  argb: { layout: "argb" },
+  bgra: { layout: "bgra" },
+  gbrap: { layout: "gbrap", matrix: "bt470bg", siting: "center" },
+  yuvj444p: { layout: "yuvj444p", range: "pc", matrix: "bt470bg", siting: "center" },
+  yuvj422p: { layout: "yuvj422p", range: "pc", matrix: "bt470bg", siting: "center" },
+  yuvj420p: { layout: "yuvj420p", range: "pc", matrix: "bt470bg", siting: "center" },
+  yuv420p: { layout: "yuv420p", range: "tv", matrix: "bt470bg" },
+  yuva420p: { layout: "yuva420p", range: "tv", matrix: "bt470bg" },
+}
+
+/** The layout that the words for a layout's name give. */
+export function frameLayout(name: string): FrameLayout {
+  const read = layoutOf(FRAME_WORDS[name])
+  if ("unknown" in read) throw new Error(read.unknown)
+  return read.layout
+}
+
+/** Where `fixtures/frames/` is, from this directory. */
+const FRAME_FIXTURES = "./fixtures/frames"
+
+/** The names of the pictures of `fixtures/frames/`, which the README of the fixtures describes. */
+export const FRAMES: string[] = readdirSync(new URL(`${FRAME_FIXTURES}/expected`, import.meta.url))
+  .map((name) => name.replace(/\.rgba$/, ""))
+  .sort()
+
+/** Where a file of `fixtures/frames/` is kept, by its path from there. */
+export function framePath(path: string): string {
+  return fileURLToPath(new URL(`${FRAME_FIXTURES}/${path}`, import.meta.url))
+}
+
+/** The bytes of a picture of `fixtures/frames/`. */
+export function framePicture(name: string): Uint8Array {
+  return bytesAt(`${FRAME_FIXTURES}/${name}`)
+}
+
+/** The planes a decoder wrote of a picture's first frame, with the name of the layout they are in. */
+export function framePlanes(name: string): { layout: string; planes: Uint8Array } {
+  const files = readdirSync(new URL(`${FRAME_FIXTURES}/planes`, import.meta.url))
+  const file = files.find((kept) => kept.startsWith(`${name}.`))
+  if (file === undefined) throw new Error(`No planes are kept of ${name}.`)
+  return { layout: file.slice(name.length + 1), planes: bytesAt(`${FRAME_FIXTURES}/planes/${file}`) }
+}
+
+/** Where the planes a decoder wrote of a picture's first frame are kept. */
+export function framePlanesPath(name: string): string {
+  return framePath(`planes/${name}.${framePlanes(name).layout}`)
+}
+
+/** Where what a build's ffprobe printed for a picture is kept. */
+export function frameProbePath(name: string, build: RecordedBuild = NEWEST): string {
+  return framePath(`ffprobe/${build}/${name}.json`)
+}
+
+/** The pixels that must come of a picture's planes, as 8-bit RGBA. */
+export function expectedFrame(name: string): Uint8Array {
+  return bytesAt(`${FRAME_FIXTURES}/expected/${name}.rgba`)
 }
 
 /** RGBA pixels, each as eight hexadecimal digits. */
