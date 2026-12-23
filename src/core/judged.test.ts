@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs"
 import type { FileHandle } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -49,6 +49,9 @@ describe("a file a call may read", () => {
       const file = await judged(path)
       expect(file.path).toBe(join(work, "letters"))
       expect(file.size).toBe(10)
+      // What the file was when it was opened is what a later look is held against.
+      expect(file.info.size).toBe(10n)
+      expect(file.info.ino).toBe(statSync(join(work, "letters"), { bigint: true }).ino)
       const { buffer } = await file.handle.read(Buffer.alloc(4), 0, 4, 3)
       expect(buffer.toString()).toBe("DEFG")
     }

@@ -17,6 +17,8 @@ export type JudgedFile = {
   path: string
   /** Its size in bytes when it was opened. */
   size: number
+  /** What the file was when it was opened: which file, how long, and when it was last written and changed. */
+  info: BigIntStats
   /** The open file. A tool reads it by reads that name their position, so the position of the open file stays. */
   handle: FileHandle
   /**
@@ -78,6 +80,7 @@ export async function openJudged(path: string, ctx: ReadableContext): Promise<Ju
   return {
     path: pathIn(place, [...place.names, name]),
     size: Number(first.info.size),
+    info: first.info,
     handle: first.handle,
     close() {
       closing ??= (async () => {
