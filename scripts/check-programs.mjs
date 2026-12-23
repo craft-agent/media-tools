@@ -2,10 +2,10 @@
 // the real ffprobe, ffmpeg and rsvg-convert. It checks what a call that writes leaves in its folder and what the
 // record read then says of it, what the `programs` command finds, what the programs give when they are run on
 // files the package judged, the pixels the package reads of each PNG, held to those the PNG specification gives
-// and to those ffmpeg decodes, and what the file read gives of every fixture and the image read of its fixtures.
-// A write and a run call the functions the tools call, from a bundle this script builds; a read runs the tool
-// through the built command line, as a harness does. The programs are those the package finds: on `PATH`, or
-// where the variables of their settings name them.
+// and to those ffmpeg decodes, and what the file read gives of every fixture and the image read of its fixtures
+// and of each picture's first frame. A write and a run call the functions the tools call, from a bundle this
+// script builds; a read runs the tool through the built command line, as a harness does. The programs are those
+// the package finds: on `PATH`, or where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
@@ -99,10 +99,13 @@ const IMAGE_EXPECTED = join(IMAGE_FIXTURES, "expected")
 /** The tool of the image read, and the method of it that measures. */
 const IMAGE_READ = "media_image_read"
 const MEASURE = "measure"
-/** The bytes of a pixel as 8-bit RGBA. */
+/** The bytes of a pixel as 8-bit RGBA, and the alpha of one that is opaque. */
 const RGBA_BYTES = 4
+const OPAQUE = 255
 /** Where a pixel's alpha is among its bytes: the last of them. */
 const ALPHA_AT = RGBA_BYTES - 1
+/** The programs a result names when a frame was decoded. */
+const DECODERS = ["ffprobe", "ffmpeg"]
 /** The kind a picture is read as, by the ending of its name, and the size every one of them has. */
 const FRAME_KINDS = { ".jpg": "jpeg", ".webp": "webp", ".gif": "gif" }
 const FRAME_SIZE = { width: 21, height: 13 }
@@ -717,6 +720,62 @@ async function checkMeasures(scratch) {
   }
 }
 
+/** What 8-bit RGBA pixels count: how many there are, how many by their alpha, and how many colors the opaque have. */
+function countsOf(rgba) {
+  const counts = { count: rgba.length / RGBA_BYTES, transparent: 0, partial: 0, opaque: 0 }
+  const colors = new Set()
+  for (let at = 0; at < rgba.length; at += RGBA_BYTES) {
+    const alpha = rgba[at + ALPHA_AT]
+    if (alpha === 0) counts.transparent++
+    else if (alpha < OPAQUE) counts.partial++
+    else {
+      counts.opaque++
+      colors.add((rgba[at] << 16) | (rgba[at + 1] << 8) | rgba[at + 2])
+    }
+  }
+  return { ...counts, distinct: colors.size }
+}
+
+/**
+ * The image read on every picture whose first frame is kept, through the built command line: its result names the
+ * build of each program that read the file, and its counts are those of the pixels kept for the frame, which this
+ * script takes on its own.
+ */
+async function checkFrameMeasures(scratch) {
+  const dir = join(scratch, "frames")
+  mkdirSync(dir)
+  for (const name of keptPixels(FRAME_PIXELS)) {
+    const checkName = `${IMAGE_READ} measures the first frame of ${name}, and names the builds that read it`
+    await subject(checkName, () => {
+      copyFileSync(join(FRAMES, name), join(dir, name))
+      const printed = readThrough(dir, IMAGE_READ, { method: MEASURE, path: name })
+      const result = printed.result ?? {}
+      const given = {
+        decoded_by: result.pixels?.decoded_by,
+        count: result.pixels?.count,
+        transparent: result.alpha?.transparent,
+        partial: result.alpha?.partial,
+        opaque: result.alpha?.opaque,
+        distinct: result.colors?.distinct,
+      }
+      const kept = readFileSync(join(FRAME_PIXELS, `${name}${PIXELS_ENDING}`))
+      const expected = { decoded_by: "ffmpeg", ...countsOf(kept) }
+      const named =
+        Array.isArray(result.programs) &&
+        DECODERS.every((decoder) =>
+          result.programs.some(
+            (program) => program?.name === decoder && typeof program.version === "string" && program.version !== "",
+          ),
+        )
+      check(
+        checkName,
+        isDeepStrictEqual(given, expected) && named,
+        JSON.stringify({ given, expected, programs: result.programs, error: printed.error }),
+      )
+    })
+  }
+}
+
 /** The names a folder holds, sorted. */
 function namesIn(dir) {
   return readdirSync(dir).sort()
@@ -922,6 +981,7 @@ async function main() {
     await checkRuns(lib, scratch, work)
     await checkFixtures(scratch)
     await checkMeasures(scratch)
+    await checkFrameMeasures(scratch)
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
