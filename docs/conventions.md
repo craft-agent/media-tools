@@ -1090,6 +1090,9 @@ How a header, the pixels and the samples are read:
   container holds is read from it afterwards. A file whose bytes fit no kind,
   or more than one, is refused as `invalid_argument`, and nothing of it
   reaches a result. A kind joins the list here first, with what tells it.
+  The record read is the one read that asks for no kind: it hashes the files
+  of a folder, of whatever kind they are, and reads `record.json` as a record
+  and as nothing else.
 - **Each kind has one rule, and a result names the kind by the word beside
   it:**
 
@@ -1163,7 +1166,9 @@ How a header, the pixels and the samples are read:
   told: a part of the path that cannot be looked at refuses the directory,
   and so does a link on its way that leads nowhere, since nothing is made
   through a link. Two names still to be made that differ only in case or in
-  how a letter is written are taken for one, since a volume may fold them.
+  how a letter is written are taken for one, since a volume may fold them:
+  also where a letter has several forms in a case, as `ſ` is an `s` and `ß`
+  is `ss` on a volume that folds case.
   Another place a volume is mounted at stands above no path as it is spelled,
   and is not told to hold what the volume holds.
 - **Below the output directory a call writes by names alone, and the system
@@ -1342,9 +1347,74 @@ How a header, the pixels and the samples are read:
 - **Verifying a record hashes and compares, and nothing more.**
   `media_record_read` says which files of a folder match their record, which
   differ, which are missing and which the record does not name, and whether
-  the record itself is well formed. A record is read as data: a name in it
-  that would leave its folder makes it malformed. The read measures nothing
+  the record itself is well formed. A file differs in its size, in its bytes,
+  or in being no plain file: a size is compared first, and a file is hashed
+  only where it is as long as the record says. The read measures nothing
   again and renders nothing again.
+- **A folder is reached as a file is, and read by names alone.** The folder
+  is spelled inside a directory a call may read, no name on the way to it is
+  a link, and neither is its own. The record and each file it names are
+  looked at in that folder by their names, a link never followed, and what is
+  seen to be no plain file is not opened: a link under a name is told as a
+  link, whatever it leads to, and nothing is read through it. A plain file is
+  opened by an open that follows no link and waits for nothing, and is told
+  again by what was opened, since a name can come to hold something else
+  between the look and the open. On Linux the folder is held open and read
+  through the name the system keeps for it, wherever its path comes to lead.
+  On macOS the folder is listed and its files are opened by its path: it is
+  told to be the folder that was reached before it is listed, when a listing
+  ends, however it ends, and after each open, and one that came to be another
+  fails the call as `stale`. A folder that is another one between two such
+  looks and the same again is not told, so what is promised there holds
+  against what a path leads to, never against a process that swaps a folder
+  and puts it back while a call reads it.
+- **A record is read as data, whoever wrote it.** It is well formed when it
+  is JSON in a record's form, within a record's bounds and of a version this
+  package knows. A name in it that would leave its folder is no name of a
+  file, so it makes the record malformed, and of a malformed record no file
+  is compared. The record is hashed to its end whatever its length, so its
+  hash is given also where it is no record, and read as one only within the
+  bytes a record takes.
+- **A folder without a record is a result, never an error.** `record.state`
+  says what the folder holds under the record's name: a record, a file that
+  is none, nothing, or what is no plain file. A call that made its folder
+  and did not finish leaves it with no record, and so does whoever takes a
+  record away: the read says what is there, never how it came to be. What
+  such a folder is held against is nothing, so the parts that hold a folder
+  against its record are left out, with the reason under `absent`.
+- **What does not match comes first, and the counts stay whole.** `files`
+  lists the files that do not match before those that do, each group in the
+  record's order, and `match_count` beside `file_count` says whether every
+  file matches, whatever `limit` cut. A file that could not be read and one
+  the call's time did not reach are neither a match nor a difference: each
+  says so in its place, and `failed` or `not_run` counts them. A name the
+  record does not spell is none of its files, except where it is one of them
+  under the spelling a volume gave it: on a volume that folds case, one file
+  answers to both spellings and the folder lists it once. So a name that
+  differs from the record's only in case or in how a letter is written is the
+  record's where the folder does not list the record's own spelling beside it
+  and the name holds the very thing that was found under that spelling, by
+  what it is. A second name of a file, whatever it is spelled like, is a name
+  the record does not name, and so is a spelling a volume takes for the
+  record's by another rule than case and form: it is listed beside the file
+  that matched. The names the record does not name are listed in the
+  folder's order.
+- **A file is compared as it is read in the call.** A size first, and the
+  SHA-256 where the file is as long as the record says. A file that comes to
+  another length while it is read differs in its size, and the reading stops
+  at one that has more bytes than the record names, whose size is then not
+  told. One that is written to as it is read is hashed as the read found it:
+  a verification says what a file held when it was read, never that the file
+  stood still.
+- **A source is told by its bytes.** A record names a source by its file's
+  own name and its hash, never by where it lay, so a caller that asks whether
+  a file it has is still a source names the file, and the read says which of
+  the record's sources it is, or that it is none: a size first, and the hash
+  where a source is as long. The file is as long as it is when it is
+  compared, and is held against the sources that are as long as what was read
+  of it. The files are judged as any file a call reads before anything is
+  compared, and one that is refused there fails the call, which says which
+  one; one that was opened and cannot be read afterwards is `unread`.
 - **A record is the tool's statement, never an approval.** It says which
   bytes were made from which, by which arguments and programs, and verifying
   shows that the files are still those bytes. Neither says who agreed to a
@@ -1611,14 +1681,29 @@ decodes.
   none of them: it is held by the call's time, gives what it counted up to
   there, and its run may print 1 GiB of lines, which are some ten million
   frames. What the decoder had said when the time stopped it is not carried.
-- **A call reads at most 100 files and writes at most 100.** More is refused
-  as `invalid_argument`, naming the limit, rather than done in part: a call
-  that dropped a file without a word would read as a call that took them all.
+- **A call is given at most 100 files to read, and writes at most 100.** More
+  is refused as `invalid_argument`, naming the limit, rather than done in
+  part: a call that dropped a file without a word would read as a call that
+  took them all.
   A tool refuses such a call from its arguments. The code every writer goes
   through holds the same two numbers, and there one more is a tool's mistake.
 - **A source is hashed whole, whatever its length**, within the call's time:
   256 MiB take about a tenth of a second, and the hashing stops between two
   reads once the time has passed.
+- **A verification reads one folder**: its record, the files the record
+  names, which are at most 100, and beside them at most 100 files a caller
+  names against the record's sources. A file is hashed where it is as long as
+  what it is held against, whole and within the call's time. The folder and
+  the files a caller names are judged first, whatever the time, since a call
+  whose argument is refused fails. The time is then looked at before each
+  part is begun, which are the record, each file, the listing and each given
+  file, and within a part between two reads of a file and between two names
+  of the folder. A part that is not begun and one that is not ended in time
+  are listed in `not_run`, also where that is everything, and what a step
+  that was already asked found is still said. A folder with a record that is
+  well formed is listed to its end, whatever it holds, to count the names the
+  record does not name; where it could not be, the count is left out and
+  `failed` or `not_run` says so.
 - **A record takes at most 1,048,576 bytes, holds at most 20,000 values and
   nests at most 32 levels.** It names at most 100 sources and 100 files, each
   in some 150 bytes and four values, and the rest is what the tool states:
