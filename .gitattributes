@@ -5,3 +5,8 @@ src/core/file/fixtures/ffmpeg/** linguist-generated
 src/core/file/fixtures/expected/** linguist-generated
 # The pixels a reader must give of a fixture, as raw bytes: none of them is a line of text.
 src/core/pixels/fixtures/expected/** binary
+# What a build of ffprobe printed for a frame fixture, kept as it printed it.
+src/core/pixels/fixtures/frames/ffprobe/** linguist-generated
+# The bytes a decoder wrote of a frame, and the pixels a reader must make of them: neither is text.
+src/core/pixels/fixtures/frames/planes/** binary
+src/core/pixels/fixtures/frames/expected/** binary
