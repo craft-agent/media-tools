@@ -1,0 +1,87 @@
+{
+  "arguments": {
+    "key_colors": [
+      { "hex": "#00ff00", "max_pixels": 0 },
+      { "hex": "#00ff00", "tolerance": 4, "max_pixels": 4 }
+    ]
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "png",
+    "size_bytes": 120,
+    "width": 25,
+    "height": 16,
+    "pixels": { "count": 400, "decoded_by": "package", "frame": "still" },
+    "alpha": {
+      "transparent": 240,
+      "partial": 48,
+      "opaque": 112,
+      "mean": 86.76,
+      "box": {
+        "x": 3,
+        "y": 2,
+        "width": 16,
+        "height": 10,
+        "margins": { "left": 3, "top": 2, "right": 6, "bottom": 4 },
+        "offset": { "x": -1.5, "y": -1 }
+      }
+    },
+    "colors": {
+      "distinct": 2,
+      "list": [
+        { "hex": "#c85028", "pixels": 109 },
+        { "hex": "#00ff00", "pixels": 3 }
+      ]
+    },
+    "key_colors": [
+      {
+        "hex": "#00ff00",
+        "tolerance": 0,
+        "opaque": 3,
+        "partial": 0,
+        "box": {
+          "x": 7,
+          "y": 5,
+          "width": 6,
+          "height": 5,
+          "margins": { "left": 7, "top": 5, "right": 12, "bottom": 6 },
+          "offset": { "x": -2.5, "y": -0.5 }
+        },
+        "first": [
+          { "x": 7, "y": 5 },
+          { "x": 8, "y": 5 },
+          { "x": 12, "y": 9 }
+        ]
+      },
+      {
+        "hex": "#00ff00",
+        "tolerance": 4,
+        "opaque": 3,
+        "partial": 1,
+        "box": {
+          "x": 7,
+          "y": 2,
+          "width": 6,
+          "height": 8,
+          "margins": { "left": 7, "top": 2, "right": 12, "bottom": 6 },
+          "offset": { "x": -2.5, "y": -2 }
+        },
+        "first": [
+          { "x": 10, "y": 2 },
+          { "x": 7, "y": 5 },
+          { "x": 8, "y": 5 },
+          { "x": 12, "y": 9 }
+        ]
+      }
+    ],
+    "thresholds": [
+      { "name": "key_colors.max_pixels", "of": "#00ff00", "given": 0, "measured": 3, "met": false },
+      { "name": "key_colors.max_pixels", "of": "#00ff00", "given": 4, "measured": 4, "met": true }
+    ],
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  }
+}

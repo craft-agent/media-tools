@@ -10,3 +10,5 @@ src/core/pixels/fixtures/frames/ffprobe/** linguist-generated
 # The bytes a decoder wrote of a frame, and the pixels a reader must make of them: neither is text.
 src/core/pixels/fixtures/frames/planes/** binary
 src/core/pixels/fixtures/frames/expected/** binary
+# What the image read gives of a fixture by its kept call, written by the read itself.
+src/core/image/fixtures/expected/** linguist-generated

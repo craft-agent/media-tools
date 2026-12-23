@@ -1,0 +1,62 @@
+{
+  "arguments": {
+    "alpha_at_least": 255,
+    "backdrops": ["#ffffff", "#000000"],
+    "min_margin": 3,
+    "max_offset": 1,
+    "min_contrast": 4.5,
+    "max_size_bytes": 1024
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "png",
+    "size_bytes": 103,
+    "width": 25,
+    "height": 16,
+    "pixels": { "count": 400, "decoded_by": "package", "frame": "still" },
+    "alpha": {
+      "transparent": 240,
+      "partial": 48,
+      "opaque": 112,
+      "mean": 86.76,
+      "box": {
+        "x": 3,
+        "y": 2,
+        "width": 16,
+        "height": 10,
+        "margins": { "left": 3, "top": 2, "right": 6, "bottom": 4 },
+        "offset": { "x": -1.5, "y": -1 }
+      },
+      "box_at_least": {
+        "x": 4,
+        "y": 3,
+        "width": 14,
+        "height": 8,
+        "margins": { "left": 4, "top": 3, "right": 7, "bottom": 5 },
+        "offset": { "x": -1.5, "y": -1 },
+        "alpha": 255
+      }
+    },
+    "colors": { "distinct": 1, "list": [{ "hex": "#c85028", "pixels": 112 }] },
+    "contrast": {
+      "method": "wcag_2",
+      "hex": "#c85028",
+      "against": [
+        { "backdrop": "#ffffff", "ratio": 4.531 },
+        { "backdrop": "#000000", "ratio": 4.633 }
+      ]
+    },
+    "thresholds": [
+      { "name": "max_size_bytes", "given": 1024, "measured": 103, "met": true },
+      { "name": "min_margin", "of": "box_at_least", "given": 3, "measured": 3, "met": true },
+      { "name": "max_offset", "of": "box_at_least", "given": 1, "measured": 1.5, "met": false },
+      { "name": "min_contrast", "of": "#ffffff", "given": 4.5, "measured": 4.531, "met": true },
+      { "name": "min_contrast", "of": "#000000", "given": 4.5, "measured": 4.633, "met": true }
+    ],
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": []
+  }
+}

@@ -61,3 +61,29 @@ So its pixels have five colors: three of them in 12 pixels each, the third
 stripe's in 11, and the fifth in 1. Against the four stripes' colors as a
 palette, one pixel is off: the one at (5, 3), whose distance from the nearest
 of them is 9 by the largest difference of a channel.
+
+## What the read gives
+
+`expected/<file>.json` is a kept call of one file above: under `arguments`
+what `media_image_read` is asked of it beside its path, and under `result`
+what `measure` then gives. Between them the three calls ask for every measure
+and give every threshold. A result is held without its `path` and its `note`,
+which say where the file is and what a result is.
+
+No program reads a PNG, so what is kept is every machine's. Two checks read
+these files:
+
+- `../read.fixtures.test.ts` measures each file by its kept call and holds
+  the result to what is kept.
+- `scripts/check-programs.mjs` does the same through the built command line,
+  under Node.js and under Bun, on macOS and on Linux, and holds the path to
+  the copy's own.
+
+The rules above say what each number must be; these files hold the whole of
+a result to one reading of it. No line of them is written by hand. After a
+file or what a result holds has changed, write them again and lay them out:
+
+```sh
+bun -e 'import { writeKept } from "./src/core/image/expected.testing"; await writeKept()'
+pnpm exec prettier --write src/core/image/fixtures/expected
+```
