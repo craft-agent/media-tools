@@ -4,6 +4,7 @@ import { sourceOfBytes } from "../../file/source"
 import { readPngPixels } from "../../pixels/png"
 import type { Rgba } from "../../pixels/rgba"
 import type { Box } from "../box"
+import { EditRefusal } from "./refusal"
 import type { ScaleRule, WeighingRule } from "./weights"
 
 /** A case that gives pixels: the name they are kept under, and their size. */
@@ -23,6 +24,8 @@ export type Cases = {
   }[]
   nearest: { from: number; to: number; pixels: number[] }[]
   scale: (Kept & { source: string; rule: ScaleRule; to: Size; window?: Box })[]
+  crop: (Kept & { source: string; box: Box })[]
+  trim: (Kept & { source: string; at_least: number; box: Box })[]
 }
 
 /** The bytes of a file whose path is given from this directory. */
@@ -40,4 +43,15 @@ export async function sourcePicture(name: string): Promise<Rgba> {
 /** The picture an operation must give of a case. */
 export function expectedPicture({ expected, width, height }: Kept): Rgba {
   return { width, height, data: bytesAt(`./fixtures/expected/${expected}.rgba`) }
+}
+
+/** The refusal a step throws. */
+export function refusalFrom(step: () => unknown): EditRefusal {
+  try {
+    step()
+  } catch (error) {
+    if (error instanceof EditRefusal) return error
+    throw error
+  }
+  throw new Error("Nothing was refused.")
 }
