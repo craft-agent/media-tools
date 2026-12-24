@@ -809,8 +809,8 @@ The terms mean one thing in every tool:
   clockwise by 0, 90, 180 or 270 degrees. The eight pairs are the turns and
   the flips that keep a picture on its grid, and are what the Exif data of a
   JPEG numbers from 1 to 8. A result gives the orientation a file gives with
-  the size as shown that follows from it, and a file that gives none is shown
-  as stored.
+  the size as shown that follows from it, and a file whose orientation is
+  read and that gives none is shown as stored.
 - **A video's orientation is read from its display matrix, by the package.**
   The four numbers of the matrix that turn and flip tell which of the eight
   it is. `ffprobe` also prints a rotation in degrees, which is the same for a
@@ -1065,7 +1065,11 @@ How a picture is changed:
   image writes it as stored unless the call lists the turn, since the
   operations are the caller's and a turn is one of them. What is written
   carries no orientation, so the result gives the one the file gave and says
-  whether the picture was written as stored or as shown.
+  whether the picture was written as stored or as shown. The orientation is
+  the one the package reads from the file, which among the images is a
+  JPEG's. A picture of a kind whose orientation is not read is turned by
+  none, and its result says it was written as stored: what was not read is
+  not said to have been applied.
 - **A crop keeps a box of the picture, and a trim the box around what
   shows.** A crop's box lies inside the picture as it is at that step. One
   that does not is refused, naming the picture's size there, and nothing is
