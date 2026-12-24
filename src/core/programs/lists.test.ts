@@ -32,6 +32,16 @@ describe("the version a build gives", () => {
     expect(parseVersion("ffmpeg", "ffmpeg version ")).toBeUndefined()
     expect(parseVersion("ffmpeg", "usage: ffmpeg [options]\nffmpeg version 8.1.2\n")).toBeUndefined()
   })
+
+  test("is one word that names no directory, or none", () => {
+    for (const word of ["/opt/builds/ffmpeg", "8.1.2/local", "C:\\builds\\8.1.2"]) {
+      expect([word, parseVersion("ffmpeg", `ffmpeg version ${word} Copyright\n`)]).toEqual([word, undefined])
+    }
+    expect(parseVersion("ffmpeg", "ffmpeg version 7:6.1.1-3ubuntu5~esm1 Copyright\n")).toBe("7:6.1.1-3ubuntu5~esm1")
+    // No longer than a version is, so that what a build is found to be is what a record can name.
+    expect(parseVersion("ffmpeg", `ffmpeg version ${"v".repeat(200)} Copyright\n`)).toBe("v".repeat(200))
+    expect(parseVersion("ffmpeg", `ffmpeg version ${"v".repeat(201)} Copyright\n`)).toBeUndefined()
+  })
 })
 
 describe("the protocols a build lists", () => {

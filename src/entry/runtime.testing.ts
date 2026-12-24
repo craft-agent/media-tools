@@ -2,7 +2,7 @@ import { expect } from "bun:test"
 import { z } from "zod"
 import { defineTool, type ToolContext } from "../core"
 import { PROJECT } from "../project"
-import type { RuntimeOptions } from "./runtime"
+import { PACKAGE_VERSION, type RuntimeOptions } from "./runtime"
 
 /** The environment every entry point is given in its tests: a marker that tells it from `process.env`. */
 export function runtimeFixture(): Required<RuntimeOptions> {
@@ -31,10 +31,11 @@ export function runtimeProbe() {
       return { marker: ctx.runtime!.env.MARKER! }
     },
   })
-  /** Expects the context to carry the package's command line and the injected environment. */
+  /** Expects the context to carry the package's command line, the injected environment and the package's version. */
   function check(ctx: ToolContext) {
     expect(ctx.runtime?.cli).toBe(PROJECT.cli)
     expect(ctx.runtime?.env).toBe(options.env)
+    expect(ctx.runtime?.version).toBe(PACKAGE_VERSION)
   }
   return { options, spec, targets, executions, check }
 }

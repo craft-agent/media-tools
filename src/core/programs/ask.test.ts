@@ -121,11 +121,21 @@ describe("how a program is started for a question", () => {
 
   test("as a script that the system tells its own path, whatever name it was found by", async () => {
     mkdirSync(join(place.root, "cellar"))
-    const real = fakeProgram(join(place.root, "cellar"), "launcher", 'echo "ffmpeg version $0"')
+    const seen = join(place.root, "seen")
+    const script = `echo "$0" > "${seen}"; echo "ffmpeg version 1"`
+    const real = fakeProgram(join(place.root, "cellar"), "launcher", script)
     symlinkSync(real, join(place.bin, "ffmpeg"))
     const program = await findProgram("ffmpeg", contextOf(place))
     if ("missing" in program) throw new Error("the fixture was not found")
-    expect(await askVersion(program, await basicsOf(contextOf(place)))).toEqual({ answer: real })
+    expect(await askVersion(program, await basicsOf(contextOf(place)))).toEqual({ answer: "1" })
+    expect(readFileSync(seen, "utf8")).toBe(`${real}\n`)
+  })
+
+  test("for a version that is one word and names no directory: a path in its place is no answer", async () => {
+    const program = found("ffmpeg", fakeProgram(place.bin, "ffmpeg", 'echo "ffmpeg version $0 Copyright"'))
+    expect(await askVersion(program, await basicsOf(contextOf(place)))).toEqual({
+      noAnswer: "ffmpeg did not say its version.",
+    })
   })
 
   test("in the root, never in the working directory", async () => {

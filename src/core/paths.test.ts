@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { isInTree, isWithin, treeOf } from "./paths"
+import { folded, isInTree, isWithin, treeOf } from "./paths"
 
 let root: string
 
@@ -85,5 +85,43 @@ describe("a tree", () => {
     const renamed = { ...tree, path: join(real, "another-name") }
     expect(await isInTree(join(real, "inside", "deeper"), renamed)).toBe(true)
     expect(await isInTree(join(real, "outside"), renamed)).toBe(false)
+  })
+})
+
+describe("folded", () => {
+  test("takes for one the names a volume that folds case and form takes for one", () => {
+    // Each pair was found to be one file on such a volume: a name stored as the first is opened by the second.
+    for (const [stored, asked] of [
+      ["STILL.PNG", "still.png"],
+      ["e\u0301.png", "\u00e9.png"],
+      ["\u017ftill.png", "still.png"],
+      ["\ufb06ill.png", "still.png"],
+      ["\u00dfa.png", "ssa.png"],
+      ["\u1e9ea.png", "ssa.png"],
+      ["\u212aeep.png", "keep.png"],
+      ["\u0130.png", "i\u0307.png"],
+      ["\u03a3.png", "\u03c2.png"],
+    ] as const) {
+      expect([stored, folded(stored) === folded(asked)]).toEqual([stored, true])
+    }
+    expect(folded("still-0001.png")).toBe("still-0001.png")
+    expect(folded("still-0001.png")).not.toBe(folded("still-0002.png"))
+  })
+
+  test("is the same for a character in each of its cases and forms, whichever character it is", () => {
+    const open: string[] = []
+    for (let point = 0; point <= 0x10ffff; point++) {
+      // Half of a pair is no character.
+      if (point >= 0xd800 && point <= 0xdfff) continue
+      const one = String.fromCodePoint(point)
+      const others = [one.toUpperCase(), one.toLowerCase(), one.normalize("NFD"), one.normalize("NFC")]
+      if (others.every((other) => other === one)) continue
+      // Alone, between two letters and at the end of a word, where a letter can take another form.
+      for (const word of [(text: string) => text, (text: string) => `a${text}b`, (text: string) => `a${text}`]) {
+        const cased = [word(one).toUpperCase(), word(one).toLowerCase(), ...others.map(word)]
+        if (cased.some((other) => folded(other) !== folded(word(one)))) open.push(point.toString(16))
+      }
+    }
+    expect(open).toEqual([])
   })
 })

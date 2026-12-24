@@ -1,6 +1,20 @@
 import { realpath, stat } from "node:fs/promises"
 import { dirname, isAbsolute, relative, sep } from "node:path"
 
+/**
+ * A name as a volume that folds case and form takes it: taken apart into letters and their marks, and its
+ * letters brought to one case by way of the other, so that a letter with several forms in a case comes out as
+ * one. `ſ` comes out as `s`, `ß` and `ẞ` as `ss`, and `ς` as `σ`, which a single change of case leaves apart.
+ * Two names that are alike under it may be one name on such a volume: what was judged to lie apart must still
+ * lie apart there, and one file can be found under either.
+ *
+ * It takes for one whatever differs only in case or form, and at times more than a volume does. A volume that
+ * takes two names for one by another rule, such as characters it passes over, is not followed in that.
+ */
+export function folded(name: string): string {
+  return name.normalize("NFD").toLowerCase().toUpperCase().toLowerCase().normalize("NFD")
+}
+
 /** Whether the real path `path` is the real path `root` or inside it. Neither is resolved here. */
 export function isInside(path: string, root: string): boolean {
   const from = relative(root, path)

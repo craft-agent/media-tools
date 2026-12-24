@@ -1,10 +1,13 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { spawnSync } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { PLUGIN_NAME } from "./package-name.mjs"
 
 const SERVER = fileURLToPath(new URL("../dist/mcp.js", import.meta.url))
+/** The version the build writes into each bundle: the server reports it, and a record names it. */
+const { version: VERSION } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
 const EXIT_USAGE = 2
 const UNKNOWN_TOOL = "unknown_nonexistent_read"
 
@@ -12,11 +15,12 @@ async function listTools() {
   const client = new Client({ name: "smoke", version: "0.0.0" })
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [SERVER] }))
   try {
-    const serverName = client.getServerVersion()?.name
+    const { name: serverName, version } = client.getServerVersion() ?? {}
     if (serverName !== PLUGIN_NAME)
       throw new Error(`Expected the server to be named ${PLUGIN_NAME}, got ${serverName}.`)
+    if (version !== VERSION) throw new Error(`Expected the server to report version ${VERSION}, got ${version}.`)
     const { tools } = await client.listTools()
-    console.log(`The MCP server ${serverName} lists ${tools.length} tools.`)
+    console.log(`The MCP server ${serverName} ${version} lists ${tools.length} tools.`)
 
     const result = await client.callTool({ name: UNKNOWN_TOOL })
     const [block] = result.content

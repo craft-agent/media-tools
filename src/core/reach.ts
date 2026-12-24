@@ -7,31 +7,31 @@ import { keptRefusal, pathIn, type Place } from "./readable"
  * How every file is opened: for reading, and without waiting on a pipe that has no writer, so what is not a plain
  * file is told apart once it is open instead of hanging the open.
  */
-const READ = constants.O_RDONLY | constants.O_NONBLOCK
+export const READ = constants.O_RDONLY | constants.O_NONBLOCK
 
 /**
  * macOS: an open told this follows no link anywhere on the way, and fails where one is. `node:fs` does not name
  * the flag, and the system refuses it beside `O_NOFOLLOW`.
  */
-const O_NOFOLLOW_ANY = 0x20000000
+export const O_NOFOLLOW_ANY = 0x20000000
 
 /**
  * macOS: an open told this gives a directory to search alone, and asks no leave to read it. `node:fs` does not
  * name the flag, which is `O_EXEC` with `O_DIRECTORY`.
  */
-const O_SEARCH = 0x40100000
+export const O_SEARCH = 0x40100000
 
 /**
  * Linux: an open told this gives the place alone: nothing is read through it, and it asks no leave to read a
  * directory. `node:fs` does not name the flag.
  */
-const O_PATH = 0o10000000
+export const O_PATH = 0o10000000
 
 /**
  * Linux: where a process's open files go by their number, each a name for the open file itself. `/dev/fd` leads to
  * the directory procfs keeps of the process, and is the name this package hands a program its files by as well.
  */
-const HELD = "/dev/fd"
+export const HELD = "/dev/fd"
 
 /** A plain file that was opened, with what it is. */
 export type Reached = { handle: FileHandle; info: BigIntStats }
@@ -60,7 +60,7 @@ export function unread(): ToolError {
 }
 
 /** The refusal of every file on a system that cannot open one by its names alone. */
-function noWay(): ToolError {
+export function noWay(): ToolError {
   return new ToolError(
     "upstream_error",
     "This system gives no way to open a file without following a link on the way to it, so no file is read. On Linux, /proc must be mounted and /dev/fd lead to it.",
@@ -68,7 +68,7 @@ function noWay(): ToolError {
 }
 
 /** Refuses a directory that is one the tools keep their own files in, told by what it is. */
-function refuseKept(dir: BigIntStats, place: Place): void {
+export function refuseKept(dir: BigIntStats, place: Place): void {
   if (place.kept.some((tree) => tree.device === dir.dev && tree.number === dir.ino)) throw keptRefusal()
 }
 
@@ -81,7 +81,7 @@ function refusalOf(error: unknown, link: () => ToolError): ToolError {
 }
 
 /** What an open file or directory is; one the system does not tell of is one that could not be read. */
-async function told(handle: FileHandle): Promise<BigIntStats> {
+export async function told(handle: FileHandle): Promise<BigIntStats> {
   return handle.stat({ bigint: true }).catch(() => {
     throw unread()
   })

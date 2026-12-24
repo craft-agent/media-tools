@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { PROJECT } from "../project"
-import { createToolRuntime } from "./runtime"
+import { PACKAGE_VERSION, UNBUILT_VERSION, createToolRuntime } from "./runtime"
 import { runtimeFixture } from "./runtime.testing"
 
 test("the runtime keeps the injected environment and reads nothing while it is made", () => {
@@ -22,4 +22,7 @@ test("the defaults are the package's command line and the process environment", 
   const runtime = createToolRuntime()
   expect(runtime.cli).toBe(PROJECT.cli)
   expect(runtime.env === process.env).toBe(true)
+  // The source runs as it is here, so the version is the one no release has.
+  expect(runtime.version).toBe(UNBUILT_VERSION)
+  expect(PACKAGE_VERSION).toBe(UNBUILT_VERSION)
 })
