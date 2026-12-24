@@ -84,7 +84,8 @@ as one block is an element like any other, and its entries are in
   - Tell: the line runs below the words. A **marker highlight** puts a band
     of color behind them.
 - **gradient sweep text**（光が走る文字）. A patch of brightness travels
-  through the lettering of a word.
+  through the lettering of a word. It is a **light sweep** kept to the
+  letters.
   - Feel: by its values.
   - For: drawing the eye to a word for a moment.
   - Tell: the light passes through the shapes of the letters, and is not
