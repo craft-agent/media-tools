@@ -93,12 +93,12 @@ bounds. Where each harness reads them:
 ## Skills and toolsets
 
 Each media toolset comes with a skill that tells an agent how to use its
-tools. A skill names its toolset under `metadata` in its frontmatter
+tools. Such a skill names its toolset under `metadata` in its frontmatter
 (`metadata: { toolset: <name> }`, written as a block). OpenCode V2 and Hermes
 register it only when the settings register at least one of that toolset's
 tools, so a profile with the toolset off, or with all its tools removed, does
-not see it; a skill without a toolset is always registered. Claude Code,
-Codex, Grok Build and Antigravity install the skill folder whole and pass the
-settings only to the MCP server, so they list every skill whatever the
-settings select. OpenCode V1 registers no skills, and its copied skills are
-all listed too.
+not see it; a skill without a toolset, as each craft skill is, is always
+registered. Claude Code, Codex, Grok Build and Antigravity install the skill
+folder whole and pass the settings only to the MCP server, so they list every
+skill whatever the settings select. OpenCode V1 registers no skills, and its
+copied skills are all listed too.

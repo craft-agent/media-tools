@@ -65,7 +65,7 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
-The other media tools and skills are being built, and no media tool is
+The other media tools and their skills are being built, and no media tool is
 released yet. A tool that measures saves no file, so `read_only` leaves every
 measure and takes only the tools that write:
 
@@ -75,8 +75,23 @@ measure and takes only the tools that write:
 | `video` | pull stills and a contact sheet from a video; write a clip from a range of one, with or without its sound, at the size, rate and format asked; join clips under one soundtrack, with captions; check pixel-exact video against its grid | new stills and videos, under one directory |
 | `audio` | edit and convert a sound; render a mix from a timeline; synthesize a sound from a description                                                                                                                                           | new sounds, under one directory            |
 
-Skills that need no tool are planned beside them, holding craft knowledge for
-directing and revising an image, a clip or a sound.
+Skills that need no tool hold craft knowledge for directing and revising an
+image, a clip or a sound. They belong to no toolset, so no selection of
+toolsets leaves them out:
+
+- **Creative direction** (`media-creative-direction`): finding a direction,
+  saying it so that the result can be checked, and testing why a result
+  falls short.
+- **Visual craft** (`media-visual-craft`): carrying an effect out in a still
+  picture: composition, type, text set in Japanese, surface and light,
+  symbols and characters, sets of assets, and a brief for a generated image.
+- **Motion craft** (`media-motion-craft`): carrying an effect out in time:
+  timing and spacing, continuity, an interface in a produced piece,
+  explanation and performance, a brief for a generated shot, and the review
+  of motion.
+- **Sound craft** (`media-sound-craft`): carrying an effect out in sound:
+  the design of a sound, composition, arrangement, a spoken performance,
+  speech in Japanese, a brief for generated audio, and review by listening.
 
 The tools measure and transform, and never judge a look or a sound: a size, a
 byte cap and a loudness target reach a tool as arguments. They read local
@@ -86,14 +101,14 @@ files only, call no generation model, and run `ffmpeg`, `ffprobe` and
 to see what the package finds of them.
 
 [`docs/tools.md`](docs/tools.md) lists every tool with what it does and its
-write class.
+write class, and the craft skills.
 
 ## Documentation
 
 | Document                           | What it covers                                                                |
 | ---------------------------------- | ----------------------------------------------------------------------------- |
 | [Install](docs/install.md)         | every harness's install steps and what to know after installing               |
-| [Tools](docs/tools.md)             | every tool, by toolset, with what it does and its write class                 |
+| [Tools](docs/tools.md)             | every tool with what it does and its write class; the craft skills            |
 | [Programs](docs/programs.md)       | the programs the tools run, installing them, and seeing what was found        |
 | [Settings](docs/settings.md)       | the settings, their flags and variables, and where each harness reads them    |
 | [Permissions](docs/permissions.md) | which calls each harness asks about, and grants for writes no one can approve |

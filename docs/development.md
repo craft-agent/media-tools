@@ -107,9 +107,10 @@ A tool adds what a grant can also limit by declaring `bounds` and giving
 - `src/cli/` — the command line the Hermes plugin calls, built to `dist/cli.js`
   and run by `media-tools-cli`.
 - `src/hermes/`, `plugin.yaml` and `__init__.py` — the Hermes plugin.
-- `skills/` — one skill per toolset, `skills/<name>/SKILL.md`, which every
-  harness that takes skills loads from the package or plugin root; the native
-  plugins load only those of the toolsets that are on.
+- `skills/` — one skill per media toolset, and the craft skills that document
+  no tool, `skills/<name>/SKILL.md`, which every harness that takes skills
+  loads from the package or plugin root; the native plugins load a toolset's
+  skill only where that toolset is on.
 - `docs/` — the tool conventions and the pages the README links to.
 - `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`, `.mcp.json`,
   `.antigravity-plugin/` and `mcp_config.json` — the plugin manifests of the

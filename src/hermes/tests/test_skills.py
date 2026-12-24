@@ -79,6 +79,14 @@ class SkillsTest(FakeCliCase):
             self.assertRegex(name, r"^[a-zA-Z0-9_-]+$")
             self.assertTrue(path.is_file())
 
+    def test_with_no_toolset_on_the_repositorys_skills_that_document_no_tool_register(self) -> None:
+        ctx = StubContext()
+        skills.register_skills(ctx, ROOT / "skills", toolsets=set())
+        self.assertEqual(
+            [name for name, _, _ in ctx.skills],
+            ["creative-direction", "motion-craft", "sound-craft", "visual-craft"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

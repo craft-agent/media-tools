@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url"
 import { PROJECT } from "../project"
 import { ALL_TOOLS } from "../tools"
 import { readSkills } from "./skills"
-import { brokenLinks, names, proseOf } from "./skills.shipped.testing"
+import { NO_TOOL_SKILLS, brokenLinks, names, proseOf } from "./skills.shipped.testing"
 
 /**
  * What the conventions hold every skill the package ships to ("The skills"): the names none carries, links that
- * resolve inside the skill's own folder, and what a skill of a toolset says of its tools.
+ * resolve inside the skill's own folder, what a skill of a toolset says of its tools, that none ships a script, and
+ * which skills link to no toolset.
  */
 
 /** The folder of the skills the package ships. */
@@ -18,6 +19,13 @@ const SKILLS_DIR = fileURLToPath(new URL("../../skills/", import.meta.url))
 
 /** The toolset whose tools the skill of every other toolset names too. */
 const FILE_TOOLSET = "file"
+
+/**
+ * How the name of every file of the skills ends. A skill ships no script, and no list holds every kind of script:
+ * nothing but Markdown ships, so every file is held to that ending, and a file of another kind is let in here by
+ * its kind. Only the name is read, never what a file holds.
+ */
+const MARKDOWN_ENDING = ".md"
 
 /**
  * The names no skill carries, by what each is. The skills are delivered to every harness, so none says where it
@@ -88,7 +96,7 @@ describe("every file of the skills", () => {
   })
 
   test("keeps its links inside its skill, to files and headings that are there", () => {
-    const markdown = files.filter((path) => path.endsWith(".md"))
+    const markdown = files.filter((path) => path.endsWith(MARKDOWN_ENDING))
     expect(markdown.length).toBeGreaterThan(0)
     const broken = markdown.flatMap((path) => {
       const skillDir = join(SKILLS_DIR, inSkills(path).split(sep)[0]!)
@@ -105,6 +113,11 @@ describe("every file of the skills", () => {
         .map((id) => `${inSkills(path)}: ${id}`),
     )
     expect(stray).toEqual([])
+  })
+
+  test("has a name that ends as Markdown does, so no skill ships a script", () => {
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((path) => !path.endsWith(MARKDOWN_ENDING)).map(inSkills)).toEqual([])
   })
 })
 
@@ -144,6 +157,14 @@ describe("every skill", () => {
       .filter(({ skill, toolset }) => toolset !== undefined && !DATA_NOT_INSTRUCTIONS.test(skill.content))
       .map(({ skill }) => skill.id)
     expect(silent).toEqual([])
+  })
+})
+
+describe("the skills that document no tool", () => {
+  test("ship, and are the skills that link to no toolset: no other is without a link", () => {
+    const unlinked = shipped.filter(({ toolset }) => toolset === undefined).map(({ skill }) => skill.id)
+    expect(unlinked).toEqual([...NO_TOOL_SKILLS])
+    expect(shipped.length).toBeGreaterThan(unlinked.length)
   })
 })
 
