@@ -64,7 +64,7 @@ is and, for a program found on `PATH` by a link, the file that is started.
 
 What the tools need is, of `ffprobe` and of `ffmpeg`, the protocol of a local
 file and the demuxer of each kind of file they read. Of `ffmpeg` it is also
-what giving what it decodes takes:
+what giving what it decodes and writing a picture take:
 
 - to count a file's frames, the muxer that writes a line for each frame, raw
   video and 16-bit sound to write them from, and the options that keep a
@@ -74,23 +74,33 @@ what giving what it decodes takes:
   that keeps the file's names out of what is written;
 - to give the first frame of a picture, the muxer that writes it raw, the
   option that keeps `ffmpeg` from converting what its decoder gave, and the
-  decoders of a JPEG, a GIF and a WebP.
+  decoders of a JPEG, a GIF and a WebP;
+- to write a JPEG or a WebP from a PNG, the decoder of a PNG, the filter that
+  brings a picture to an encoder's layout, FFmpeg's own JPEG encoder, the
+  muxer of each format, and the option that keeps the build's name out of a
+  file.
+
+libwebp, which writes a WebP, is not in every build, and a call that asks
+for a WebP is the only one that needs it. The command says on the line of
+`ffmpeg` where its build lacks it, and counts it as no lack, since every
+other call runs. A call that asks for a WebP is refused there, before
+anything is written, and the refusal names it.
 
 Which other codecs a build decodes is asked when a file is read, for the
 streams that file holds.
 
 ```text
 ffprobe: 8.1.2, at /opt/homebrew/bin/ffprobe -> /opt/homebrew/Cellar/ffmpeg/8.1.2/bin/ffprobe
-ffmpeg: 8.1.2, at /opt/homebrew/bin/ffmpeg -> /opt/homebrew/Cellar/ffmpeg/8.1.2/bin/ffmpeg
+ffmpeg: 8.1.2, at /opt/homebrew/bin/ffmpeg -> /opt/homebrew/Cellar/ffmpeg/8.1.2/bin/ffmpeg. It writes no WebP: its build lacks encoder libwebp.
 rsvg-convert: 2.62.3, at /opt/homebrew/bin/rsvg-convert -> /opt/homebrew/Cellar/librsvg/2.62.3/bin/rsvg-convert
 ```
 
 It ends with 0 when every program is found, answers and has a build that
-lacks nothing; with 1 otherwise; and with 2, and one line on standard error,
-for a mistake in the command line. A program's line says what is wrong with
-it: it was not found, it was found and did not answer, or its build lacks
-something. When a program was looked for on `PATH` and not found, the
-directories that were searched follow, and the entries of `PATH` that were
+lacks nothing every call needs; with 1 otherwise; and with 2, and one line on
+standard error, for a mistake in the command line. A program's line says what
+is wrong with it: it was not found, it was found and did not answer, or its
+build lacks something. When a program was looked for on `PATH` and not found,
+the directories that were searched follow, and the entries of `PATH` that were
 passed over are named whenever there are any:
 
 ```text

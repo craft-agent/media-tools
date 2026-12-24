@@ -9,6 +9,7 @@ Encoders:
  .....D = Supports direct rendering method 1
  ------
  V....D libx264              libx264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 (codec h264)
+ VFS... mjpeg                MJPEG (Motion JPEG)
  VF...D png                  PNG (Portable Network Graphics) image
  V....D libwebp              libwebp WebP image (codec webp)
  A....D aac                  AAC (Advanced Audio Coding)

@@ -72,7 +72,7 @@ describe("the protocols a build lists", () => {
 
 describe("the formats and the codecs a build lists", () => {
   const demuxers = words("3g2 3gp aac flac lavfi m4a matroska mj2 mov mp4 png_pipe wav webm")
-  const muxers = words("matroska mp4 rawvideo sdl sdl2 wav webp")
+  const muxers = words("matroska mjpeg mp4 rawvideo sdl sdl2 wav webp")
 
   test("are read past two flags, as FFmpeg 4.4 prints them", () => {
     expect(sorted(parseFlagged(printed(OLD, "demuxers")))).toEqual(demuxers)
@@ -93,8 +93,9 @@ describe("the formats and the codecs a build lists", () => {
   })
 
   test("show what one build has and another lacks", () => {
-    expect(sorted(parseFlagged(printed(MID, "encoders")))).toEqual(["aac", "libwebp", "libx264", "pcm_s16le", "png"])
-    expect(sorted(parseFlagged(printed(NEW, "encoders")))).toEqual(["aac", "libx264", "pcm_s16le", "png"])
+    const midEncoders = ["aac", "libwebp", "libx264", "mjpeg", "pcm_s16le", "png"]
+    expect(sorted(parseFlagged(printed(MID, "encoders")))).toEqual(midEncoders)
+    expect(sorted(parseFlagged(printed(NEW, "encoders")))).toEqual(["aac", "libx264", "mjpeg", "pcm_s16le", "png"])
   })
 
   test("take nothing above the rule for a name", () => {
@@ -193,7 +194,7 @@ describe("the options a program takes", () => {
     const names = parseOptions("ffmpeg", printed(OLD, "options"))
     expect(sorted(names)).toEqual(
       words(
-        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f h map map_metadata sn t vn vsync y",
+        "L an auto_conversion_filters autorotate bitexact c codec codecs copytb copyts enc_time_base f h map map_metadata sn t vn vsync y",
       ),
     )
   })
@@ -203,7 +204,7 @@ describe("the options a program takes", () => {
     const names = parseOptions("ffmpeg", printed(NEWEST, "options"))
     expect(sorted(names)).toEqual(
       words(
-        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f fps_mode h map map_metadata sn t vn y",
+        "L an auto_conversion_filters autorotate bitexact c codec codecs copytb copyts enc_time_base f fps_mode h map map_metadata sn t vn y",
       ),
     )
   })

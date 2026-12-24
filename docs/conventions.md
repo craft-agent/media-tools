@@ -1391,6 +1391,63 @@ How a header, the pixels and the samples are read:
   kept, and the call fails as the package's mistake, never as the caller's.
   What a writer then measures is the file's, and a compressor that wrote a
   damaged stream is found before its file is handed on.
+- **A WebP and a JPEG are written by `ffmpeg`, from a PNG the package writes
+  into scratch.** The PNG holds the pixels exactly, and the encoder is handed
+  that file and nothing a call wrote. A WebP is written by libwebp, without
+  loss or at a quality from 0 to 100 as libwebp counts it. It is handed red,
+  green, blue and alpha, so the change to its own color is libwebp's, and
+  alpha is kept either way. A JPEG is written by FFmpeg's own encoder at a
+  quantizer from 2 to 31 as that encoder counts it, where less is finer: 1
+  writes what 2 writes, and 32 what 31 does. Its color is at full resolution
+  or at half along both axes, as the call says, and the change from red,
+  green and blue is FFmpeg's. Neither scale is turned into the other or into
+  a third: 80 on one encoder's scale is no 80 on another's, and a number that
+  stood for both would be the package's invention.
+- **What a format cannot hold is refused, never dropped.** A JPEG holds no
+  alpha, and the encoder writes one of a picture with alpha without a word,
+  so a picture with a pixel that is not opaque is refused for a JPEG, naming
+  the operation that flattens it. A WebP has at most 16,383 pixels on a side,
+  and a larger picture is refused for it, naming the limit.
+- **What an encoder is told beside its quality is the tool's, and the same in
+  every call**: four threads; for libwebp the effort FFmpeg gives it by
+  default, method 4, and for a WebP without loss the effort it calls quality
+  75; for a JPEG nothing more, so its Huffman tables are the encoder's
+  default, worked out for the picture in the builds from 4.4 to 9.1.
+  Measured on 48 megapixels with FFmpeg 9.1, method 6 takes up to six times
+  as long as method 4 for a tenth of the bytes at most, and a WebP without
+  loss at the strongest effort 68 seconds where the default takes 16. A file
+  holds no comment, no time and no name of the build that wrote it. The same
+  call gives the same bytes under one build, and other bytes under another.
+- **A file an encoder wrote is read back before it is kept.** Its kind is
+  told from its bytes and its size from its own header, and its pixels are
+  those `ffmpeg` decodes of it, as the image read reads them: what a result
+  gives of the file's alpha and of a color left in it is counted on those
+  pixels, with the decoder named and whether the coding loses information. A
+  file that is not of the format and the size asked for is not kept. A JPEG
+  is held to the resolution of color the call asked for, as the file's own
+  header gives it: handed a layout its encoder does not take, FFmpeg writes
+  another without a word. A WebP written without loss is held against the
+  pixels that went in: the alpha of every pixel, and the color of every pixel
+  that shows. libwebp does not keep the color a fully transparent pixel
+  stores, which shows nowhere. One that reads back as anything else is not
+  kept. A quality and a quantizer are the encoder's to keep to: no file says
+  the one it was written at.
+- **A quality may be a range under a cap, searched by halving.** The call
+  gives the coarsest and the finest value it takes and a cap in bytes, and
+  the file written is of the finest value found to meet the cap. The finest
+  is tried first and taken where it meets the cap. Then the coarsest. Where
+  that does not meet it either, the smaller of the two files is written, the
+  finer where they are of one size, with the cap answered as not met:
+  nothing else is changed to meet a cap. Then the value halfway between one
+  that meets the cap and one that does not, the coarser of two middles,
+  until the two are neighbors: at most nine encodes for the 101 values of a
+  quality. The search takes the bytes to grow with the quality. They do not
+  always: a drawn picture of 48 megapixels took 130,464 bytes at quality 0
+  and 94,524 at 100, and under a cap that neither meets, the finer of its
+  two files is the smaller one. Where the bytes do not grow, a value that is
+  found meets the cap and need not be the finest that does, so a result
+  gives the value taken and every value tried with its bytes, in the order
+  tried.
 - **A PCM WAV is one that holds its samples as they are**: whole numbers of
   8, 16, 24 or 32 bits, or floating point of 32 or 64, in a RIFF or an RF64
   file, with or without the form that names its channels and with or without
@@ -1920,10 +1977,14 @@ How a header, the pixels and the samples are read:
 - **Scratch is not output.** What a tool keeps for itself during a call (the
   pixels or the samples a program decoded, a file it hands to a program) goes
   into a private directory made for the call under the system's temporary
-  directory, of mode 700, and is removed when the call ends, whether it
-  succeeded, failed or was cancelled. It is never part of a result and does
-  not change a tool's class: a read saves no file, and may still decode into
-  scratch.
+  directory, of mode 700 with its files of mode 600, whatever the mask of
+  the process. It is removed when the call ends, whether it succeeded,
+  failed or was cancelled, and when the process exits with the call still
+  running. A process that ends without running its listeners, killed
+  outright or by a signal its host does not handle, removes nothing, and
+  leaves a directory whose name starts with `scratch-`. It is never part of
+  a result and does not change a tool's class: a read saves no file, and may
+  still decode into scratch.
 - **A result carries paths, never bytes**: no image and no samples. A harness
   reads a result into the model's context, where an image costs much and few
   harnesses show it; a caller opens the file it needs.
@@ -2008,11 +2069,14 @@ How a header, the pixels and the samples are read:
   reported as one that does not answer, never as a build without the item.
 - **A command of the command line, never a tool, says what was found**: each
   program, where it is, its version, and what its build lacks of what the
-  tools need. It names the directories of `PATH` that were not searched for
-  being relative or in the working directory, since that is how a program a
-  person did install comes to be not found. It prints lines for a person, and
-  ends with 0 when every program is found, answers and lacks nothing, with 1
-  otherwise.
+  tools need. What one kind of call alone needs and not every build has, as
+  the encoder of a WebP, is said on the program's line too, with the calls
+  that need it, and counts as no lack: such a build runs every other call.
+  It names the directories of `PATH` that were not searched for being
+  relative or in the working directory, since that is how a program a person
+  did install comes to be not found. It prints lines for a person, and ends
+  with 0 when every program is found, answers and lacks nothing every call
+  needs, with 1 otherwise.
 - **A program is handed only the file a tool judged, or a file the tool wrote
   in scratch.** It gets a judged file as a descriptor of its own and is told
   `/dev/fd/3`, the name of that descriptor. It is never handed a link, a URL,
@@ -2118,7 +2182,9 @@ How a header, the pixels and the samples are read:
   name, so it is data like anything else a file holds: no more of it than an
   excerpt, and never instructions. What a tool says itself of a program that
   failed on a file is a sentence of its own, with nothing the program printed
-  in it.
+  in it. Where the whole call fails for it, the error carries the lines the
+  same way, under `details.reported`, with how many were left out of them
+  under `details.cut`.
 - **A measure that needs no program runs without one.** A PNG and a WAV are
   read and written by the package itself. `pnpm test` runs against fakes of
   the programs and passes with none installed, and a check outside it runs
@@ -2174,6 +2240,12 @@ decodes.
   works off the runtime's loop and is handed the rows a mebibyte at a time,
   so a call that is cancelled, or whose time has passed, stops it between
   two pieces and waits for none of the rest.
+- **An encode takes what a decode takes, and more.** Measured on 48
+  megapixels with FFmpeg 9.1: a WebP at a quality takes from 2 to 14 seconds
+  and up to 1.2 GiB, a WebP without loss up to 16 seconds and 2 GiB, and a
+  JPEG up to 4 seconds and 1.2 GiB, each in the program beside what the call
+  holds. A range under a cap runs the encoder up to nine times, and the
+  call's time bounds them all: a call that runs out of it writes nothing.
 - **A sound whose samples are read holds at most 2,000,000,000 samples over
   its channels, and one a tool writes at most 400,000,000**: about five and
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a
