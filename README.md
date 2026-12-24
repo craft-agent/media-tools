@@ -92,6 +92,10 @@ toolsets leaves them out:
 - **Sound craft** (`media-sound-craft`): carrying an effect out in sound:
   the design of a sound, composition, arrangement, a spoken performance,
   speech in Japanese, a brief for generated audio, and review by listening.
+- **Motion vocabulary** (`media-motion-vocabulary`): naming a motion in a
+  film, an animation or a clip: one name for each, with a Japanese alias,
+  what a viewer sees or hears, its feel, what it is for and what tells it
+  from its neighbors. A dictionary, which gives no rule and no build.
 
 The tools measure and transform, and never judge a look or a sound: a size, a
 byte cap and a loudness target reach a tool as arguments. They read local

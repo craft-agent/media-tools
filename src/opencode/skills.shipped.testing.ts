@@ -8,6 +8,7 @@ import { dirname, relative, resolve, sep } from "node:path"
 export const NO_TOOL_SKILLS: readonly string[] = [
   "media-creative-direction",
   "media-motion-craft",
+  "media-motion-vocabulary",
   "media-sound-craft",
   "media-visual-craft",
 ]

@@ -84,7 +84,7 @@ class SkillsTest(FakeCliCase):
         skills.register_skills(ctx, ROOT / "skills", toolsets=set())
         self.assertEqual(
             [name for name, _, _ in ctx.skills],
-            ["creative-direction", "motion-craft", "sound-craft", "visual-craft"],
+            ["creative-direction", "motion-craft", "motion-vocabulary", "sound-craft", "visual-craft"],
         )
 
 

@@ -367,10 +367,11 @@ see [Writes no one is there to approve](permissions.md#writes-no-one-is-there-to
 
 ## Craft skills
 
-Skills that document no tool. Each holds knowledge to decide with: which
-effect is wanted, what to change, and how to tell that it worked. They name no
-toolset, so no selection of toolsets leaves them out, and where a tool of the
-package gives evidence they name it as an option.
+Skills that document no tool. Four hold knowledge to decide with: which effect
+is wanted, what to change, and how to tell that it worked. The vocabulary of
+motion holds the names to say it in. None names a toolset, so no selection of
+toolsets leaves them out, and where a tool of the package gives evidence a
+skill names it as an option.
 
 | Skill                                                                     | What it knows                                                                                                                                    |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -378,6 +379,7 @@ package gives evidence they name it as an option.
 | [`media-visual-craft`](../skills/media-visual-craft/SKILL.md)             | what is read first in a picture, how type is set, text in Japanese, light on a surface, how marks, characters and sets hold, and an image brief  |
 | [`media-motion-craft`](../skills/media-motion-craft/SKILL.md)             | how a move is timed and shaped, whether a cut joins or breaks, an interface on film, what an explanation carries, a shot brief, and a review     |
 | [`media-sound-craft`](../skills/media-sound-craft/SKILL.md)               | what a sound tells, what a listener holds on to in music, how parts make room, a spoken line, speech in Japanese, an audio brief, and a review   |
+| [`media-motion-vocabulary`](../skills/media-motion-vocabulary/SKILL.md)   | the name of each motion in a film, an animation or a clip: what a viewer sees or hears, its feel, what it is for, and what tells it apart        |
 
 Claude Code shows `media-creative-direction` as
 `media-tools:media-creative-direction`, and Hermes as
