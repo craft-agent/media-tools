@@ -41,6 +41,9 @@ const MAX_SIDE = 2_147_483_647
 /** The bytes one color of a palette takes. */
 export const PALETTE_COLOR_BYTES = 3
 
+/** The most colors a palette holds. */
+export const PNG_PALETTE_COLORS = 256
+
 /** The samples a PNG's pixel takes, by how it stores one. */
 export const PNG_SAMPLES: Readonly<Record<PngColor, number>> = { gray: 1, rgb: 3, palette: 1, gray_alpha: 2, rgba: 4 }
 
