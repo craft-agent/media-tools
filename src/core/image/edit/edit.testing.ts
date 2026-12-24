@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import type { Size } from "../../file/picture/types"
+import type { Orientation, Size } from "../../file/picture/types"
 import { sourceOfBytes } from "../../file/source"
 import { readPngPixels } from "../../pixels/png"
 import type { Rgba } from "../../pixels/rgba"
@@ -33,6 +33,7 @@ export type Cases = {
       | { mode: "cover"; rule: ScaleRule }
       | { mode: "pad"; fill: string }
     ))[]
+  turn: (Kept & Orientation & { source: string })[]
   crop: (Kept & { source: string; box: Box })[]
   trim: (Kept & { source: string; at_least: number; box: Box })[]
 }
