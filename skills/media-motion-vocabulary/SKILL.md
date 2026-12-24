@@ -67,6 +67,7 @@ Every entry is in one file, the file of what moves:
 | How a number changes, how a chart builds or takes on new data, and how a line draws itself                                                    | [references/charts-lines.md](references/charts-lines.md)       |
 | What light and texture do over time: light that comes and goes, lens flare and light leaks, texture that lives, traces of movement, particles | [references/light-texture.md](references/light-texture.md)     |
 | How a figure acts, and motion that is drawn frame by frame                                                                                    | [references/drawn-animation.md](references/drawn-animation.md) |
+| How a film shows an interface, and the motions of an interface that a film draws                                                              | [references/interface-film.md](references/interface-film.md)   |
 
 Only the file of the decision at hand is read. For text in Japanese, the
 file on Japanese text is read as well, where it is not that file already.
@@ -121,6 +122,10 @@ Which file holds which name:
 - [drawn-animation.md](references/drawn-animation.md): walk cycle, idle
   animation, eye blink, lip flap, lip sync, take, double take, flutter, on
   twos, line boil, smear, impact frame, speed lines.
+- [interface-film.md](references/interface-film.md): cursor move, click
+  ripple, button press, page scroll, switch, check draw, toast, badge pop,
+  typing indicator, progress bar, indeterminate progress bar, spinner,
+  skeleton shimmer, error shake.
 
 Inside an entry, a name in bold is the name of another entry.
 
