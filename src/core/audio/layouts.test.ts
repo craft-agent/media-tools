@@ -5,6 +5,7 @@ import {
   channelsOfLayout,
   channelsOfMask,
   layoutOfChannels,
+  maskOfChannels,
   weightsOf,
   type ChannelName,
 } from "./layouts"
@@ -112,4 +113,35 @@ describe("the channels of a mask", () => {
   ])("are none for %p of %p channels", (mask, channels) => {
     expect(channelsOfMask(mask, channels)).toBeUndefined()
   })
+})
+
+describe("the mask of channels", () => {
+  test("is 0 where a sound names none", () => {
+    expect(maskOfChannels(undefined)).toBe(0)
+    expect(maskOfChannels([])).toBe(0)
+  })
+
+  test.each([
+    [4, ["FC"]],
+    [3, ["FL", "FR"]],
+    [0x3f, channelsOfLayout("5.1")!],
+    [0x60f, channelsOfLayout("5.1(side)")!],
+    [0x63f, channelsOfLayout("7.1")!],
+  ] as const)("is %p for %p", (mask, names) => {
+    expect(maskOfChannels(names)).toBe(mask)
+  })
+
+  test.each([[["DL", "DR"]], [["BIL", "BIR"]], [["FR", "FL"]], [["FL", "FL"]]] as const)(
+    "is 0 for %p, which a mask does not say",
+    (names) => {
+      expect(maskOfChannels(names)).toBe(0)
+    },
+  )
+
+  test.each(ROWS.filter(([word]) => word !== "downmix" && word !== "binaural"))(
+    "gives back the channels of %s",
+    (_, channels) => {
+      expect(channelsOfMask(maskOfChannels(channels), channels.length)).toEqual(channels)
+    },
+  )
 })
