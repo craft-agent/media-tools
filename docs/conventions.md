@@ -1353,6 +1353,40 @@ How a header, the pixels and the samples are read:
   first held it to them. A read that gives fewer bytes than the file held
   when it was opened is refused, and a call that was cancelled before its
   pixels were read gives none.
+- **A PNG the package writes is laid out by what its pixels hold**, in one
+  pass: as a palette where the picture has at most 256 colors, as RGB of 8
+  bits a sample where it has more and every pixel is opaque, and as RGBA of
+  8 bits a sample otherwise. A color is here a pixel's four numbers, so one
+  red, green and blue under two alphas are two colors. An index into the
+  palette takes the fewest bits that hold its colors, of the 1, 2, 4 and 8
+  the format has: measured on pictures of a megapixel, a drawn one of two
+  colors takes at one bit an index a quarter of the bytes it takes at eight,
+  or less, and one of sixteen colors about as many at four, or fewer. The
+  palette lists the colors that are not opaque first and the opaque ones
+  after them, each group in the order the picture first holds them, row by
+  row from the top. Its `tRNS` chunk then holds an alpha for the first group
+  alone, and is left out where every color is opaque. The file is the
+  header, the palette where there is one, its `tRNS` chunk where it has one,
+  the picture data in one chunk and the end: no gamma, no profile, no time
+  and no text. It holds every pixel as it was given, the color of a fully
+  transparent one too. No color is
+  dropped to make a file smaller: a layout that holds the same pixels in
+  fewer bytes changes no pixel, and a picture of fewer colors is another
+  picture.
+- **Each row takes the filter the PNG specification's rule gives it**: none
+  in a picture of a palette, and elsewhere the one of the five whose output,
+  its bytes read as signed, has the smallest sum of magnitudes; of two with
+  the same sum, the first in the format's order. The rows are compressed as
+  one `zlib` stream at its strongest level. The pixels do not follow the
+  compressor and the bytes do, so the same pixels are promised everywhere
+  and the same bytes are not.
+- **A PNG is read back before it is kept.** The package reads the pixels
+  from the bytes it is about to hand on, as it reads any PNG, and holds them
+  against the pixels that went in, every byte of them, and the layout
+  against the one it chose. A file that reads back as anything else is not
+  kept, and the call fails as the package's mistake, never as the caller's.
+  What a writer then measures is the file's, and a compressor that wrote a
+  damaged stream is found before its file is handed on.
 - **A PCM WAV is one that holds its samples as they are**: whole numbers of
   8, 16, 24 or 32 bits, or floating point of 32 or 64, in a RIFF or an RF64
   file, with or without the form that names its channels and with or without
