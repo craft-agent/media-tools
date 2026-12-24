@@ -1,6 +1,6 @@
 ---
 name: media-motion-vocabulary
-description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "the cut feels abrupt", "what is this camera move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, オーバーシュート, 予備動作, スタッガー, フェードイン, マッチカット, ディゾルブ, ドリーズーム, タイプライター, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
+description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "the cut feels abrupt", "what is this camera move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, オーバーシュート, 予備動作, スタッガー, フェードイン, マッチカット, ディゾルブ, ドリーズーム, タイプライター, エンドロール, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
 ---
 
 # Naming a motion
@@ -55,13 +55,14 @@ their opposites.
 
 Every entry is in one file, the file of what moves:
 
-| What is decided                                                                                    | Reference                                        |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| How one thing speeds up, stays, travels, turns, repeats                                            | [references/moves.md](references/moves.md)       |
-| How an element comes on, goes, changes in place or calls the eye, and how elements move as a group | [references/elements.md](references/elements.md) |
-| What joins two shots: a cut, the sound at a cut, and what stands between two shots                 | [references/joins.md](references/joins.md)       |
-| What the camera does: how it turns and travels, what the lens does, and time in a shot             | [references/camera.md](references/camera.md)     |
-| How the letters, words or lines of a text come on, change, are marked and run                      | [references/words.md](references/words.md)       |
+| What is decided                                                                                    | Reference                                                      |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| How one thing speeds up, stays, travels, turns, repeats                                            | [references/moves.md](references/moves.md)                     |
+| How an element comes on, goes, changes in place or calls the eye, and how elements move as a group | [references/elements.md](references/elements.md)               |
+| What joins two shots: a cut, the sound at a cut, and what stands between two shots                 | [references/joins.md](references/joins.md)                     |
+| What the camera does: how it turns and travels, what the lens does, and time in a shot             | [references/camera.md](references/camera.md)                   |
+| How the letters, words or lines of a text come on, change, are marked and run                      | [references/words.md](references/words.md)                     |
+| How captions build, replace or mark their words, and how credits and opening crawls run            | [references/captions-titles.md](references/captions-titles.md) |
 
 Only the file of the decision at hand is read. One motion can take several
 entries: "the ball drops in, flattens as it lands and comes off the floor
@@ -100,6 +101,9 @@ Which file holds which name:
 - [words.md](references/words.md): text reveal, line rise, typewriter,
   scramble, write-on, letter-spacing change, word swap slot, split-flap,
   marker highlight, underline draw, gradient sweep text, marquee, danmaku.
+- [captions-titles.md](references/captions-titles.md): pop-on caption,
+  roll-up caption, paint-on caption, word-by-word caption, karaoke
+  highlight, credit roll, perspective crawl.
 
 Inside an entry, a name in bold is the name of another entry.
 
