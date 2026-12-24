@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url"
 import { PROJECT } from "../project"
 import { ALL_TOOLS } from "../tools"
 import { readSkills } from "./skills"
-import { brokenLinks, names, proseOf } from "./skills.shipped.testing"
+import { NO_TOOL_SKILLS, brokenLinks, names, proseOf } from "./skills.shipped.testing"
 
 /**
  * What the conventions hold every skill the package ships to ("The skills"): the names none carries, links that
- * resolve inside the skill's own folder, what a skill of a toolset says of its tools, and that none ships a script.
+ * resolve inside the skill's own folder, what a skill of a toolset says of its tools, that none ships a script, and
+ * which skills link to no toolset.
  */
 
 /** The folder of the skills the package ships. */
@@ -156,6 +157,14 @@ describe("every skill", () => {
       .filter(({ skill, toolset }) => toolset !== undefined && !DATA_NOT_INSTRUCTIONS.test(skill.content))
       .map(({ skill }) => skill.id)
     expect(silent).toEqual([])
+  })
+})
+
+describe("the skills that document no tool", () => {
+  test("ship, and are the skills that link to no toolset: no other is without a link", () => {
+    const unlinked = shipped.filter(({ toolset }) => toolset === undefined).map(({ skill }) => skill.id)
+    expect(unlinked).toEqual([...NO_TOOL_SKILLS])
+    expect(shipped.length).toBeGreaterThan(unlinked.length)
   })
 })
 

@@ -1,6 +1,17 @@
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, relative, resolve, sep } from "node:path"
 
+/**
+ * The skills that document no tool, in the order of their folders: each holds what an agent needs in order to
+ * decide, and they are all the skills that link to no toolset. One that is added is named here in the same change.
+ */
+export const NO_TOOL_SKILLS: readonly string[] = [
+  "media-creative-direction",
+  "media-motion-craft",
+  "media-sound-craft",
+  "media-visual-craft",
+]
+
 /** A Markdown heading that opens with `#` signs: the first group is its text. */
 const ATX_HEADING = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/
 
