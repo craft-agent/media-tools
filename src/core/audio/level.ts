@@ -1,3 +1,4 @@
+import { decimalOf, upperDecimalOf } from "../decimal"
 import { ToolError } from "../errors"
 
 /**
@@ -159,18 +160,15 @@ export type Rounding = "nearest" | "up"
 /** The most decimals a number is brought to. */
 export const MAX_DECIMALS = 6
 
-/** The powers of ten a number of so many decimals is a whole number over, as whole numbers of any size. */
-const WHOLE_TENS = [1n, 10n, 100n, 1000n, 10000n, 100000n, 1000000n]
-
 /** The exponent the bits hold for a number that is a whole number of 53 bits: 1023 and the 52 bits of a fraction. */
 const EXPONENT_OF_WHOLE = 1075
 
 /**
  * A finite number to so many decimals, from 0 to 6, taken from its exact value. A number is a whole number times
- * a power of two, so its decimals are taken in whole numbers, and no rounding of a result on the way decides
- * them. `up` is toward the larger number, which a number that is held against a ceiling takes: one that is over
- * the ceiling must not read as the ceiling. The result is read from its decimal digits, so it is the number
- * nearest to them.
+ * a power of two, so it is a fraction of two whole numbers, and it is brought to its decimals as every such
+ * fraction is: in whole numbers, where no rounding of a result on the way decides them. `up` is toward the larger
+ * number, which a number that is held against a ceiling takes: one that is over the ceiling must not read as the
+ * ceiling. The result is read from its decimal digits, so it is the number nearest to them.
  */
 export function rounded(value: number, digits: number, rounding: Rounding = "nearest"): number {
   if (!Number.isFinite(value) || !Number.isInteger(digits) || digits < 0 || digits > MAX_DECIMALS) {
@@ -179,24 +177,13 @@ export function rounded(value: number, digits: number, rounding: Rounding = "nea
   if (value === 0) return 0
   bits.setFloat64(0, value)
   const high = bits.getUint32(0)
-  const negative = high >>> 31 === 1
   const exponent = (high >>> 20) & EXPONENT_MASK
   const fraction = (BigInt(high & FRACTION_BITS) << 32n) | BigInt(bits.getUint32(4))
   // The number is `whole` times two to the power `power`; the smallest numbers hold no leading bit.
-  const whole = exponent === 0 ? fraction : fraction | (1n << 52n)
+  const size = exponent === 0 ? fraction : fraction | (1n << 52n)
+  const whole = high >>> 31 === 1 ? -size : size
   const power = (exponent === 0 ? 1 : exponent) - EXPONENT_OF_WHOLE
-  const tens = WHOLE_TENS[digits]!
-  let numerator = whole * tens
-  let denominator = 1n
-  if (power >= 0) numerator <<= BigInt(power)
-  else denominator <<= BigInt(-power)
-  let quotient = numerator / denominator
-  const rest = numerator - quotient * denominator
-  if (rounding === "up") {
-    // Up is away from zero for a number above 0, and toward it for one under.
-    if (!negative && rest > 0n) quotient += 1n
-  } else if (2n * rest >= denominator) quotient += 1n
-  const decimals = digits > 0 ? `.${String(quotient % tens).padStart(digits, "0")}` : ""
-  const text = `${quotient / tens}${decimals}`
-  return Number(negative && quotient !== 0n ? `-${text}` : text)
+  const numerator = power > 0 ? whole << BigInt(power) : whole
+  const denominator = power < 0 ? 1n << BigInt(-power) : 1n
+  return (rounding === "up" ? upperDecimalOf : decimalOf)(numerator, denominator, digits)
 }
