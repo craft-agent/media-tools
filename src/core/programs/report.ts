@@ -38,6 +38,12 @@ export const FRAME_NEED = {
 } as const satisfies Need
 
 /**
+ * The codec ffprobe names the first frame of each kind of picture by, where the file holds what its kind usually
+ * does. A build must decode it to give the frame.
+ */
+export const FRAME_CODECS = { jpeg: "mjpeg", gif: "gif", webp: "webp" } as const
+
+/**
  * What a read of a sound's samples needs of a build of ffmpeg beside its input and the decoder of the stream: to
  * write on its standard output a stream whose header says the rate and the channels of what follows, to encode
  * what follows as 64-bit floats, to put in the filter that brings a decoder's own sample format to that one, and
