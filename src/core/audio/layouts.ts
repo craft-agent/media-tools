@@ -95,6 +95,24 @@ export function channelsOfMask(mask: number, channels: number): readonly Channel
   return names.length === channels ? names : undefined
 }
 
+/**
+ * The mask a WAV's header gives the channels a sound names, the bit of each: 0 where the sound names none, names
+ * one a mask has no bit for, or names them in another order than a mask counts them. A mask of 0 says nothing of
+ * the channels.
+ */
+export function maskOfChannels(names: readonly ChannelName[] | undefined): number {
+  let mask = 0
+  let last = -1
+  for (const name of names ?? []) {
+    // A name with no bit has the place -1, which rises above none.
+    const place = MASK_CHANNELS.indexOf(name)
+    if (place <= last) return 0
+    mask |= 1 << place
+    last = place
+  }
+  return mask
+}
+
 /** The word of the layout that holds exactly these channels in this order, where it is one of the table's. */
 export function layoutOfChannels(names: readonly ChannelName[]): string | undefined {
   for (const [word, channels] of LAYOUTS) {
