@@ -1,6 +1,6 @@
 ---
 name: media-motion-vocabulary
-description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "the cut feels abrupt", "what is this camera move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, オーバーシュート, 予備動作, スタッガー, フェードイン, マッチカット, ディゾルブ, ドリーズーム, タイプライター, エンドロール, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
+description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "the cut feels abrupt", "what is this camera move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, オーバーシュート, 予備動作, スタッガー, フェードイン, マッチカット, ディゾルブ, ドリーズーム, タイプライター, エンドロール, カウントアップ, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
 ---
 
 # Naming a motion
@@ -64,6 +64,7 @@ Every entry is in one file, the file of what moves:
 | How the letters, words or lines of a text come on, change, are marked and run                      | [references/words.md](references/words.md)                     |
 | How captions build, replace or mark their words, and how credits and opening crawls run            | [references/captions-titles.md](references/captions-titles.md) |
 | Kana-kanji conversion, and how the other entries meet text in Japanese                             | [references/japanese-text.md](references/japanese-text.md)     |
+| How a number changes, how a chart builds or takes on new data, and how a line draws itself         | [references/charts-lines.md](references/charts-lines.md)       |
 
 Only the file of the decision at hand is read. For text in Japanese, the
 file on Japanese text is read as well, where it is not that file already.
@@ -108,6 +109,9 @@ Which file holds which name:
   roll-up caption, paint-on caption, word-by-word caption, karaoke
   highlight, credit roll, perspective crawl.
 - [japanese-text.md](references/japanese-text.md): kana-kanji conversion.
+- [charts-lines.md](references/charts-lines.md): count-up, countdown, number
+  ticker, staggered bar chart, chart draw, donut segment draw, chart update,
+  bar chart race, gauge, svg stroke draw, svg path morph, marching ants.
 
 Inside an entry, a name in bold is the name of another entry.
 
