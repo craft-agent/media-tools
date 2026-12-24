@@ -2060,6 +2060,7 @@ decodes.
   | `media-creative-direction` | how to find a direction, to say it so that the result can be checked, and to test why a result falls short | none    |
   | `media-visual-craft`       | how an effect is carried out in a still picture: what is read first, type, surface, marks, sets, a brief   | none    |
   | `media-motion-craft`       | how an effect is carried out in time: a move, a cut, a demonstration, an explanation, a brief, a review    | none    |
+  | `media-sound-craft`        | how an effect is carried out in sound: an effect, music, parts that share a listener, a voice, a review    | none    |
 
   A medium's skill names the tools of the `file` toolset too, and says which
   steps to skip where that toolset is off. A skill that documents no tool
