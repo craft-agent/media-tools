@@ -89,8 +89,9 @@ toolsets leaves them out:
   timing and spacing, continuity, an interface in a produced piece,
   explanation and performance, a brief for a generated shot, and the review
   of motion.
-
-A skill for sound craft is planned beside them.
+- **Sound craft** (`media-sound-craft`): carrying an effect out in sound:
+  the design of a sound, composition, arrangement, a spoken performance,
+  speech in Japanese, a brief for generated audio, and review by listening.
 
 The tools measure and transform, and never judge a look or a sound: a size, a
 byte cap and a loudness target reach a tool as arguments. They read local

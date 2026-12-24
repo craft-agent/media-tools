@@ -377,6 +377,7 @@ package gives evidence they name it as an option.
 | [`media-creative-direction`](../skills/media-creative-direction/SKILL.md) | what a direction says, how a reference is read, what a change must leave alone, how a result is made checkable, and how a critique tests a cause |
 | [`media-visual-craft`](../skills/media-visual-craft/SKILL.md)             | what is read first in a picture, how type is set, text in Japanese, light on a surface, how marks, characters and sets hold, and an image brief  |
 | [`media-motion-craft`](../skills/media-motion-craft/SKILL.md)             | how a move is timed and shaped, whether a cut joins or breaks, an interface on film, what an explanation carries, a shot brief, and a review     |
+| [`media-sound-craft`](../skills/media-sound-craft/SKILL.md)               | what a sound tells, what a listener holds on to in music, how parts make room, a spoken line, speech in Japanese, an audio brief, and a review   |
 
 Claude Code shows `media-creative-direction` as
 `media-tools:media-creative-direction`, and Hermes as
