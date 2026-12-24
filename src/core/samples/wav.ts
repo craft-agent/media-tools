@@ -10,8 +10,8 @@ export { readWavHeader, type OtherCoding, type WavHeader } from "./wav/header"
 
 /** What the largest number of each width of whole number stands under: full scale. */
 const FULL_SCALE_8 = 128
-const FULL_SCALE_16 = 32_768
-const FULL_SCALE_24 = 8_388_608
+export const FULL_SCALE_16 = 32_768
+export const FULL_SCALE_24 = 8_388_608
 const FULL_SCALE_32 = 2_147_483_648
 
 /**
