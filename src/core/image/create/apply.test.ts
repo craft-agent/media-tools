@@ -95,6 +95,31 @@ describe("operations applied to a picture", () => {
     ])
   })
 
+  test.each([
+    ["flood", 79],
+    ["key", 90],
+  ] as const)("give a removal by %s as the fixture keeps it, with what it counted", async (by, gone) => {
+    const kept = CASES.remove.find(({ expected }) => expected === `remove-pocket-${by}-1`)!
+    const operations = operationsOf([{ op: "remove", color: "#10C840", tolerance: 1, by }])
+    const made = await applied(await sourcePicture("pocket"), operations, undefined)
+    expect(made.pixels).toEqual(expectedPicture(kept))
+    expect(made.ran).toStrictEqual([
+      {
+        op: "remove",
+        color: "#10c840",
+        tolerance: 1,
+        by,
+        matched: 90,
+        reached: 79,
+        unreached: 11,
+        unreached_box: { x: 4, y: 3, width: 4, height: 3 },
+        removed: gone,
+        width: 12,
+        height: 9,
+      },
+    ])
+  })
+
   test("give two pictures for two orders of the same operations", async () => {
     const source = await sourcePicture("cutout")
     const run = async (given: Given) => (await applied(source, operationsOf(given), undefined)).pixels

@@ -26,6 +26,7 @@ import {
 import type { ToolContext } from "../../tool"
 import { measureAlpha } from "../alpha"
 import { WHY_NOT, isImageKind } from "../kinds"
+import { keyColorsOf } from "../measures"
 import { readImagePixels, type ImagePixelsRead } from "../pixels"
 import { IMAGE_KINDS, type ImageKind, type ImagePixels } from "../schemas"
 import { sizeAnswer } from "../thresholds"
@@ -36,6 +37,7 @@ import {
   CREATED_NOTE,
   CREATE_ID,
   DEFAULT_NAME,
+  FILE_KEY_PLACES,
   type ImageCreateInput,
   type ImageCreateOutput,
 } from "./schemas"
@@ -138,9 +140,25 @@ function taken(read: { pixels?: Rgba }): Rgba {
   return pixels!
 }
 
-/** What was taken of the written file: its kind from its bytes, and the rest from its pixels as read back. */
-async function factsOf({ bytes, pixels }: WrittenPng): Promise<FileFacts> {
+/** Each color and tolerance the removals of a call name, in the call's order and each pair once. */
+function removedColors(operations: readonly Operation[]): { hex: string; tolerance: number }[] {
+  const pairs = operations.flatMap((operation) =>
+    operation.op === "remove" ? [{ hex: operation.color, tolerance: operation.tolerance }] : [],
+  )
+  return [...new Map(pairs.map((pair) => [`${pair.hex} ${pair.tolerance}`, pair])).values()]
+}
+
+/**
+ * What was taken of the written file: its kind from its bytes, and the rest from its pixels as read back, with what
+ * is left of each color a removal named. What is left out of the places of those is counted into `counts`.
+ */
+async function factsOf(
+  { bytes, pixels }: WrittenPng,
+  operations: readonly Operation[],
+  counts: Cut,
+): Promise<FileFacts> {
   const { width, height, stored } = pixels
+  const named = removedColors(operations)
   return {
     kind: (await tellKind(sourceOfBytes(bytes))) as ImageKind,
     width,
@@ -148,7 +166,14 @@ async function factsOf({ bytes, pixels }: WrittenPng): Promise<FileFacts> {
     stored: { color: stored.color as WrittenColor, bits: stored.bits },
     pixels: { count: width * height, decoded_by: "package", frame: "still" },
     alpha: measureAlpha(pixels),
+    ...(named.length === 0 ? {} : { key_colors: keyColorsOf(pixels, named, DEFAULT_LIMIT, counts, FILE_KEY_PLACES) }),
   }
+}
+
+/** What the record holds of the written file: its facts, each color without its places and without `absent`. */
+function recordedFacts({ key_colors, ...facts }: FileFacts) {
+  if (key_colors === undefined) return facts
+  return { ...facts, key_colors: key_colors.map(({ first: _first, absent: _absent, ...left }) => left) }
 }
 
 /** Reads the source, applies the operations, writes the file and its record, and gives the result. */
@@ -162,7 +187,8 @@ async function writeImage(
   const read = await readSource(opened, programs, time)
   const made = await applied(taken(read), operations, read.orientation, () => goOnAfterTurn(time))
   const written = await writePng(made.pixels, time.signal)
-  const facts = await factsOf(written)
+  const counts: Cut = {}
+  const facts = await factsOf(written, operations, counts)
   goOn(time)
   const { format, max_size_bytes } = args
   const name = args.name ?? DEFAULT_NAME
@@ -171,9 +197,8 @@ async function writeImage(
   const { files, ...recorded } = await recording.finish({
     arguments: { path, operations, format, name, ...(max_size_bytes === undefined ? {} : { max_size_bytes }) },
     programs: programs.used(),
-    measures: { [fileName]: facts },
+    measures: { [fileName]: recordedFacts(facts) },
   })
-  const counts: Cut = {}
   const reported = capped(read.reported, DEFAULT_LIMIT, "source.reported", counts)
   const result: ImageCreateOutput = {
     report_version: REPORT_VERSION,
@@ -197,7 +222,8 @@ async function writeImage(
     cut: counts,
     note: NOTES[read.how.decoded_by],
   }
-  fitResult(result, [{ name: "source.reported", entries: reported, excerpts: true }], counts)
+  const places = (facts.key_colors ?? []).map(({ first }) => ({ name: FILE_KEY_PLACES, entries: first }))
+  fitResult(result, [{ name: "source.reported", entries: reported, excerpts: true }, ...places], counts)
   if (Object.keys(counts).length === 0) delete result.cut
   return result
 }

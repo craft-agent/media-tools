@@ -5,9 +5,10 @@ import { MAX_IMAGE_SIDE, written } from "../../pixels/limits"
 import type { WrittenColor } from "../../pixels/png/layout"
 import { DEFAULT_LIMIT, MAX_RESULT_BYTES, REPORT_VERSION, programsUsed } from "../../result"
 import { FIT_MODES, PLACES } from "../edit/fit"
+import { REMOVALS } from "../edit/remove"
 import { SCALE_RULES } from "../edit/weights"
 import { HEX_COLOR } from "../hex"
-import { IMAGE_KINDS, MAX_BOX_ALPHA, MIN_BOX_ALPHA, imageReadInput, imageReadOutput } from "../schemas"
+import { IMAGE_KINDS, MAX_BOX_ALPHA, MIN_BOX_ALPHA, imageReadInput, imageReadOutput, tolerance } from "../schemas"
 
 /** The ID of the image write, which its folder and its record are named by. */
 export const CREATE_ID = "media_image_create"
@@ -16,7 +17,7 @@ export const CREATE_ID = "media_image_create"
 export const IMAGE_FORMATS = ["png"] as const
 
 /** The operations a call can list, by their names. */
-export const OPERATIONS = ["turn", "crop", "trim", "fit", "flatten"] as const
+export const OPERATIONS = ["turn", "crop", "trim", "fit", "remove", "flatten"] as const
 
 /** The most operations a call lists. */
 export const MAX_OPERATIONS = 16
@@ -35,6 +36,9 @@ const WRITTEN_AS = ["stored", "shown"] as const
 
 /** The ways a PNG the package writes stores a pixel. */
 const WRITTEN_COLORS = ["palette", "rgb", "rgba"] as const satisfies readonly WrittenColor[]
+
+/** The name `cut` counts the places of the first pixels of every color left in the written file by. */
+export const FILE_KEY_PLACES = "files.key_colors.first"
 
 /** What the note of every result starts with: what the file is, and what its numbers do not show. */
 const WRITTEN_SENTENCES =
@@ -57,7 +61,7 @@ const operation = z.strictObject({
   op: z
     .enum(OPERATIONS)
     .describe(
-      "What is done: `turn` mirrors and turns the picture by the orientation its file gives, which is read of a JPEG alone, `crop` keeps a box, `trim` keeps the box around what shows, `fit` brings it onto a canvas, and `flatten` lays it over one color.",
+      "What is done: `turn` mirrors and turns the picture by the orientation its file gives, which is read of a JPEG alone, `crop` keeps a box, `trim` keeps the box around what shows, `fit` brings it onto a canvas, `remove` makes a flat background of one color fully transparent, and `flatten` lays it over one color.",
     ),
   x: from.optional().describe("For `crop`, required: the box's left edge, in pixels of the picture at this step."),
   y: from.optional().describe("For `crop`, required: the box's top edge, in pixels of the picture at this step."),
@@ -98,7 +102,20 @@ const operation = z.strictObject({
     .string()
     .regex(HEX_COLOR, "is no color written as #rrggbb")
     .optional()
-    .describe("For `flatten`, required: the opaque color every pixel is laid over, as `#rrggbb`."),
+    .describe(
+      "For `flatten`, required: the opaque color every pixel is laid over. For `remove`, required: the color of the background that is removed. As `#rrggbb`.",
+    ),
+  tolerance: tolerance
+    .optional()
+    .describe(
+      "For `remove`: the largest difference of a channel, 0 to 255, at which a pixel's color still matches `color`. 0 by default, where a color matches itself alone.",
+    ),
+  by: z
+    .enum(REMOVALS)
+    .optional()
+    .describe(
+      "For `remove`, required: `flood` removes the pixels of the color that are reached from the picture's edge, going from a pixel to the four beside it through pixels of the color and fully transparent ones; `key` removes every pixel of the color, wherever it lies. None is assumed.",
+    ),
 })
 
 /** The arguments of the image write; no argument names where a file goes, and none is a program's option. */
@@ -141,6 +158,9 @@ const sides = z.strictObject({
 /** A side of a picture, in pixels. */
 const length = z.int().min(1)
 
+/** A box of pixels of the picture an operation was given. */
+const givenBox = z.strictObject({ x: z.int().min(0), y: z.int().min(0), width: length, height: length })
+
 /** An operation as it ran: every field of every kind, each there where its kind has it. */
 const ranOperation = z.strictObject({
   op: z.enum(OPERATIONS).describe("The operation."),
@@ -152,13 +172,35 @@ const ranOperation = z.strictObject({
     .describe("For `fit` by `contain` and by `pad`: `transparent`, or the color in lowercase."),
   rule: z.enum(SCALE_RULES).optional().describe("For `fit` by `contain` and by `cover`: how it was scaled."),
   alpha_at_least: z.int().optional().describe("For `trim`: the least alpha of the pixels the box was kept around."),
-  color: z.string().optional().describe("For `flatten`: the color, as `#rrggbb` in lowercase."),
+  color: z.string().optional().describe("For `flatten` and `remove`: the color, as `#rrggbb` in lowercase."),
+  tolerance: tolerance
+    .optional()
+    .describe("For `remove`: the largest difference of a channel at which a pixel's color matched it."),
+  by: z.enum(REMOVALS).optional().describe("For `remove`: how the background was removed."),
+  matched: z
+    .int()
+    .min(0)
+    .optional()
+    .describe("For `remove`: the pixels that show and match the color, of the picture it was given."),
+  reached: z
+    .int()
+    .min(0)
+    .optional()
+    .describe("For `remove`: those of them that are reached from the picture's edge, as a flood goes."),
+  unreached: z.int().min(0).optional().describe("For `remove`: those of them that are not reached."),
+  unreached_box: givenBox
+    .optional()
+    .describe(
+      "For `remove`: the smallest box around those that are not reached, in pixels of the picture it was given, where there are any.",
+    ),
+  removed: z
+    .int()
+    .min(0)
+    .optional()
+    .describe("For `remove`: the pixels it made fully transparent, `matched` by `key` and `reached` by `flood`."),
   mirror: orientation.shape.mirror.optional().describe("For `turn`: whether it was mirrored left to right."),
   turn: orientation.shape.turn.optional().describe("For `turn`: the degrees it was then turned clockwise."),
-  box: z
-    .strictObject({ x: z.int().min(0), y: z.int().min(0), width: length, height: length })
-    .optional()
-    .describe("For `trim`: the box it kept, in pixels of the picture it was given."),
+  box: givenBox.optional().describe("For `trim`: the box it kept, in pixels of the picture it was given."),
   x: z
     .int()
     .optional()
@@ -223,14 +265,20 @@ const createdFile = writtenFile.extend({
     .describe("How the file stores a pixel."),
   pixels: imageReadOutput.shape.pixels.unwrap().describe("How the file's pixels were read back."),
   alpha: imageReadOutput.shape.alpha.unwrap(),
+  key_colors: imageReadOutput.shape.key_colors
+    .unwrap()
+    .optional()
+    .describe(
+      "Where the call removes a background: what is left in the file of each color a removal named, with its tolerance, each pair once, where the call first names it, counted as the image read counts a key color.",
+    ),
 })
 
 /** What was left out of a result, by the list's name. */
 const cut = z
-  .strictObject({ "source.reported": z.int().min(1).optional() })
+  .strictObject({ "source.reported": z.int().min(1).optional(), [FILE_KEY_PLACES]: z.int().min(1).optional() })
   .optional()
   .describe(
-    `Present only when something was left out: how many entries of \`source.reported\`, past ${DEFAULT_LIMIT} or to keep the result within ${written(MAX_RESULT_BYTES)} bytes.`,
+    `Present only when something was left out: how many entries of \`source.reported\` and of \`${FILE_KEY_PLACES}\`, over every color, past ${DEFAULT_LIMIT} or to keep the result within ${written(MAX_RESULT_BYTES)} bytes.`,
   )
 
 /** The result of the image write. */

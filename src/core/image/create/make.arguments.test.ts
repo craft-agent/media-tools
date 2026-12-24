@@ -41,6 +41,10 @@ describe("an operation a schema refuses", () => {
     ["a fill that only holds the word", [{ ...CONTAIN, fill: "not transparent" }]],
     ["a rule that is none", [{ ...CONTAIN, rule: "lanczos" }]],
     ["a color of three digits", [{ op: "flatten", color: "#fff" }]],
+    ["a tolerance under 0", [{ op: "remove", color: "#000000", by: "key", tolerance: -1 }]],
+    ["a tolerance past 255", [{ op: "remove", color: "#000000", by: "key", tolerance: 256 }]],
+    ["a tolerance that is not whole", [{ op: "remove", color: "#000000", by: "key", tolerance: 0.5 }]],
+    ["a way of removing that is none", [{ op: "remove", color: "#000000", by: "both" }]],
     ["an operation that holds an object", [{ op: "crop", box: BOX }]],
     ["one operation too many", Array.from({ length: MAX_OPERATIONS + 1 }, () => ({ op: "trim" }))],
   ])("is one with %s", async (_, operations) => {

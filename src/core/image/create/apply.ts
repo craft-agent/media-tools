@@ -7,6 +7,7 @@ import { cropped, trimmed } from "../edit/crop"
 import { fitted, type Fill, type Fit } from "../edit/fit"
 import { flattened } from "../edit/flatten"
 import { EditRefusal } from "../edit/refusal"
+import { removed } from "../edit/remove"
 import { shown } from "../edit/turn"
 import { parseHex } from "../hex"
 import type { Operation } from "./operations"
@@ -72,6 +73,15 @@ function ranOn(pixels: Rgba, operation: Operation, orientation: Orientation): { 
           filled,
           outside: mapping.cut,
         },
+      }
+    }
+    case "remove": {
+      const { color, tolerance, by } = operation
+      const { pixels: made, counts } = removed(pixels, { color: parseHex(color), tolerance, by })
+      const gone = by === "key" ? counts.matched : counts.reached
+      return {
+        pixels: made,
+        ran: { ...operation, ...counts, removed: gone, width: made.width, height: made.height },
       }
     }
     case "flatten": {
