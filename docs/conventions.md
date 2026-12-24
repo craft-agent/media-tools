@@ -2048,14 +2048,16 @@ decodes.
   from meeting another. The Hermes plugin shows `media-<rest>` as
   `<name>:<rest>`.
 - **A toolset's skill is `media-<toolset>`**, linked to it through
-  `metadata.toolset`:
+  `metadata.toolset`. The skills, with those that document no tool and link
+  to none:
 
-  | Skill         | Tells an agent                                                                                          | Toolset |
-  | ------------- | ------------------------------------------------------------------------------------------------------- | ------- |
-  | `media-file`  | which number answers which question about a file, what a header can and cannot say, what a record shows | `file`  |
-  | `media-image` | which measure answers which question about an image, and what each edit changes                         | `image` |
-  | `media-video` | how to look at a video through stills, and how to check a clip or an assembly by measurement            | `video` |
-  | `media-audio` | which number answers which question about a sound, and what no meter can say                            | `audio` |
+  | Skill                      | Tells an agent                                                                                             | Toolset |
+  | -------------------------- | ---------------------------------------------------------------------------------------------------------- | ------- |
+  | `media-file`               | which number answers which question about a file, what a header can and cannot say, what a record shows    | `file`  |
+  | `media-image`              | which measure answers which question about an image, and what each edit changes                            | `image` |
+  | `media-video`              | how to look at a video through stills, and how to check a clip or an assembly by measurement               | `video` |
+  | `media-audio`              | which number answers which question about a sound, and what no meter can say                               | `audio` |
+  | `media-creative-direction` | how to find a direction, to say it so that the result can be checked, and to test why a result falls short | none    |
 
   A medium's skill names the tools of the `file` toolset too, and says which
   steps to skip where that toolset is off. A skill that documents no tool
