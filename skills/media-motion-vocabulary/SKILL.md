@@ -63,10 +63,13 @@ Every entry is in one file, the file of what moves:
 | What the camera does: how it turns and travels, what the lens does, and time in a shot             | [references/camera.md](references/camera.md)                   |
 | How the letters, words or lines of a text come on, change, are marked and run                      | [references/words.md](references/words.md)                     |
 | How captions build, replace or mark their words, and how credits and opening crawls run            | [references/captions-titles.md](references/captions-titles.md) |
+| Kana-kanji conversion, and how the other entries meet text in Japanese                             | [references/japanese-text.md](references/japanese-text.md)     |
 
-Only the file of the decision at hand is read. One motion can take several
-entries: "the ball drops in, flattens as it lands and comes off the floor
-twice" is a **bounce** with **squash and stretch**.
+Only the file of the decision at hand is read. For text in Japanese, the
+file on Japanese text is read as well, where it is not that file already.
+One motion can take several entries: "the ball drops in, flattens as it
+lands and comes off the floor twice" is a **bounce** with **squash and
+stretch**.
 
 ### From a word
 
@@ -104,6 +107,7 @@ Which file holds which name:
 - [captions-titles.md](references/captions-titles.md): pop-on caption,
   roll-up caption, paint-on caption, word-by-word caption, karaoke
   highlight, credit roll, perspective crawl.
+- [japanese-text.md](references/japanese-text.md): kana-kanji conversion.
 
 Inside an entry, a name in bold is the name of another entry.
 
