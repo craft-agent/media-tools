@@ -1045,6 +1045,162 @@ The terms mean one thing in every tool:
   gives the level before and after a change of channels, by one named
   measure.
 
+How a picture is changed:
+
+- **An operation takes the picture as the one before it left it.** A size, a
+  box and a place are in pixels of the picture at that step, so a crop that
+  follows a fit is in pixels of the canvas. An operation that only moves
+  pixels (a turn, a crop, a trim, a pad, a scaling by the nearest pixel)
+  keeps each as it is stored, with the color a fully transparent one stores.
+  One that works a pixel out gives a fully transparent one no color: its
+  red, its green and its blue are 0. The color such a pixel stores shows
+  nowhere and differs between decoders, so nothing is worked out from it and
+  none is made up for it.
+- **A turn applies the file's orientation and nothing else.** The picture is
+  mirrored left to right where the orientation says so and then turned
+  clockwise, so a quarter turn swaps its sides. A picture's header gives no
+  sample aspect ratio and its samples are taken as square, so a picture that
+  is turned is the picture as shown; a ratio would be a scaling, which names
+  its rule. A still of a video is written as shown. A tool that changes an
+  image writes it as stored unless the call lists the turn, since the
+  operations are the caller's and a turn is one of them. What is written
+  carries no orientation, so the result gives the one the file gave and says
+  whether the picture was written as stored or as shown.
+- **A crop keeps a box of the picture, and a trim the box around what
+  shows.** A crop's box lies inside the picture as it is at that step. One
+  that does not is refused, naming the picture's size there, and nothing is
+  cut down to fit. A trim keeps the box by alpha: the smallest that holds
+  every pixel that is not fully transparent or, where the call gives an
+  alpha, every pixel of at least that alpha. A picture in which nothing
+  shows has no such box, and the call fails: a picture of no size is none.
+- **A fit gives the canvas asked for, in one of three ways.** Containing
+  scales the picture by one factor so that it lies inside the canvas and
+  reaches it along one axis at least, and fills the rest. Covering scales it
+  by one factor so that it covers the canvas, and cuts what lies outside.
+  Padding does not scale: the picture is laid on the canvas, the rest is
+  filled, and a picture wider or higher than the canvas is refused.
+  Containing and covering make a small picture larger as readily as a large
+  one smaller. The two words mean a box of the size asked for in CSS, and
+  elsewhere a scaling that gives another size, so a result says the size it
+  wrote. A margin needs no argument of its own: a picture contained in a
+  smaller canvas and then padded into the one asked for has it.
+- **A scaled picture has whole sides, and one axis decides the factor.** For
+  a picture of `w` by `h` and a canvas of `W` by `H`, containing takes the
+  smaller of `W / w` and `H / h`, and covering the larger. The axis whose
+  ratio that is takes the canvas's length. The other takes `h × W / w` where
+  the width decided and `w × H / h` where the height did, rounded to the
+  nearest pixel with a half away from zero, and is one pixel at least. The
+  product is taken first and divided once, in whole numbers: with the ratio
+  taken first in floating point, a side of 58.5 pixels comes out just under
+  it and is rounded to 58. Each axis is then scaled from its own length to
+  its new one, so the two factors differ by what the rounding moved, and a
+  result gives the size the picture was scaled to. Along an axis that keeps
+  its length nothing is filtered, whatever the rule of scaling: Mitchell's
+  cubic softens a picture it does not scale. A picture that keeps both
+  lengths is not scaled: its pixels are moved as they are stored, whatever
+  rule the fit names.
+- **A picture lies at one of nine places on its canvas**: the middle, the
+  middle of an edge or a corner. Along each axis it lies at the start, in
+  the middle or at the end, and what the canvas has left over there is
+  filled, or what the picture has over is cut. In the middle, half lies on
+  either side, and of an odd count the smaller half lies to the left or
+  above: a pixel is not split, and one rule serves what is filled and what
+  is cut. What fills is one opaque color or full transparency. No place and
+  no fill is a default, the middle neither: each is a choice that shows. A
+  fit says how the picture came onto the canvas: the size it was scaled to,
+  where it lies, and what was filled and what was cut on each of the four
+  sides, in pixels of the canvas. What covering cuts is never worked out, so
+  the canvas is all that is made.
+- **There are five rules of scaling, each a kernel that is a polynomial.** A
+  scaling takes each axis by itself, from `n` pixels to `m`. Pixel `j` of
+  the picture covers the axis from `j` to `j + 1` and has its center at
+  `j + 1/2`; pixel `i` of the result covers it from `i × n / m` to
+  `(i + 1) × n / m` and has its center at `(i + 1/2) × n / m`.
+  - `nearest` takes the pixel in which that center lies, and the later one
+    where it lies on the line between two. It copies a pixel as it is stored
+    and makes no color the picture did not hold.
+  - `box` gives the mean of what the result's pixel covers: each pixel of
+    the picture counts by the length of it that lies under the result's. By
+    a whole factor that is the mean of a block where a picture is made
+    smaller, and one pixel of the picture where it is made larger.
+  - `triangle`, `catmull_rom` and `mitchell` weigh pixel `j` by their
+    kernel's value at `d / t`: `d` is how far the center of `j` lies from
+    the center of `i`, and `t` is `n / m` where the picture is made smaller
+    along the axis and 1 otherwise. So a kernel is widened by the factor
+    where a picture shrinks, and every pixel under it counts; where a
+    picture grows it is kept. The triangle is `1 − |x|` for `|x| < 1`, a
+    straight line between neighbors. The two cubics are of the family of
+    Mitchell and Netravali, which is
+    `((12 − 9B − 6C)|x|³ + (−18 + 12B + 6C)|x|² + (6 − 2B)) / 6` for
+    `|x| < 1` and
+    `((−B − 6C)|x|³ + (6B + 30C)|x|² + (−12B − 48C)|x| + (8B + 24C)) / 6`
+    for `1 ≤ |x| < 2`: Catmull-Rom has `B = 0` and `C = 1/2` and passes
+    through the pixels it is given, and Mitchell has `B = C = 1/3` and does
+    not. A kernel is 0 from the end of its reach on.
+
+  No pixel outside the picture is made up: the pixels that count are those
+  of the picture within the kernel's reach, and their weights are divided by
+  their sum. A fit that scales names its rule, since none is neutral: each
+  makes another picture, and the libraries in wide use take different ones
+  unless told. "Bicubic" names another kernel in each of them, so no rule
+  goes by that word. A kernel that needs a sine, such as Lanczos, is not
+  among the five.
+
+- **A kernel's weights are whole numbers, so every sum is exact.** The
+  box's are whole as they are: lengths counted in `1/m` of a pixel, which
+  add up to `n`. Of the other kernels, the weights of one pixel of the
+  result along one axis are whole numbers of 65,536ths that add up to one.
+  Each weight over their sum is rounded to the whole 65,536th under it,
+  toward minus infinity for a weight under nothing, as a cubic has them; and
+  the 65,536ths then missing from one go, one each, to the weights the
+  rounding took most from, the first of two it took as much from. A kernel's
+  value at a pixel, the sum of them and what the rounding took are fractions
+  of whole numbers, and are taken as such: in floating point two weights
+  that are equal come out a last bit apart, and the first of two is then
+  another. Every product and every sum of a scaling is then a whole number
+  that a 64-bit float holds exactly, so one picture gives the same pixels
+  under every runtime and on every machine, in whatever order a sum is
+  taken. A weight is less than one
+  65,536th off the kernel's: where `k` pixels count toward one of the result
+  along an axis, that moves a value of an opaque picture by less than
+  `k / 514` of a level at the worst.
+- **Color is weighed by alpha, and a value is rounded once.** Every rule but
+  `nearest` lays its weights on each pixel's alpha, and on its red, its
+  green and its blue each multiplied by that alpha, along one axis and the
+  other with nothing rounded between. The result's alpha is the weighted
+  alpha, and each of its colors the weighted product over the weighted
+  alpha, as that was before it was rounded. Each is rounded once, to the
+  nearest with a half away from zero, and held within 0 to 255, which a
+  cubic can pass. A pixel whose alpha comes out as 0 holds no color.
+  Without the alpha, the color a fully transparent pixel stores would come
+  into the edge of what shows. The stored values are filtered, with no gamma
+  and no profile applied: that is how pixels are read here, and how the
+  libraries in wide use scale unless told otherwise.
+- **Flattening lays every pixel over one opaque color.** Each of the red,
+  the green and the blue comes out as the pixel's times its alpha plus the
+  color's times what the alpha lacks of 255, over 255, rounded once to the
+  nearest with a half away from zero. Every alpha comes out as 255. The
+  stored values are mixed, as they are in a scaling.
+- **A flat background is removed by a flood or by a key, of a color the call
+  gives.** A pixel matches when it shows and its color matches the call's
+  within the tolerance. A key removes every pixel that matches, wherever it
+  lies. A flood removes those it reaches: it starts at every pixel on the
+  picture's edge and goes from a pixel to the four beside it, above, below,
+  left and right, through the pixels that match and through those that are
+  already fully transparent, so a second removal reaches what a first one
+  uncovered. It goes to four and not to eight: a line one pixel wide that
+  runs aslant closes a shape against four, and lets a flood through against
+  eight. A pixel that is removed is fully transparent and holds no color. Nothing else changes: no edge is eaten
+  into and nothing is made partly transparent, so what a removal leaves of
+  the color at an edge is there to be counted, and a wider tolerance is the
+  call's to give. So is the color: one taken from a corner of the picture
+  would be a guess that nothing checks.
+- **A removal counts what matched, what the flood reaches and what it
+  leaves.** The key removes the first count and the flood the second. The
+  third is the pixels that match and that the flood does not reach, with the
+  box around them, and is how the two differ: a pocket of background the
+  subject encloses, or a part of the subject in the background's color.
+
 How a header, the pixels and the samples are read:
 
 - **What a picture's header says is read by the package itself**, with no
@@ -1197,6 +1353,40 @@ How a header, the pixels and the samples are read:
   first held it to them. A read that gives fewer bytes than the file held
   when it was opened is refused, and a call that was cancelled before its
   pixels were read gives none.
+- **A PNG the package writes is laid out by what its pixels hold**, in one
+  pass: as a palette where the picture has at most 256 colors, as RGB of 8
+  bits a sample where it has more and every pixel is opaque, and as RGBA of
+  8 bits a sample otherwise. A color is here a pixel's four numbers, so one
+  red, green and blue under two alphas are two colors. An index into the
+  palette takes the fewest bits that hold its colors, of the 1, 2, 4 and 8
+  the format has: measured on pictures of a megapixel, a drawn one of two
+  colors takes at one bit an index a quarter of the bytes it takes at eight,
+  or less, and one of sixteen colors about as many at four, or fewer. The
+  palette lists the colors that are not opaque first and the opaque ones
+  after them, each group in the order the picture first holds them, row by
+  row from the top. Its `tRNS` chunk then holds an alpha for the first group
+  alone, and is left out where every color is opaque. The file is the
+  header, the palette where there is one, its `tRNS` chunk where it has one,
+  the picture data in one chunk and the end: no gamma, no profile, no time
+  and no text. It holds every pixel as it was given, the color of a fully
+  transparent one too. No color is
+  dropped to make a file smaller: a layout that holds the same pixels in
+  fewer bytes changes no pixel, and a picture of fewer colors is another
+  picture.
+- **Each row takes the filter the PNG specification's rule gives it**: none
+  in a picture of a palette, and elsewhere the one of the five whose output,
+  its bytes read as signed, has the smallest sum of magnitudes; of two with
+  the same sum, the first in the format's order. The rows are compressed as
+  one `zlib` stream at its strongest level. The pixels do not follow the
+  compressor and the bytes do, so the same pixels are promised everywhere
+  and the same bytes are not.
+- **A PNG is read back before it is kept.** The package reads the pixels
+  from the bytes it is about to hand on, as it reads any PNG, and holds them
+  against the pixels that went in, every byte of them, and the layout
+  against the one it chose. A file that reads back as anything else is not
+  kept, and the call fails as the package's mistake, never as the caller's.
+  What a writer then measures is the file's, and a compressor that wrote a
+  damaged stream is found before its file is handed on.
 - **A PCM WAV is one that holds its samples as they are**: whole numbers of
   8, 16, 24 or 32 bits, or floating point of 32 or 64, in a RIFF or an RF64
   file, with or without the form that names its channels and with or without
@@ -1965,6 +2155,17 @@ decodes.
   file is read whole or decoded; each refusal names the limit. An image a
   tool composes, such as a sheet or an atlas, keeps to the same pixels, so
   every image a tool writes is one its reads accept.
+- **A PNG the package writes is held whole, and takes its compressor's
+  time.** Beside the pixels, a write holds the rows as a palette or RGB
+  stores them, where the picture is stored so, the rows as they are
+  filtered, the stream they compress to and the file, and then reads the
+  file back as any PNG is read. Measured on a picture of 48 megapixels: with more than
+  256 colors, about 1 GiB with the pixels, and from 10 to 27 seconds by the
+  runtime, nearly all of them the compressor's at its strongest level; as a
+  palette of 16 colors, half a gibibyte and under a second. The compressor
+  works off the runtime's loop and is handed the rows a mebibyte at a time,
+  so a call that is cancelled, or whose time has passed, stops it between
+  two pieces and waits for none of the rest.
 - **A sound whose samples are read holds at most 2,000,000,000 samples over
   its channels, and one a tool writes at most 400,000,000**: about five and
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a
