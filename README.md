@@ -82,8 +82,11 @@ toolsets leaves them out:
 - **Creative direction** (`media-creative-direction`): finding a direction,
   saying it so that the result can be checked, and testing why a result
   falls short.
+- **Visual craft** (`media-visual-craft`): carrying an effect out in a still
+  picture: composition, type, text set in Japanese, surface and light,
+  symbols and characters, sets of assets, and a brief for a generated image.
 
-Skills for visual, motion and sound craft are planned beside it.
+Skills for motion and sound craft are planned beside them.
 
 The tools measure and transform, and never judge a look or a sound: a size, a
 byte cap and a loudness target reach a tool as arguments. They read local

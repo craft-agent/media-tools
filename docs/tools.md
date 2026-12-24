@@ -375,7 +375,8 @@ package gives evidence they name it as an option.
 | Skill                                                                     | What it knows                                                                                                                                    |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`media-creative-direction`](../skills/media-creative-direction/SKILL.md) | what a direction says, how a reference is read, what a change must leave alone, how a result is made checkable, and how a critique tests a cause |
+| [`media-visual-craft`](../skills/media-visual-craft/SKILL.md)             | what is read first in a picture, how type is set, text in Japanese, light on a surface, how marks, characters and sets hold, and an image brief  |
 
 Claude Code shows `media-creative-direction` as
 `media-tools:media-creative-direction`, and Hermes as
-`media-tools:creative-direction`.
+`media-tools:creative-direction`. The others follow the same way.
