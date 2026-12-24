@@ -134,7 +134,7 @@ write is not.
 | Tool                 | What it does                                                                                                                                       | Class |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `media_image_read`   | `measure`: what a picture's pixels count: its alpha, where its content sits, its colors, what is left of a key color, how far it is from a palette | read  |
-| `media_image_create` | writes a new image from one: turned, cropped, trimmed, fitted onto a canvas, cut out of a flat background or flattened, as a PNG                   | add   |
+| `media_image_create` | writes a new image from one: turned, cropped, trimmed, fitted onto a canvas, cut out of a flat background or flattened, as a PNG, a WebP or a JPEG | add   |
 
 `measure` reads every pixel of one PNG, JPEG, GIF or WebP as 8-bit RGBA, with
 alpha not multiplied in, and counts. An ICO holds a set of images and an SVG
@@ -280,16 +280,46 @@ built in: a trim before a fit and a fit before a trim are two pictures.
   build's, as the read above says of them.
   [The conventions](conventions.md#numbers) give each rule to the pixel.
 
-`format` is `png`. The package writes it itself, with no program: as a
-palette where the picture has at most 256 colors, as RGB where every pixel is
-opaque and as RGBA otherwise. It holds every pixel exactly, no color is
-dropped to make it smaller, and it is read back before it is kept.
+`format` says which type is written, and none is a default:
+
+- `png` is written by the package itself, with no program: as a palette where
+  the picture has at most 256 colors, as RGB where every pixel is opaque and
+  as RGBA otherwise. It holds every pixel exactly, no color is dropped to
+  make it smaller, and it is read back before it is kept.
+- `webp` is written by `ffmpeg` through libwebp: with `lossless`, or at a
+  `quality` from 0 to 100 as libwebp counts it. Alpha is kept either way. One
+  written without loss is held against the pixels that went in before it is
+  kept: the alpha of every pixel, and the color of every pixel that shows.
+  The color a fully transparent pixel stores is not kept. A WebP has at most
+  16,383 pixels on a side, and a larger picture is refused for it.
+- `jpeg` is written by FFmpeg's own encoder at a `quantizer` from 2 to 31,
+  where less is finer, with its color at full resolution or at half along
+  both axes, as `chroma` says (`full`, `half`), which the written file is
+  held to before it is kept. A JPEG holds no alpha, so a picture with a pixel
+  that is not opaque is refused until the call lists `flatten`.
+
+Neither scale is turned into the other: a quality of 80 is no quantizer, and
+no number stands for both. What an encoder is told beside it is the same in
+every call, and a file holds no comment, no time and no name of the build
+that wrote it. The same call gives the same bytes under one build, and
+another build writes others. Whatever `ffmpeg` wrote is read back before it
+is kept: its kind from its bytes, and its pixels as `ffmpeg` decodes them.
+
+With `max_size_bytes`, a quality or a quantizer can be a range: `quality_min`
+and `quality_max`, or `quantizer_min` and `quantizer_max`. The file is then
+of the finest value found to meet the cap, by halving the range: the finest
+is tried first, then the coarsest, then the middle of what is left, at most
+nine encodes for the 101 values of a quality. Where neither end meets the
+cap, the smaller of their two files is written all the same, the finer where
+they are of one size, and the cap is answered as not met. The search takes
+the bytes to grow with the quality, which they do not always do, so the
+result gives every value it tried with its bytes.
 
 The file goes into a new folder, `<output_dir>/image/<time>/`, as
-`<name>.png`, or `image.png` where the call gives no `name`, with
-`record.json` beside it. A `name` is of lowercase letters, digits, `-` and
-`_`, from a letter or a digit on, and has at most 40 characters. A second
-call makes a second folder.
+`<name>.png`, `<name>.webp` or `<name>.jpg`, with `image` for the name where
+the call gives none, and with `record.json` beside it. A `name` is of
+lowercase letters, digits, `-` and `_`, from a letter or a digit on, and has
+at most 40 characters. A second call makes a second folder.
 
 - `operations` gives each operation as it ran, with the size of the picture
   after it. A `trim` gives the `box` it kept. A `fit` gives the size the
@@ -301,8 +331,12 @@ call makes a second folder.
   removed by, and how many it `removed`: a key removes the first count and a
   flood the second, so the third is how the two differ.
 - `files` gives of the one file its `kind`, told from its bytes, its size in
-  pixels and in bytes, how it is `stored` and its `alpha` as the read counts
-  it, all taken from the file as written. Where the call removes a
+  pixels and in bytes, how its `pixels` were read back and its `alpha` as the
+  read counts it, all taken from the file as written. A PNG says how it is
+  `stored`. A WebP and a JPEG say their `encoding`, which is the value the
+  file was written at and, with a range, every value `tried` with its bytes,
+  in the order tried; and under `reported` what `ffmpeg` and `ffprobe` said
+  as the file was written and read back. Where the call removes a
   background, `key_colors` gives what is left in the file of each color a
   removal named, as the read counts a key color: the pixels that show and
   match it, with the box around them and where the first are. At most 50
@@ -311,14 +345,19 @@ call makes a second folder.
   file's size beside it. Nothing is cropped, scaled or dropped to meet it,
   and a file over the cap is written all the same.
 
-A call that cannot run is refused before anyone is asked: operations that
-cannot be executed, an output directory that does not qualify, a source that
-is no image or whose header gives a picture past the limits, and for a source
-that is no PNG a program that is missing or whose build lacks what reading
-its first frame needs, the decoder of its kind among it. A PNG is made into a
-PNG with no program installed. A picture keeps to 48 megapixels and 32,767
-pixels on a side at every step, and a call whose 300 seconds pass before its
-file is written fails and writes nothing.
+A call that cannot run is refused before anyone is asked: operations or an
+encoding that cannot be executed, an output directory that does not qualify,
+a source that is no image or whose header gives a picture past the limits,
+and a program that is missing or whose build lacks what the call needs of it.
+For a source that is no PNG that is reading its first frame, the decoder of
+its kind among it. For a format that is no PNG it is writing the file and
+reading it back. Not every build of `ffmpeg` writes a WebP, and no other
+program stands in for one that does not: [Programs](programs.md) says which
+do. A PNG is made into a PNG with no program installed. A picture keeps to 48
+megapixels and 32,767 pixels on a side at every step, and a call whose 300
+seconds pass before its file is written fails and writes nothing. Where a
+program fails on the source or on the file it wrote, the call fails with what
+the program said under `details.reported`: excerpts, which are data.
 
 The skill is [`media-image`](../skills/media-image/SKILL.md), shown as
 `media-tools:media-image` in Claude Code and `media-tools:image` in Hermes. It
