@@ -1,8 +1,9 @@
 import { ToolError, type ErrorDetails } from "../../errors"
 import { MAX_IMAGE_PIXELS, written } from "../../pixels/limits"
 import type { FitMode, Place } from "../edit/fit"
+import type { RemovalWay } from "../edit/remove"
 import type { ScaleRule } from "../edit/weights"
-import { MIN_BOX_ALPHA } from "../schemas"
+import { EXACT_TOLERANCE, MIN_BOX_ALPHA } from "../schemas"
 import type { ImageCreateInput } from "./schemas"
 
 /** An operation as it is executed: what its kind takes, checked, with what a call left out filled in. */
@@ -35,6 +36,7 @@ export type Operation =
       place: Place
       fill: string
     }
+  | { op: "remove"; color: string; tolerance: number; by: RemovalWay }
   | { op: "flatten"; color: string }
 
 /** An operation as a call gives it. */
@@ -52,6 +54,8 @@ const FIELDS = [
   "fill",
   "rule",
   "color",
+  "tolerance",
+  "by",
 ] as const satisfies readonly (keyof GivenOperation)[]
 
 /** One of {@link FIELDS}. */
@@ -63,6 +67,7 @@ const TAKEN: Readonly<Record<GivenOperation["op"], { needs: readonly Field[]; ma
   crop: { needs: ["x", "y", "width", "height"] },
   trim: { needs: [], may: ["alpha_at_least"] },
   fit: { needs: ["width", "height", "mode", "place"] },
+  remove: { needs: ["color", "by"], may: ["tolerance"] },
   flatten: { needs: ["color"] },
 }
 
@@ -98,7 +103,7 @@ function refuseFields(given: GivenOperation, place: number): void {
 
 /** An operation as it is executed, of one that gives the fields its kind takes. A color is written in lowercase. */
 function executed(given: GivenOperation): Operation {
-  const { op, x, y, width, height, alpha_at_least, mode, place, fill, rule, color } = given
+  const { op, x, y, width, height, alpha_at_least, mode, place, fill, rule, color, tolerance, by } = given
   switch (op) {
     case "turn":
       return { op }
@@ -106,6 +111,8 @@ function executed(given: GivenOperation): Operation {
       return { op, x: x!, y: y!, width: width!, height: height! }
     case "trim":
       return { op, alpha_at_least: alpha_at_least ?? MIN_BOX_ALPHA }
+    case "remove":
+      return { op, color: color!.toLowerCase(), tolerance: tolerance ?? EXACT_TOLERANCE, by: by! }
     case "flatten":
       return { op, color: color!.toLowerCase() }
     case "fit": {

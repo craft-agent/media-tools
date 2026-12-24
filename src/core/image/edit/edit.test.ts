@@ -5,6 +5,7 @@ import { cropped, trimmed } from "./crop"
 import { CASES, sourcePicture } from "./edit.testing"
 import { fitted } from "./fit"
 import { flattened } from "./flatten"
+import { removed } from "./remove"
 import { scaled } from "./scale"
 import { shown } from "./turn"
 
@@ -45,6 +46,7 @@ const OPERATIONS: readonly (readonly [string, (pixels: Rgba) => unknown])[] = [
   ["a crop", (pixels) => cropped(pixels, { x: 1, y: 1, width: 3, height: 2 })],
   ["a trim", (pixels) => trimmed(pixels)],
   ["flattening", (pixels) => flattened(pixels, parseHex("#ffffff"))],
+  ["a removal", (pixels) => removed(pixels, { color: parseHex("#000000"), tolerance: 255, by: "key" })],
 ]
 
 describe("an operation on pixels", () => {

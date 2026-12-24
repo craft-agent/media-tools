@@ -51,6 +51,12 @@ describe("an operation that cannot be executed", () => {
     [{ op: "crop", ...BOX, color: "#000000", rule: "box" }, "rule", "(crop) takes no `rule`."],
     [{ op: "trim", color: "#000000" }, "color", "(trim) takes no `color`."],
     [{ op: "flatten", color: "#000000", width: 1 }, "width", "(flatten) takes no `width`."],
+    [{ op: "flatten", color: "#000000", tolerance: 0 }, "tolerance", "(flatten) takes no `tolerance`."],
+    [{ op: "remove", by: "key" }, "color", "(remove) needs `color`."],
+    [{ op: "remove", color: "#000000" }, "by", "(remove) needs `by`."],
+    [{ op: "remove", color: "#000000", by: "key", rule: "box" }, "rule", "(remove) takes no `rule`."],
+    [{ op: "trim", by: "flood" }, "by", "(trim) takes no `by`."],
+    [{ ...CONTAIN, tolerance: 1 }, "tolerance", "(fit) takes no `tolerance`."],
     [{ ...CONTAIN, x: 0 }, "x", "(fit) takes no `x`."],
     [{ ...CONTAIN, alpha_at_least: 1 }, "alpha_at_least", "(fit) takes no `alpha_at_least`."],
     [{ ...PAD, color: "#000000" }, "color", "(fit) takes no `color`."],
@@ -93,6 +99,8 @@ describe("the operations of a call as they are executed", () => {
       { ...PAD, fill: "transparent" },
       { ...COVER },
       { op: "flatten", color: "#FFAA00" },
+      { by: "flood", color: "#AbCdEf", op: "remove" },
+      { by: "key", tolerance: 7, color: "#000000", op: "remove" },
     ])
     expect(operations).toEqual([
       { op: "trim", alpha_at_least: 1 },
@@ -100,8 +108,11 @@ describe("the operations of a call as they are executed", () => {
       { op: "fit", mode: "pad", width: 4, height: 4, place: "middle", fill: "transparent" },
       { op: "fit", mode: "cover", width: 4, height: 4, place: "middle", rule: "box" },
       { op: "flatten", color: "#ffaa00" },
+      { op: "remove", color: "#abcdef", tolerance: 0, by: "flood" },
+      { op: "remove", color: "#000000", tolerance: 7, by: "key" },
     ])
     expect(Object.keys(operations[1]!)).toEqual(["op", "mode", "width", "height", "place", "fill", "rule"])
+    expect(Object.keys(operations[5]!)).toEqual(["op", "color", "tolerance", "by"])
     expect(operationsOf(undefined)).toEqual([])
   })
 })
