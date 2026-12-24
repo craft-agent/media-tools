@@ -7,3 +7,4 @@ Filters:
   | = Source or sink filter
   ------
  .. aresample         A->A       Resample audio data.
+ .. scale             V->V       Scale the input video size and/or convert the image format.

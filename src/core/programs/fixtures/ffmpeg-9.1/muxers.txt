@@ -6,6 +6,8 @@ Formats:
   E  au              Sun AU
   E  framecrc        framecrc testing
   E  matroska        Matroska
+  E  mjpeg           raw MJPEG video
   E  mp4             MP4 (MPEG-4 Part 14)
   E  rawvideo        raw video
   E  wav             WAV / WAVE (Waveform Audio)
+  E  webp            WebP
