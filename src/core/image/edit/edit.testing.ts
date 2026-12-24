@@ -4,6 +4,7 @@ import { sourceOfBytes } from "../../file/source"
 import { readPngPixels } from "../../pixels/png"
 import type { Rgba } from "../../pixels/rgba"
 import type { Box } from "../box"
+import type { FitMapping, FitMode, Place } from "./fit"
 import { EditRefusal } from "./refusal"
 import type { ScaleRule, WeighingRule } from "./weights"
 
@@ -24,6 +25,14 @@ export type Cases = {
   }[]
   nearest: { from: number; to: number; pixels: number[] }[]
   scale: (Kept & { source: string; rule: ScaleRule; to: Size; window?: Box })[]
+  mapping: ({ picture: Size; canvas: Size; mode: FitMode; place: Place } & (
+    { refused: true } | ({ refused?: undefined } & FitMapping)
+  ))[]
+  fit: (Kept & { source: string; canvas: Size; place: Place; mapping: FitMapping } & (
+      | { mode: "contain"; fill: string; rule: ScaleRule }
+      | { mode: "cover"; rule: ScaleRule }
+      | { mode: "pad"; fill: string }
+    ))[]
   crop: (Kept & { source: string; box: Box })[]
   trim: (Kept & { source: string; at_least: number; box: Box })[]
 }
