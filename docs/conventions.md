@@ -1045,6 +1045,91 @@ The terms mean one thing in every tool:
   gives the level before and after a change of channels, by one named
   measure.
 
+How a sound is changed:
+
+- **An operation takes the sound as the one before it left it.** A place and
+  a length are in samples of the sound at that step, and one given in
+  seconds is turned into samples once, there, at the rate the sound then
+  has. A sample stays a 64-bit number from one operation to the next:
+  nothing is rounded to a format before the file is written. An operation
+  that only moves samples (a range, silence, a reversal, a joining) keeps
+  each as it is.
+- **A range keeps what the read's window measures, and silence is zeros.** A
+  range holds the samples from its first up to the one before its second,
+  given as two times or as two samples. An end past the last sample is cut
+  to it, and a range that holds no sample is refused. Silence is samples of
+  exactly 0 in every channel, put before the sound, after it or both.
+- **A fade runs along a curve from a closed list**, each a number from 0 to
+  1 for a `t` from 0 to 1:
+  - `linear` is `t`;
+  - `quarter_sine` is `sin(π t / 2)`;
+  - `half_cosine` is `(1 − cos(π t)) / 2`, which is the square of
+    `quarter_sine`.
+
+  Each of the two that are no straight line is taken from its lower half.
+  Up to a `t` of a half, `quarter_sine` is the sine as written and
+  `half_cosine` its square. Past a half, with `s` the sine at `1 − t`,
+  `half_cosine` is `1 − s²` and `quarter_sine` the square root of that.
+  Written otherwise they lose their last digits where it shows: the
+  difference `1 − cos(π t)` near 0, where the first sample of a long fade
+  would be multiplied by exactly 0, and the sine's series near a quarter
+  turn, which passes 1 by a last digit there and would raise a sample at
+  full scale past it.
+
+  A fade in takes the first `n` samples of the sound and a fade out its last
+  `n`, in every channel alike. A fade in multiplies its sample `i`, counted
+  from 0, by the curve at `(i + 1/2) / n`: a sample takes the curve at its
+  center. A fade out multiplies its sample `i` by what a fade in multiplies
+  its sample `n − 1 − i` by, so a fade out is a fade in run backward, and
+  neither multiplies a sample by exactly 0. As curves, a fade in and a fade
+  out of one length add up to 1 at every sample along `linear` and
+  `half_cosine`, and their squares do along `quarter_sine`; computed in
+  64-bit numbers, a sum is 1 to fifteen digits. The first two keep the level
+  where a sound is crossfaded into one like it, and the third where the two
+  are unlike. They are the three a crossfade is made of, and none is a
+  default. A fade longer than the sound is refused, naming the sound's
+  length, and so is one of no sample. The sine is the package's own, the one
+  the tangent of the K-weighting is made of: its series about 0 up to the
+  27th power of the angle, added from the smallest term on. A curve asks it
+  for an angle of an eighth of a turn at most.
+
+- **A gain multiplies every sample by one number**: ten to the power of a
+  twentieth of its decibels, by the exponential of the package's own. A gain
+  of 0 dB is the number 1, and changes nothing.
+- **A reversal puts the frames in the opposite order**, and leaves the
+  channels of each frame where they are.
+- **A change of channels goes by a matrix from a closed list**, each for the
+  channels it names and no others:
+  - `mean` makes one channel of two, whatever they are named: half of their
+    sum;
+  - `copy` makes two channels of one, whatever it is named: the one in both,
+    as it is;
+  - `bs775_stereo` makes two channels of the 3/2 layout of ITU-R BS.775-4:
+    the left is `L + 0.7071 C + 0.7071 LS`, and the right
+    `R + 0.7071 C + 0.7071 RS`;
+  - `bs775_mono` makes one channel of that layout:
+    `0.7071 L + 0.7071 R + C + 0.5 LS + 0.5 RS`.
+
+  The terms of a sum are added in the order written. One channel that is
+  made is named the centre, and two the left and the right. The coefficients
+  are the ones the Recommendation prints in its table of downward mixing. A
+  sound has the 3/2 layout where it names a left, a right
+  and a centre channel and one pair of surrounds, at the back or at the
+  side, with or without a channel of low frequencies, which takes no part:
+  the Recommendation's equations have none. A sound of other channels than
+  the matrix names is refused, naming its own. A sum of channels can pass
+  full scale, and nothing is scaled to keep it under: a result gives the RMS
+  level of the whole sound before and after the change, and what was written
+  is measured.
+
+- **Joining puts one sound after another.** The sound a call appends follows
+  the last sample of the one it has, after a gap of silence that is none
+  unless the call gives one. The two have one rate and one number of
+  channels, or the call is refused, naming both: nothing is resampled or
+  mixed down that a call did not ask for. A channel of the second follows
+  the channel of the first that has its place, whatever each is named: the
+  sound keeps the names the first gave, and the result gives those of each.
+
 How a header, the pixels and the samples are read:
 
 - **What a picture's header says is read by the package itself**, with no
@@ -1978,7 +2063,11 @@ decodes.
   hold infinities and then what is no number, so a bound is set, and set
   where no sound comes near it. A sound is held to these by its header
   where that tells them, and otherwise as its samples arrive from the
-  decoder: the call is refused there, naming the limit.
+  decoder: the call is refused there, naming the limit. A sound a tool
+  holds to change it keeps, from its read and after every operation, to the
+  samples of a write and to the channels, the rate and the magnitude of a
+  read, and has at least one sample; a call that would pass one of these is
+  refused, naming it. So every sound a tool writes is one its reads accept.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that
