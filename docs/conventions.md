@@ -1994,16 +1994,18 @@ How a header, the pixels and the samples are read:
   one: a tool that takes an option under either of two names names both, and
   a build that takes one of them holds it.
 - **A build is asked on every call that needs it, and nothing is kept between
-  calls.** A call asks a program for its version and for the lists it needs,
-  each once. A version is the word after the program's name on the first line
-  the build prints: at most 200 characters, with no `/` and no `\` among
-  them. A word that is none is no answer, so what a result names as a build's
-  version is what a record can name, and says nothing of where the build
-  lay. A question takes a few hundredths of a second, and an answer kept
-  longer would outlive a program a person replaced. A build is said to lack
-  only what a list it gave does not hold. A program that stops answering, or
-  prints in a list's place something that is none, is reported as one that
-  does not answer, never as a build without the item.
+  calls.** A run asks a program for its version and for the lists it needs,
+  each once, and so does a gate that needs a build, each time it runs: nothing
+  is handed from a gate to a run, and a person's answer can lie between the
+  two, in which a program can be replaced. A version is the word after the
+  program's name on the first line the build prints: at most 200 characters,
+  with no `/` and no `\` among them. A word that is none is no answer, so what
+  a result names as a build's version is what a record can name, and says
+  nothing of where the build lay. A question takes a few hundredths of a
+  second, and an answer kept longer would outlive a program a person replaced.
+  A build is said to lack only what a list it gave does not hold. A program
+  that stops answering, or prints in a list's place something that is none, is
+  reported as one that does not answer, never as a build without the item.
 - **A command of the command line, never a tool, says what was found**: each
   program, where it is, its version, and what its build lacks of what the
   tools need. It names the directories of `PATH` that were not searched for
