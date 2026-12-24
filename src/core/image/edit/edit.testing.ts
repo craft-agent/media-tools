@@ -36,6 +36,7 @@ export type Cases = {
   turn: (Kept & Orientation & { source: string })[]
   crop: (Kept & { source: string; box: Box })[]
   trim: (Kept & { source: string; at_least: number; box: Box })[]
+  flatten: (Kept & { source: string; color: string })[]
 }
 
 /** The bytes of a file whose path is given from this directory. */
