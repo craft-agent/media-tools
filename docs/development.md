@@ -91,18 +91,22 @@ structure of a piece have no entry.
 
 1. **Look for the motion first.** Where an entry already says what a viewer
    sees, the motion has its name, and another word for it belongs in that
-   entry at most. Where `webui-motion` of the web-ui-tools package names the
-   motion, the entry takes that name.
+   entry at most. Where the craft has a name for a kind of that motion, the
+   kind can have an entry of its own, which names the more general motion.
+   Where `webui-motion` of the web-ui-tools package names the motion, the
+   entry takes that name.
 2. **Name it** by the word the craft has for it, and by a plain description
    where the craft has none. The name of a preset of one authoring stack or
    of one design system is no name of a motion.
 3. **Write the entry** in the reference of what moves, in the parts
    `SKILL.md` gives: the name in bold with a Japanese alias in full-width
-   parentheses, what a viewer sees, then `Feel`, `For` and `Tell`. `Feel`
-   holds words of the skill's table, or `by its values`. Where another entry
-   could be taken for this one, the tell names it in bold and says what
-   separates the two. No part gives a build, a duration, a distance or a
-   curve with its numbers.
+   parentheses, what a viewer sees, then `Feel`, `For` and `Tell`. What a
+   viewer sees leaves out any count, order, direction or end that the motion
+   can lack. `Feel` holds words of the skill's table, or `by its values`.
+   Where another entry could be taken for this one, the tell names it in
+   bold and says what separates the two, and where both names can hold for
+   one passage, it says what each picks out. No part gives a build, a
+   duration, a distance or a curve with its numbers.
 4. **Credit what was taken.** A term or a principle taken from elsewhere is
    credited in the `Sources` section of the reference, once the source was
    opened and found to say it. Every part of the entry is written for the
