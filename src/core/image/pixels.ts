@@ -1,4 +1,5 @@
 import { readPicture, type PictureHeaders } from "../file/picture"
+import type { Orientation } from "../file/picture/types"
 import type { ByteSource } from "../file/source"
 import type { JudgedFile } from "../judged"
 import { readFramePixels, type FrameHow, type FrameKind, type FramePixels } from "../pixels/frame"
@@ -14,6 +15,8 @@ export type ImagePixelsRead = {
   /** The pixels, and how they were read, where they were. */
   pixels?: Rgba
   how?: ImagePixels
+  /** The orientation a JPEG's header gives, where its header was read. No other kind's gives one. */
+  orientation?: Orientation
   reported: string[]
   failed?: Omit<ImageFailed, "what">
   notRun?: Omit<ImageNotRun, "what">
@@ -104,6 +107,7 @@ async function readByDecoder<K extends FrameKind>(
   const { pixels, reported, failed, notRun } = await readFramePixels(file, { kind, ...size }, how)
   return {
     size,
+    ...("orientation" in header ? { orientation: header.orientation } : {}),
     ...(pixels === undefined ? {} : { pixels, how: frameHow(kind, header, pixels) }),
     reported,
     ...(failed === undefined ? {} : { failed }),
