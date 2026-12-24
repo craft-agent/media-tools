@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { orientation } from "../../file/schemas"
 import { writerResult, writtenFile } from "../../output/writer"
-import { CHROMAS } from "../../pixels/encode"
+import { CHROMAS, ENCODED_FORMATS } from "../../pixels/encode"
 import { MAX_IMAGE_SIDE, written } from "../../pixels/limits"
 import type { WrittenColor } from "../../pixels/png/layout"
 import { DEFAULT_LIMIT, MAX_RESULT_BYTES, REPORT_VERSION, programsUsed } from "../../result"
@@ -14,8 +14,23 @@ import { IMAGE_KINDS, MAX_BOX_ALPHA, MIN_BOX_ALPHA, imageReadInput, imageReadOut
 /** The ID of the image write, which its folder and its record are named by. */
 export const CREATE_ID = "media_image_create"
 
-/** The types of file the tool writes. */
-export const IMAGE_FORMATS = ["png"] as const
+/** The types of file the tool writes: a PNG by the package, and the others by ffmpeg. */
+export const IMAGE_FORMATS = ["png", ...ENCODED_FORMATS] as const
+
+/** The extension a written file of each type has. */
+export const EXTENSIONS: Readonly<Record<(typeof IMAGE_FORMATS)[number], string>> = {
+  png: "png",
+  webp: "webp",
+  jpeg: "jpg",
+}
+
+/** The coarsest and the finest quality of a WebP, as libwebp counts it. */
+const MIN_QUALITY = 0
+const MAX_QUALITY = 100
+
+/** The finest and the coarsest quantizer of a JPEG, as FFmpeg's encoder counts it. */
+const MIN_QUANTIZER = 2
+const MAX_QUANTIZER = 31
 
 /** The operations a call can list, by their names. */
 export const OPERATIONS = ["turn", "crop", "trim", "fit", "remove", "flatten"] as const
@@ -87,6 +102,12 @@ const from = z.int().min(0).max(MAX_IMAGE_SIDE)
 
 /** A side a call gives, in pixels. */
 const side = z.int().min(1).max(MAX_IMAGE_SIDE)
+
+/** A WebP's quality as a call gives it. */
+const quality = z.int().min(MIN_QUALITY).max(MAX_QUALITY)
+
+/** A JPEG's quantizer as a call gives it. */
+const quantizer = z.int().min(MIN_QUANTIZER).max(MAX_QUANTIZER)
 
 /** How a written file was coded, and with a range what was tried of it. */
 const encoding = z.strictObject({
@@ -185,7 +206,45 @@ export const imageCreateInput = z.strictObject({
     ),
   format: z
     .enum(IMAGE_FORMATS)
-    .describe("The type of the file written, required: `png`, which holds every pixel exactly."),
+    .describe(
+      "The type of the file written, required: `png`, which the package writes itself and which holds every pixel exactly; `webp` or `jpeg`, which `ffmpeg` writes where a person installed it. None is assumed.",
+    ),
+  lossless: z
+    .boolean()
+    .optional()
+    .describe(
+      "For `webp`: true writes it without loss, and then no quality is taken. A WebP needs this or a quality: none is assumed.",
+    ),
+  quality: quality
+    .optional()
+    .describe("For `webp`: the quality as libwebp counts it, 0 to 100, where more is finer. It is no JPEG's scale."),
+  quality_min: quality
+    .optional()
+    .describe(
+      "For `webp`, with `quality_max` and `max_size_bytes`: the coarsest quality of a range. The file is of the finest quality in the range found to meet the cap, by halving.",
+    ),
+  quality_max: quality
+    .optional()
+    .describe("For `webp`, with `quality_min` and `max_size_bytes`: the finest quality of the range."),
+  quantizer: quantizer
+    .optional()
+    .describe(
+      "For `jpeg`: the quantizer as FFmpeg's encoder counts it, 2 to 31, where less is finer. It is no quality from 0 to 100.",
+    ),
+  quantizer_min: quantizer
+    .optional()
+    .describe(
+      "For `jpeg`, with `quantizer_max` and `max_size_bytes`: the finest quantizer of a range. The file is of the finest in the range found to meet the cap, by halving.",
+    ),
+  quantizer_max: quantizer
+    .optional()
+    .describe("For `jpeg`, with `quantizer_min` and `max_size_bytes`: the coarsest quantizer of the range."),
+  chroma: z
+    .enum(CHROMAS)
+    .optional()
+    .describe(
+      "For `jpeg`, required: whether its color is kept at full resolution or at half along both axes. None is assumed.",
+    ),
   name: z
     .string()
     .regex(NAME)
@@ -198,7 +257,7 @@ export const imageCreateInput = z.strictObject({
     .min(1)
     .optional()
     .describe(
-      "A threshold: the most bytes the written file may take. Given, `thresholds` says whether its size is at most this. Nothing is changed to meet it.",
+      "A threshold: the most bytes the written file may take. Given, `thresholds` says whether its size is at most this. Nothing is cropped, scaled or dropped to meet it; with a range of quality or of quantizer, the range is searched under it.",
     ),
 })
 

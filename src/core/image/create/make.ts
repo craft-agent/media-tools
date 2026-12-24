@@ -28,6 +28,8 @@ import { IMAGE_KINDS, type ImageKind, type ImagePixels } from "../schemas"
 import { sizeAnswer } from "../thresholds"
 import { applied } from "./apply"
 import { goOn, goOnAfterTurn, outOfTime } from "./call-time"
+import { encodedFile } from "./encoded"
+import { encodingOf, type Encoding } from "./encoding"
 import { given, taken, type GivenRead } from "./given-read"
 import { measuredOf, type FileFacts, type Made } from "./measured"
 import { operationsOf, type Operation } from "./operations"
@@ -36,7 +38,11 @@ import {
   CREATED_NOTE,
   CREATE_ID,
   DEFAULT_NAME,
+  ENCODED_FROM_DECODER_NOTE,
+  ENCODED_NOTE,
+  EXTENSIONS,
   FILE_KEY_PLACES,
+  FILE_REPORTED,
   type ImageCreateInput,
   type ImageCreateOutput,
 } from "./schemas"
@@ -44,13 +50,19 @@ import {
 /** A source that is open and told to be a picture an image is written from, before anything reads its picture. */
 export type ImageSource = { file: JudgedFile; source: ByteSource; head: Uint8Array; kind: ImageKind }
 
-/** What a call is carried out by: its arguments, its operations as executed, its context and its time. */
-type Call = { args: ImageCreateInput; operations: Operation[]; ctx: ToolContext; time: TimeLimit }
+/** What a call is carried out by: its arguments, what it asks for as executed, its context and its time. */
+type Call = {
+  args: ImageCreateInput
+  operations: Operation[]
+  encoding: Encoding
+  ctx: ToolContext
+  time: TimeLimit
+}
 
-/** The note of a result, by what decoded the source's pixels. */
-const NOTES: Readonly<Record<ImagePixels["decoded_by"], string>> = {
-  package: CREATED_NOTE,
-  ffmpeg: CREATED_FROM_DECODER_NOTE,
+/** The note of a result, by who wrote the file and by what decoded the source's pixels. */
+const NOTES: Readonly<Record<ImagePixels["decoded_by"], Readonly<Record<ImagePixels["decoded_by"], string>>>> = {
+  package: { package: CREATED_NOTE, ffmpeg: CREATED_FROM_DECODER_NOTE },
+  ffmpeg: { package: ENCODED_NOTE, ffmpeg: ENCODED_FROM_DECODER_NOTE },
 }
 
 /** The refusal of a file of a kind no image is written from. */
@@ -106,31 +118,34 @@ async function pngFile(picture: Rgba, operations: readonly Operation[], counts: 
   return { bytes, facts }
 }
 
-/** What the record holds of the written file: its facts, each color without its places and without `absent`. */
-function recordedFacts({ key_colors, ...facts }: FileFacts) {
+/**
+ * What the record holds of the written file: its facts, each color without its places and without `absent`. What a
+ * program printed is no measure, and is left out.
+ */
+function recordedFacts({ key_colors, reported: _reported, ...facts }: FileFacts) {
   if (key_colors === undefined) return facts
   return { ...facts, key_colors: key_colors.map(({ first: _first, absent: _absent, ...left }) => left) }
 }
 
 /** Reads the source, applies the operations, writes the file and its record, and gives the result. */
-async function writeImage(
-  recording: Recording,
-  opened: ImageSource,
-  { args, operations, ctx, time }: Call,
-): Promise<ImageCreateOutput> {
+async function writeImage(recording: Recording, opened: ImageSource, call: Call): Promise<ImageCreateOutput> {
+  const { args, operations, encoding, ctx, time } = call
   const path = await recording.source(opened.file, time.signal)
   const programs = createPrograms({ ...ctx, signal: time.signal })
   const read = await readSource(opened, programs, time)
   const made = await applied(taken(read), operations, read.orientation, () => goOnAfterTurn(time))
   const counts: Cut = {}
-  const { bytes, facts } = await pngFile(made.pixels, operations, counts, time)
+  const { bytes, facts } =
+    encoding.format === "png"
+      ? await pngFile(made.pixels, operations, counts, time)
+      : await encodedFile(made.pixels, encoding, call, counts, { programs, time })
   goOn(time)
-  const { format, max_size_bytes } = args
+  const { max_size_bytes } = args
   const name = args.name ?? DEFAULT_NAME
-  const fileName = `${name}.${format}`
+  const fileName = `${name}.${EXTENSIONS[encoding.format]}`
   await recording.write(fileName, bytes)
   const { files, ...recorded } = await recording.finish({
-    arguments: { path, operations, format, name, ...(max_size_bytes === undefined ? {} : { max_size_bytes }) },
+    arguments: { path, operations, ...encoding, name, ...(max_size_bytes === undefined ? {} : { max_size_bytes }) },
     programs: programs.used(),
     measures: { [fileName]: recordedFacts(facts) },
   })
@@ -155,18 +170,22 @@ async function writeImage(
     failed: [],
     not_run: [],
     cut: counts,
-    note: NOTES[read.how.decoded_by],
+    note: NOTES[encoding.format === "png" ? "package" : "ffmpeg"][read.how.decoded_by],
   }
+  const excerpts = [
+    { name: "source.reported", entries: reported },
+    ...(facts.reported === undefined ? [] : [{ name: FILE_REPORTED, entries: facts.reported }]),
+  ].map((list) => ({ ...list, excerpts: true as const }))
   const places = (facts.key_colors ?? []).map(({ first }) => ({ name: FILE_KEY_PLACES, entries: first }))
-  fitResult(result, [{ name: "source.reported", entries: reported, excerpts: true }, ...places], counts)
+  fitResult(result, [...excerpts, ...places], counts)
   if (Object.keys(counts).length === 0) delete result.cut
   return result
 }
 
 /**
- * Writes one new image from one. Operations that cannot be executed are refused before anything is opened. The
- * call's time runs from before the source is opened, and a call whose time passes before its file is written fails
- * and writes nothing. A call that was cancelled gives its cancellation.
+ * Writes one new image from one. Operations and an encoding that cannot be executed are refused before anything is
+ * opened. The call's time runs from before the source is opened, and a call whose time passes before its file is
+ * written fails and writes nothing. A call that was cancelled gives its cancellation.
  */
 export async function createImage(
   args: ImageCreateInput,
@@ -174,12 +193,13 @@ export async function createImage(
   timeoutMs = CALL_TIMEOUT_MS,
 ): Promise<ImageCreateOutput> {
   const operations = operationsOf(args.operations)
+  const encoding = encodingOf(args)
   const time = startTimeLimit(timeoutMs, ctx.signal)
   try {
     return await withImageSource(args.path, ctx, (opened) =>
       writeRecorded(CREATE_ID, ctx, async (recording) => {
         try {
-          return await writeImage(recording, opened, { args, operations, ctx, time })
+          return await writeImage(recording, opened, { args, operations, encoding, ctx, time })
         } catch (error) {
           // A stop by the time's own signal is no cancellation of the call, and never leaves the writing as one.
           throw ranOutOfTime(error, time) ? outOfTime(time) : error

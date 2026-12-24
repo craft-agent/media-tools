@@ -63,15 +63,32 @@ describe("the spec of the image write", () => {
 
   test("takes no argument that names a program, an option or where a file goes", () => {
     expect(Object.keys(imageCreate.input.shape).sort()).toEqual([
+      "chroma",
       "format",
+      "lossless",
       "max_size_bytes",
       "name",
       "operations",
       "path",
+      "quality",
+      "quality_max",
+      "quality_min",
+      "quantizer",
+      "quantizer_max",
+      "quantizer_min",
     ])
     const schema = inputJsonSchema(imageCreate) as { required: string[]; additionalProperties: boolean }
     expect(schema.required.sort()).toEqual(["format", "path"])
     expect(schema.additionalProperties).toBe(false)
+  })
+
+  test("takes flat arguments, with no union and no object under an operation", () => {
+    const schema = inputJsonSchema(imageCreate) as {
+      properties: { operations: { items: { properties: Record<string, { type?: string }> } } }
+    }
+    expect(JSON.stringify(schema)).not.toMatch(/"(anyOf|oneOf)"/)
+    const fields = Object.values(schema.properties.operations.items.properties)
+    expect(fields.filter(({ type }) => type === "object" || type === "array")).toEqual([])
   })
 
   test("names in its description the limits an image is held to, as they are", () => {
@@ -80,6 +97,7 @@ describe("the spec of the image write", () => {
   })
 
   test("has a description a model can afford, which names no harness, caller or model", () => {
+    expect(imageCreate.description.length).toBe(2_997)
     expect(imageCreate.description.length).toBeLessThan(MAX_DESCRIPTION)
     expect(imageCreate.description).not.toMatch(/claude|codex|opencode|hermes|grok|antigravity|agent|model|llm/i)
   })
