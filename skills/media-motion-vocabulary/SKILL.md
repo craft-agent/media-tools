@@ -1,6 +1,6 @@
 ---
 name: media-motion-vocabulary
-description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "it should slow down as it stops", "what is this move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, イーズアウト, オーバーシュート, 予備動作, フォロースルー, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
+description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "it should slow down as it stops", "what is this move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, イーズアウト, オーバーシュート, 予備動作, フォロースルー, スタッガー, フェードイン, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
 ---
 
 # Naming a motion
@@ -55,9 +55,10 @@ their opposites.
 
 Every entry is in one file, the file of what moves:
 
-| What is decided                                         | Reference                                  |
-| ------------------------------------------------------- | ------------------------------------------ |
-| How one thing speeds up, stays, travels, turns, repeats | [references/moves.md](references/moves.md) |
+| What is decided                                                                                    | Reference                                        |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| How one thing speeds up, stays, travels, turns, repeats                                            | [references/moves.md](references/moves.md)       |
+| How an element comes on, goes, changes in place or calls the eye, and how elements move as a group | [references/elements.md](references/elements.md) |
 
 Only the file of the decision at hand is read. One motion can take several
 entries: "the ball drops in, flattens as it lands and comes off the floor
@@ -77,6 +78,12 @@ Which file holds which name:
   bounce, follow-through, overlapping action, squash and stretch, arc, throw
   arc, motion path, drift, float, wiggle, pendulum swing, turn, spin, roll,
   orbit, uniform scale, loop, ping-pong loop.
+- [elements.md](references/elements.md): fade in, fade slide, slide in, pop
+  scale, clip-path reveal, blur-in reveal, unfold, assemble, fade out, slide
+  out, collapse, fold, scatter, crossfade, card flip, pulse, pulse ring,
+  attention bounce, shake, wobble, blink, highlight fade, spotlight,
+  stagger, ripple, wave, fan out, list slide stack, list trim collapse, FLIP
+  reorder.
 
 Inside an entry, a name in bold is the name of another entry.
 
