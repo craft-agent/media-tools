@@ -60,7 +60,8 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
   of a key color and how far it is from a palette. Its skill is
   `media-image`.
 - **Audio** (`audio`): measures the samples of a sound: its loudness and its
-  range, its peaks and levels, its samples at full scale and its silence.
+  range, its peaks and levels, its samples at full scale and its silence. Its
+  skill is `media-audio`.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 

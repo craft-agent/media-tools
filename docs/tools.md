@@ -349,6 +349,11 @@ Where the samples come from:
 
 No number says how a sound sounds.
 
+The skill is [`media-audio`](../skills/media-audio/SKILL.md), shown as
+`media-tools:media-audio` in Claude Code and `media-tools:audio` in Hermes. It
+says which number answers which question, what a decoded sound can and cannot
+promise, how a threshold is answered, and what no meter can say.
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;
