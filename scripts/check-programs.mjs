@@ -2,10 +2,11 @@
 // the real ffprobe, ffmpeg and rsvg-convert. It checks what a call that writes leaves in its folder and what the
 // record read then says of it, what the `programs` command finds, what the programs give when they are run on
 // files the package judged, the pixels the package reads of each PNG, held to those the PNG specification gives
-// and to those ffmpeg decodes, and what the file read gives of every fixture and the image read of its fixtures
-// and of each picture's first frame. A write and a run call the functions the tools call, from a bundle this
-// script builds; a read runs the tool through the built command line, as a harness does. The programs are those
-// the package finds: on `PATH`, or where the variables of their settings name them.
+// and to those ffmpeg decodes, and what the file read gives of every fixture, the image read of its fixtures and
+// of each picture's first frame, and the audio read of a sound. A write and a run call the functions the tools
+// call, from a bundle this script builds; a read runs the tool through the built command line, as a harness
+// does. The checks of the audio read are in `check-programs-audio.mjs`. The programs are those the package
+// finds: on `PATH`, or where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
@@ -32,6 +33,7 @@ import { tmpdir } from "node:os"
 import { basename, dirname, extname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { isDeepStrictEqual } from "node:util"
+import { checkAudio } from "./check-programs-audio.mjs"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const CLI = join(ROOT, "dist", "cli.js")
@@ -52,6 +54,7 @@ export { sourceOf } from "./src/core/file/source"
 export { readPngPixels } from "./src/core/pixels/png"
 export { startTimeLimit } from "./src/core/result"
 export { parseNamedOptions } from "./src/entry/settings"
+export { readWavHeader, readWavSamples } from "./src/core/samples/wav"
 `
 /** The sound the checks read: one second on one channel, 44,100 samples of 16 bits. */
 const RATE = 44_100
@@ -603,14 +606,16 @@ function placesApart(given, expected, path = []) {
 
 /**
  * What the command line prints for a call of `tool` in `dir`: a result or an error and nothing beside it, from a
- * run that ended as the command line ends for that. `flags` are the settings of the call.
+ * run that ended as the command line ends for that. `flags` are the settings of the call, and the run has this
+ * process's environment unless it is given another.
  */
-function callThrough(tool, dir, args, flags = []) {
+function callThrough(tool, dir, args, flags = [], env = process.env) {
   const what = `${tool} ${args.method}`
   const ran = spawnSync(process.execPath, [CLI, "run", tool, "--cwd", dir, ...flags], {
     input: JSON.stringify(args),
     encoding: "utf8",
     timeout: LIMIT_MS,
+    env,
   })
   if (ran.error) throw ran.error
   let printed
@@ -631,9 +636,12 @@ function callThrough(tool, dir, args, flags = []) {
   return printed
 }
 
-/** What the command of a read prints for a call of `tool` on a file in `dir`, under the settings every call has. */
-function readThrough(dir, tool, args) {
-  return callThrough(tool, dir, args)
+/**
+ * What the command of a read prints for a call of `tool` on a file in `dir`, under the settings every call has.
+ * The run has this process's environment unless it is given another.
+ */
+function readThrough(dir, tool, args, env) {
+  return callThrough(tool, dir, args, [], env)
 }
 
 /**
@@ -982,6 +990,7 @@ async function main() {
     await checkFixtures(scratch)
     await checkMeasures(scratch)
     await checkFrameMeasures(scratch)
+    await checkAudio({ root: ROOT, lib, scratch, check, subject, readThrough, heldOf, placesApart, someOf })
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }

@@ -31,6 +31,7 @@ Per-file options (input and output):
 
 Advanced per-file options (output-only):
 -map <[-]input_file_id[:stream_specifier][,sync_file_id[:stream_specifier]]>  set input stream mapping
+-map_metadata[:<spec>] <outfile[,metadata]:infile[,metadata]>  set metadata information of outfile from infile
 
 Per-stream options:
 -c[:<stream_spec>] <codec>  select encoder/decoder ('copy' to copy stream without reencoding)

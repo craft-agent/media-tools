@@ -1,0 +1,180 @@
+{
+  "arguments": {
+    "method": "measure",
+    "path": "surround.wav"
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "wav",
+    "size_bytes": 48068,
+    "stream": {
+      "index": 0,
+      "sample_rate": 8000,
+      "channels": 6,
+      "decoded_by": "package",
+      "stored": "whole",
+      "bits": 16,
+      "channel_layout": "5.1"
+    },
+    "samples": {
+      "decoded": 4000,
+      "start": 0,
+      "measured": 4000,
+      "seconds": 0.5
+    },
+    "peak": {
+      "magnitude": 0.501190185546875,
+      "level": -5.99
+    },
+    "true_peak": {
+      "level": -5.98
+    },
+    "rms": {
+      "level": -16.3
+    },
+    "loudness": {
+      "method": "itu_r_bs_1770_5",
+      "k_weighting": "transformed",
+      "weights": [1, 1, 1, 0, 1.41, 1.41],
+      "integrated": -18.43,
+      "blocks": {
+        "whole": 2,
+        "above": 2,
+        "kept": 2,
+        "relative_gate": -28.43
+      }
+    },
+    "loudness_range": {
+      "method": "ebu_tech_3342",
+      "absent": {
+        "range": "The sound holds 4,000 samples, fewer than one window of 3 seconds."
+      },
+      "windows": {
+        "whole": 0,
+        "above": 0,
+        "kept": 0
+      }
+    },
+    "channels": [
+      {
+        "peak": {
+          "magnitude": 0.100006103515625,
+          "level": -19.99
+        },
+        "true_peak": {
+          "level": -19.9
+        },
+        "rms": {
+          "level": -23.01
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.03387451171875
+      },
+      {
+        "peak": {
+          "magnitude": 0.100006103515625,
+          "level": -19.99
+        },
+        "true_peak": {
+          "level": -19.9
+        },
+        "rms": {
+          "level": -23.01
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.03387451171875
+      },
+      {
+        "peak": {
+          "magnitude": 0.07080078125,
+          "level": -22.99
+        },
+        "true_peak": {
+          "level": -22.9
+        },
+        "rms": {
+          "level": -26.01
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.02398681640625
+      },
+      {
+        "peak": {
+          "magnitude": 0.501190185546875,
+          "level": -5.99
+        },
+        "true_peak": {
+          "level": -5.98
+        },
+        "rms": {
+          "level": -9.01
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.02362060546875
+      },
+      {
+        "peak": {
+          "magnitude": 0.05010986328125,
+          "level": -26.0
+        },
+        "true_peak": {
+          "level": -25.9
+        },
+        "rms": {
+          "level": -29.01
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.0169677734375
+      },
+      {
+        "peak": {
+          "magnitude": 0.05010986328125,
+          "level": -26.0
+        },
+        "true_peak": {
+          "level": -25.9
+        },
+        "rms": {
+          "level": -29.01
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.0169677734375
+      }
+    ],
+    "full_scale": {
+      "rule": "whole",
+      "bits": 16,
+      "samples": 0,
+      "runs": 0,
+      "list": []
+    },
+    "silence": {
+      "digital": true,
+      "head": {
+        "samples": 1,
+        "seconds": 0.000125
+      },
+      "tail": {
+        "samples": 0,
+        "seconds": 0.0
+      }
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [
+      {
+        "what": "loudness_range",
+        "reason": "too_short",
+        "detail": "The sound holds 4,000 samples, fewer than one window of 3 seconds."
+      }
+    ]
+  }
+}

@@ -46,3 +46,15 @@ export function decimalOf(numerator: bigint, denominator: bigint, digits: number
 export function cutDecimalOf(numerator: bigint, denominator: bigint, digits: number): number {
   return kept(numerator, denominator, digits, (scaled, over) => scaled / over)
 }
+
+/**
+ * A fraction of two whole numbers brought up to `digits` decimals: to the decimal next above it, or to itself
+ * where it ends within them, so the digits are never under the fraction. The number is read from those digits and
+ * is the one nearest to them. A number that is held against a ceiling is brought up, since rounded to the nearest,
+ * one that is over the ceiling could read as the ceiling.
+ */
+export function upperDecimalOf(numerator: bigint, denominator: bigint, digits: number): number {
+  // Up is toward zero for a fraction under 0, which is where a cut goes, and away from it for one above.
+  if (numerator < 0n) return cutDecimalOf(numerator, denominator, digits)
+  return kept(numerator, denominator, digits, (scaled, over) => (scaled + over - 1n) / over)
+}

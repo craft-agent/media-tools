@@ -13,4 +13,5 @@ Encoders:
  V..... rawvideo             raw video
  V..... libwebp              libwebp WebP image (codec webp)
  A..... aac                  AAC (Advanced Audio Coding)
+ A..... pcm_f64be            PCM 64-bit floating point big-endian
  A..... pcm_s16le            PCM signed 16-bit little-endian

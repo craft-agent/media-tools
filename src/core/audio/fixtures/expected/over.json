@@ -1,0 +1,356 @@
+{
+  "arguments": {
+    "method": "measure",
+    "path": "over.wav"
+  },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "wav",
+    "size_bytes": 16058,
+    "stream": {
+      "index": 0,
+      "sample_rate": 8000,
+      "channels": 1,
+      "decoded_by": "package",
+      "stored": "floating"
+    },
+    "samples": {
+      "decoded": 4000,
+      "start": 0,
+      "measured": 4000,
+      "seconds": 0.5
+    },
+    "peak": {
+      "magnitude": 1.25,
+      "level": 1.94
+    },
+    "true_peak": {
+      "level": 2.04
+    },
+    "rms": {
+      "level": -1.07
+    },
+    "loudness": {
+      "method": "itu_r_bs_1770_5",
+      "k_weighting": "transformed",
+      "weights": [1],
+      "integrated": -1.55,
+      "blocks": {
+        "whole": 2,
+        "above": 2,
+        "kept": 2,
+        "relative_gate": -11.55
+      }
+    },
+    "loudness_range": {
+      "method": "ebu_tech_3342",
+      "absent": {
+        "range": "The sound holds 4,000 samples, fewer than one window of 3 seconds."
+      },
+      "windows": {
+        "whole": 0,
+        "above": 0,
+        "kept": 0
+      }
+    },
+    "channels": [
+      {
+        "peak": {
+          "magnitude": 1.25,
+          "level": 1.94
+        },
+        "true_peak": {
+          "level": 2.04
+        },
+        "rms": {
+          "level": -1.07
+        },
+        "dc": 0.0,
+        "first": 0.0,
+        "last": -0.4234223961830139
+      }
+    ],
+    "full_scale": {
+      "rule": "magnitude",
+      "samples": 1640,
+      "runs": 440,
+      "list": [
+        {
+          "channel": 0,
+          "start": 3,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 12,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 21,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 30,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 40,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 49,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 58,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 67,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 76,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 85,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 94,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 103,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 112,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 121,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 130,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 140,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 149,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 158,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 167,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 176,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 185,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 194,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 203,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 212,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 221,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 230,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 240,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 249,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 258,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 267,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 276,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 285,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 294,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 303,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 312,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 321,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 330,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 340,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 349,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 358,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 367,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 376,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 385,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 394,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 403,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 412,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 421,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 430,
+          "length": 4
+        },
+        {
+          "channel": 0,
+          "start": 440,
+          "length": 3
+        },
+        {
+          "channel": 0,
+          "start": 449,
+          "length": 3
+        }
+      ]
+    },
+    "silence": {
+      "digital": true,
+      "head": {
+        "samples": 1,
+        "seconds": 0.000125
+      },
+      "tail": {
+        "samples": 0,
+        "seconds": 0.0
+      }
+    },
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [
+      {
+        "what": "loudness_range",
+        "reason": "too_short",
+        "detail": "The sound holds 4,000 samples, fewer than one window of 3 seconds."
+      }
+    ],
+    "cut": {
+      "full_scale.list": 390
+    }
+  }
+}

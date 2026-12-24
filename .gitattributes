@@ -12,3 +12,7 @@ src/core/pixels/fixtures/frames/planes/** binary
 src/core/pixels/fixtures/frames/expected/** binary
 # What the image read gives of a fixture by its kept call, written by the read itself.
 src/core/image/fixtures/expected/** linguist-generated
+# The samples a reader must give of a fixture, as raw 64-bit floats: none of them is a line of text.
+src/core/samples/fixtures/expected/** binary
+# What the audio read gives of a fixture, written by the script that wrote the fixture.
+src/core/audio/fixtures/expected/** linguist-generated

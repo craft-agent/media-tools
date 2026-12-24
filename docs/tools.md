@@ -223,6 +223,137 @@ says which number answers which question, what the numbers can and cannot
 show of a cutout that kept a part of its background or lost a part of its
 subject, and what a decoded picture can and cannot promise.
 
+## Audio (`audio`)
+
+On by default. Measures the samples of a sound. It saves no file, so it is
+registered under `read_only` too.
+
+| Tool               | What it does                                                                                                 | Class |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ----- |
+| `media_audio_read` | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence | read  |
+
+`measure` reads every sample of one sound stream, at the stream's own rate
+and in its own channels, as numbers where full scale is 1: of a WAV, a FLAC,
+an MP3, an AAC in ADTS or an Ogg file, or of an MP4, a QuickTime, a Matroska
+or a WebM file. Where a file holds more than one sound stream, `stream` names
+the one to measure by its `index`, as `media_file_read` gives it. A file that
+holds several and is given none is refused, naming where they are, and so is
+a file that holds no sound.
+
+- `peak` is the sample peak: the largest magnitude among the samples, which
+  is exact, with its level in dBFS. `true_peak` is an estimate of the peak
+  between them, in dBTP: the larger of the sample peak and what four times
+  oversampling gives, by the filter of ITU-R BS.1770-5, Annex 2.
+- `rms` is the level of the root of the mean square. `channels` gives the
+  same peaks and levels of each channel alone, with its DC offset, which is
+  the mean of its samples, and its first and last sample.
+- `loudness` is the integrated loudness of ITU-R BS.1770-5, in LUFS, with how
+  many blocks of 400 milliseconds the sound holds, how many the two gates
+  kept, and the weight each channel counted with. `loudness_range` is the
+  range of EBU Tech 3342, in LU, between the two levels it gives: the range
+  is taken before the two are rounded, so it can be a hundredth off what
+  they give as they are printed.
+- `full_scale` counts the samples at full scale and the runs of them, each
+  with its channel, its first sample and its length. For a stream of whole
+  numbers, full scale is the largest and the smallest value its depth holds;
+  for any other, a magnitude of at least 1. Clipping is not claimed: one
+  sample at full scale may be a peak that was brought there on purpose.
+- `silence` gives the silence at the head and at the tail, in samples and in
+  seconds. With `silence_under`, a level in dBFS, a sample is silent where
+  its magnitude is under it; with none, where it is exactly 0, and `digital`
+  says so. With `min_silence`, a length that is taken as the nearest whole
+  number of samples, the silent stretches inside of at least that length are
+  counted and listed.
+- With `start` and `end`, in seconds, a window is measured as a sound of its
+  own: nothing outside it enters a number. `samples` says which samples were
+  measured, and an end past the last sample is cut to it. A place in a
+  result is counted from the first sample of the sound.
+- `stream` says how the samples were read: the rate and the channels the
+  reading gave, what decoded them, and how the stream stores a sample where
+  the package knows.
+
+A level has two decimals, by a logarithm of the package's own, so it is the
+same under every runtime. A peak's level is rounded up and never down: a
+peak is held against a ceiling, and one of −0.996 dB must not read as the
+−1.00 it exceeds.
+
+The channels are weighed for the loudness by the layout the stream names: 0
+for a channel that carries low frequencies alone, 1.41 for a side channel,
+and for a back channel 1.41 where the layout names no side channel and 1
+where it names one; every other channel is 1. `loudness.weights` gives the
+weights that were used, and `stream.channel_layout` the layout's word where
+the stream names one the package knows. A stream of one or two channels that
+names no layout is weighed 1 throughout.
+
+Not every sound has a loudness and a range. Each that is missing is listed
+under `not_run` with its reason, and nothing is padded to get a number:
+
+- a sound shorter than one block of 400 milliseconds has no loudness, and one
+  shorter than a window of 3 seconds no range (`too_short`);
+- a sound with no block above −70 LUFS has no loudness, and one with no
+  window of 3 seconds at or above it no range (`under_the_gate`);
+- a stream of more than two channels that names no layout, and a stream that
+  names one the package does not know, has neither, since which of its
+  channels is a surround is not known (`unknown_layout`);
+- a stream of fewer than 3,364 samples a second has neither: half the rate is
+  then under the frequency the shelf of the K-weighting turns at
+  (`low_rate`).
+
+A threshold is the caller's, and none is built in. Each one a call gives is
+answered under `thresholds`, with the number it was held against, as the
+result gives it, and whether that meets it:
+
+| Threshold         | Held against                                         |
+| ----------------- | ---------------------------------------------------- |
+| `target_loudness` | the integrated loudness, within `loudness_tolerance` |
+| `max_true_peak`   | the true peak of all channels                        |
+| `max_sample_peak` | the sample peak of all channels                      |
+
+`loudness_tolerance` is 0 unless the call gives one. A threshold has two
+decimals at most, as a level has, and the two are compared in whole
+hundredths. A number that could not be taken, such as the loudness of a
+click too short for a block, is answered with its reason and with no `met`:
+what was not measured is not met. The answers stand in the order of the
+table.
+
+Where the samples come from:
+
+- A PCM WAV's are read by the package itself, with no program: whole numbers
+  of 8, 16, 24 and 32 bits and floating point of 32 and 64, in a RIFF or an
+  RF64 file. The same file gives the same numbers on every machine. A WAV
+  that does not fit itself is refused, naming what is wrong, and so is one of
+  which a second reader would take other samples, such as one with two `data`
+  chunks.
+- Every other sound, and a WAV coded another way, is decoded by `ffmpeg`,
+  which is asked for 64-bit floating point at the stream's own rate and in
+  its own channels. The rate and the channels are those the decoding gave;
+  where the file's header says otherwise, `stream.header` holds what it
+  says.
+- Of a stream `ffmpeg` decoded, `stream.lossy` says whether its codec loses
+  information, where the package knows the codec: false for PCM, FLAC and
+  ALAC, of which a correct decoder gives the samples that were stored, and
+  true for the codecs that lose information however they are set, such as
+  MP3, AAC, Vorbis and Opus. Unless it is false, the samples are the reading
+  of the build under `programs`: another decoder, and another build, can
+  give others. A WAV the package read itself has no `lossy`: its samples are
+  the stored ones.
+- Without `ffprobe` or `ffmpeg` the read still gives the kind and the size,
+  and lists the samples under `not_run`; a PCM WAV is measured all the same.
+  A decoding that failed is under `failed`, and what a program said of the
+  file under `reported`. [Programs](programs.md) says how the package finds
+  them.
+- A stream has at most 8 channels and 192,000 samples a second, and a read
+  holds at most 2,000,000,000 samples over its channels. A call has 300
+  seconds; where they pass before the last sample, no measure is given, since
+  a measure of a part would read as one of the whole.
+
+No number says how a sound sounds.
+
+The skill is [`media-audio`](../skills/media-audio/SKILL.md), shown as
+`media-tools:media-audio` in Claude Code and `media-tools:audio` in Hermes. It
+says which number answers which question, what a decoded sound can and cannot
+promise, how a threshold is answered, and what no meter can say.
+
 ## Grants (`grants`)
 
 Off by default. Delegates bounded writes for jobs where no person can answer;

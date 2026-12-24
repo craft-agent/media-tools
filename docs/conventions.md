@@ -675,7 +675,7 @@ and every entry point checks them the same way.
   | `media_still_create` | `video` | writes stills of a video at the times asked, each traced to the frame it shows, and a contact sheet of them                                                                                                                                | add   |
   | `media_clip_create`  | `video` | writes a new clip from one video: a range of it, with or without its sound, at the size, rate and format asked                                                                                                                             | add   |
   | `media_video_create` | `video` | assembles finished parts into one video: clips in order, one soundtrack over them, captions beside or in the picture                                                                                                                       | add   |
-  | `media_audio_read`   | `audio` | `measure`: a sound's loudness, its peaks, its silence and its samples at full scale                                                                                                                                                        | read  |
+  | `media_audio_read`   | `audio` | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence, of the whole sound or of a window of it                                                                                      | read  |
   | `media_audio_create` | `audio` | writes a new sound from one or several, by the operations given, in the format asked                                                                                                                                                       | add   |
   | `media_mix_create`   | `audio` | renders finished sounds placed on a timeline into one master                                                                                                                                                                               | add   |
   | `media_synth_create` | `audio` | renders a sound from a description that says all of it, with no generation model                                                                                                                                                           | add   |
@@ -864,8 +864,9 @@ The terms mean one thing in every tool:
   and no read claims that it does.
 - **Samples are as stored**: at the stream's own rate, in its own channels and
   their order, as numbers where full scale is 1. A signed 16-bit sample is
-  divided by 32,768, and an unsigned one is centered first. The samples of a
-  codec that loses information are taken from the decoder as floating point,
+  divided by 32,768, and an unsigned one is centered first. A program that
+  decodes is asked for 64-bit floating point: every sample a decoder gives, a
+  whole number of up to 32 bits or 32-bit floating point, fits one exactly,
   so one past full scale is seen and not cut off on the way. Nothing is
   resampled, mixed down or normalized before a measure unless the call asks,
   and the method then says it.
@@ -875,12 +876,34 @@ The terms mean one thing in every tool:
   frame, the result gives the time asked for and the time of the frame taken,
   with how it was sought. A time rounded twice, in a tool and again in a
   program, can move a cut by a frame.
+- **A window of a sound is measured as a sound of its own.** A call gives
+  its start and its end in seconds, each turned into a sample once, and the
+  window holds the samples from the first up to the one before the second.
+  Nothing before it or after it enters a number: the filters of a measure
+  start at its first sample, so a window's loudness is not the whole sound's
+  loudness at that place. An end past the last sample is cut to it, and the
+  result says which samples were measured: what a header gives as a duration
+  and what decodes differ by some samples for most codecs, and a caller who
+  took the end from the header must not be refused for it. A window that
+  holds no sample is refused. A place in a result is counted from the first
+  sample of the sound, never of the window.
 - **A level is in decibels relative to full scale**: 20 times the base-10
-  logarithm of a magnitude, so a magnitude of 1 is 0 dB. A sample peak is the
-  largest magnitude among the decoded samples, and is exact; it is not the
-  peak of the sound between them. An RMS level is that of the root of the
-  mean square, so a sine that reaches full scale reads −3.01 dB. A magnitude
-  of 0 has no level: the result gives the magnitude and says so.
+  logarithm of a magnitude, so a magnitude of 1 is 0 dB, and it is given to
+  two decimals. A sample peak is the largest magnitude among the decoded
+  samples, and is exact; it is not the peak of the sound between them. An RMS
+  level is that of the root of the mean square, so a sine that reaches full
+  scale reads −3.01 dB. A magnitude of 0 has no level: the result gives the
+  magnitude and says so. A DC offset is the mean of a channel's samples, to
+  six decimals.
+- **A peak's level is rounded up, never to the nearest.** A peak is held
+  against a ceiling, and one of −0.996 dB must not read as the −1.00 it
+  exceeds. Every other level is rounded to the nearest: a loudness is held
+  against a target from both sides. The decimals are taken from the exact
+  value of the number that was computed, so no rounding on the way decides
+  them. A threshold on a level has two decimals at most, as a level has, and
+  a level is held against it as the result gives it: the two are compared in
+  whole hundredths, so that a result never gives a number that meets a
+  threshold beside an answer that it does not.
 - **Loudness is ITU-R BS.1770's, and its range EBU Tech 3342's**: the
   integrated loudness in LUFS and the loudness range in LU, both computed by
   the package from the samples. The method names the revision it follows. A
@@ -888,23 +911,87 @@ The terms mean one thing in every tool:
   3 seconds for its range), or with no block above the measure's gate, has no
   such number: it is `not_run` with the reason, and nothing is padded to get
   one.
+- **The K-weighting is the Recommendation's at 48,000 samples a second, and
+  the same analog prototype at any other rate.** BS.1770-5 prints its two
+  filters for 48,000 alone, and asks at another rate for coefficients that
+  give the same response. The package brings to the stream's rate, by the
+  bilinear transform and with a tangent of its own, the prototype that the
+  meters in wide use take; at 48,000 that gives the printed coefficients to
+  their last printed digit, and there the printed ones are used as they are.
+  The curve is not the same at every rate: a full-scale sine of 997 Hz reads
+  −3.01 LKFS at 48,000, as the Recommendation says, and −3.01, −3.03 and
+  −3.00 at 44,100, 96,000 and 8,000. Under 3,364 samples a second half the
+  rate is under the frequency the shelf turns at, and a stream has no
+  loudness: it is `not_run` with that reason.
+- **A block starts at the sample nearest to its time.** A block of the
+  loudness lasts 400 milliseconds and a window of the range 3 seconds, and
+  one of each starts every tenth of a second: at the sample nearest to that
+  time, a tie going to the later, and it holds the nearest whole number of
+  samples to its length. Each start is rounded by itself, so no error adds
+  up over an hour at a rate that tenths of a second do not divide. A block
+  that does not lie whole in the sound is left out, and no silence is put
+  after a sound for its range.
+- **Each gate is the one its document writes.** BS.1770-5 keeps a block
+  whose loudness is above −70 LUFS and above a relative gate, 10 LU under
+  the loudness of the blocks above −70. The reference code of Tech 3342
+  keeps a window that is at or above −70 LUFS and at or above 20 LU under
+  the loudness of the mean of those, and takes the range between two entries
+  of the kept levels in order: for the 10th and the 95th percentile of `n`
+  levels, the entries at `round((n − 1) × p / 100)` counted from 0, with no
+  value made up between two. The meters in wide use keep a block at a
+  threshold in both measures; the two readings differ only for a block that
+  lies on one to the last bit.
+- **The channels are weighed by the layout a stream names.** BS.1770-5
+  weighs 1.41 a channel that stands 60 to 120 degrees to the side at ear
+  height, and 1 any other, and leaves out a channel that carries low
+  frequencies alone. A stream names its channels by a layout, and the
+  package weighs by those names: a side channel 1.41, a back channel 1.41
+  where the layout names no side channel and 1 where it names one, a channel
+  of low frequencies 0, and every other 1. The two surrounds of a 3/2
+  programme go by the names of the back pair in one layout and of the side
+  pair in another, and in a layout of seven channels and one the side pair
+  stands at 90 degrees and the back pair at 135. The layouts are a closed
+  list: those of at most 8 channels that FFmpeg names by a word, and the
+  channels a WAV names by its mask. A stream of one or two channels that names no layout is
+  weighed 1 throughout, and so is one whose header names a layout of other
+  channels than decoded, which then names none of those that did. A stream
+  of more channels that names none, and a stream of any number that names
+  one the package does not know, has no loudness and no range, with the
+  reason: the same six channels read differently by which of them is left
+  out, and nothing is guessed.
 - **A true peak is an estimate, and says so.** It is the largest magnitude of
   the signal oversampled as BS.1770 describes, in dBTP. It depends on the
   filter that interpolates, which the method names, so two meters that follow
-  the standard can differ by a fraction of a decibel.
+  the standard can differ by a fraction of a decibel. The package oversamples
+  by four with the filter BS.1770-5 gives in its Annex 2, at every rate, and
+  takes the larger of what that gives and the sample peak: no phase of the
+  filter hands a sample on as it is, so alone it reads under a sample that is
+  itself a peak. What lies before the first sample and after the last is
+  taken as 0, so a sound that starts at once reads the swing its start makes.
 - **Samples at full scale are counted; clipping is not claimed.** A read
   counts the samples at full scale and the runs of them, each with its
   channel, its start and its length. A sample is at full scale when it is the
-  largest or the smallest value its integer format holds, or, as floating
-  point, when its magnitude is at least 1. Whether a run is a clipped peak is
-  the reader's to say: one sample at full scale may be a peak that was
-  brought there on purpose.
+  largest or the smallest value its whole-number format holds, by the depth
+  the stream's header gives: 32,767 and −32,768 of 16 bits, which a rule of
+  "at least 1" would never find. Where the stream is floating point, or the
+  package knows no depth of it, as where its coding loses information, it is
+  one whose magnitude is at least 1. The depth is the stream's own: a sound
+  brought from 16 bits to 24 holds its largest value, 32,767 of 32,768, under
+  the largest of 24 bits, so only its samples at the smallest value are
+  counted. A run is such samples one after another in one channel, whichever
+  end each is at. Whether a run is a clipped peak is the reader's to say: one
+  sample at full scale may be a peak that was brought there on purpose.
 - **Silence is under the caller's level.** A sample is silent when its
   magnitude, in every channel, is under a level the call gives. Where the
   call gives none, a read reports digital silence alone, the samples that are
   exactly 0, and names it so. Silence at the head and at the tail is the run
   of such samples from either end, and a silent stretch inside is a run of at
-  least the length the call gives.
+  least the length the call gives, which is taken as the nearest whole number
+  of samples, and as one at least. The stretches inside are counted only
+  where the call gives that length: no length is neutral, since every run of
+  two silent samples is a stretch at a length of two. Where every sample is
+  silent, the head and the tail are each the whole sound, and nothing is
+  inside.
 - **Two colors match within a tolerance when no channel differs by more than
   it**: a whole number of levels from 0 to 255, and 0 by default, where any
   difference counts. A distance between two colors is named in the result,
@@ -1110,12 +1197,38 @@ How a header, the pixels and the samples are read:
   first held it to them. A read that gives fewer bytes than the file held
   when it was opened is refused, and a call that was cancelled before its
   pixels were read gives none.
+- **A PCM WAV is one that holds its samples as they are**: whole numbers of
+  8, 16, 24 or 32 bits, or floating point of 32 or 64, in a RIFF or an RF64
+  file, with or without the form that names its channels and with or without
+  a length in its header. A sample is read by all the bits of its container,
+  also where the header gives fewer valid bits, as a decoder reads it; the
+  valid bits tell which samples are at full scale. A WAV coded any other way
+  (A-law, ADPCM, MPEG audio) is decoded like any other sound.
+- **Every WAV is held to its structure, and one of which two readers would
+  take different samples is refused**, naming where they part. FFmpeg
+  decodes the last of two `data` chunks; in an RF64 file it wants the `ds64`
+  chunk first and takes the samples' length from it, whatever length the
+  `data` chunk gives of its own; and it reads what follows a `data` chunk of
+  no bytes as samples. So a second `data` chunk, a second `fmt ` chunk
+  before the samples, an RF64 file whose first chunk is not `ds64` or whose
+  two lengths differ, and a `data` chunk of no bytes with bytes after it are
+  each an error. What follows the samples is not judged otherwise, and the
+  length a RIFF header gives the whole file is held against nothing here:
+  the file read gives it beside the file's size.
 - **The pixels and the samples of every other type that holds them are read
   through ffmpeg's decoder**, run with flags the package fixes, and the
   result names the decoder and its version. Of a type that loses information
   (a JPEG, a lossy WebP, most video and most compressed sound) the result
   says that these are that decoder's pixels or samples: two decoders give
-  different ones, and so does one decoder under two sets of flags.
+  different ones, and so does one decoder under two sets of flags. A sound's
+  codec is told by its name, from two closed lists: those that keep every
+  sample (PCM of whole numbers of up to 32 bits and of floating point, FLAC,
+  ALAC) and those that lose information however they are set (MPEG audio of
+  layers 2 and 3, AAC, Vorbis, Opus, AC-3 and E-AC-3, A-law, mu-law and the
+  two ADPCM codings a WAV most often holds). Of a codec in neither, which
+  may keep every sample or do so only as it was set, the result says
+  neither, and no more is promised of its samples than of those of a codec
+  that loses information.
 - **Of a picture, ffmpeg decodes and converts nothing.** One run is asked for
   the first frame, with no turn the file asks for, in the layout its decoder
   gives, which `ffprobe` names. The run is told to put in no conversion of
@@ -1177,6 +1290,22 @@ How a header, the pixels and the samples are read:
   is not read in, another matrix, and color at half the resolution that is
   sited elsewhere than in the middle are not guessed at: the read fails,
   naming what `ffprobe` said.
+- **A sound's run maps the one stream and keeps its rate and its channels.**
+  It asks for 64-bit floating point in a Sun AU stream, whose header of 32
+  bytes says the rate and the channels of the samples that follow. They are
+  taken from there, from the decoding itself, and never from what a header
+  of the file claimed, so samples are never cut into frames by a count the
+  decoder did not give. The run keeps the file's names out of that header.
+  It lets ffmpeg bring a decoder's own sample format to 64-bit floating
+  point, which divides by a power of two or copies: told to put in no
+  conversion of its own, a build writes nothing of a stream whose decoder
+  gives another format, which is every one but a stream of 64-bit floats.
+  Of the streams that lose nothing which were measured (PCM of every width
+  in WAV, PCM of 16 and of 24 bits in QuickTime, FLAC alone and in
+  Matroska), seven builds from FFmpeg 4.4.2 to 9.1 write the same samples,
+  each the stored number over a power of two, which is what the package's
+  own reading of a WAV gives. The samples are measured as they arrive and
+  none is kept.
 - **An SVG has no pixels until it is drawn.** `rsvg-convert` draws it at the
   size asked, and the result names the renderer, its version and the size.
 
@@ -1841,7 +1970,15 @@ decodes.
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a
   second. A stream has at most 8 channels and 192,000 samples a second. The
   count bounds the time a measure takes, what a tool stages in scratch and
-  the size of a WAV, whose header counts its bytes in 32 bits.
+  the size of a WAV, whose header counts its bytes in 32 bits. A sample has
+  a magnitude of at most 3.4 × 10^38 times full scale, the largest 32-bit
+  floating point holds: every decoder but that of 64-bit floats gives 32
+  bits at most. A file of 64-bit floats can hold samples whose squares are
+  past what a number holds, and a sum or a filter fed with them comes to
+  hold infinities and then what is no number, so a bound is set, and set
+  where no sound comes near it. A sound is held to these by its header
+  where that tells them, and otherwise as its samples arrive from the
+  decoder: the call is refused there, naming the limit.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that

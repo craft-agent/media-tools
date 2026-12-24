@@ -33,3 +33,9 @@ export function uint64be(view: DataView, offset: number): number | undefined {
   const value = view.getUint32(offset) * UPPER_HALF + view.getUint32(offset + 4)
   return Number.isSafeInteger(value) ? value : undefined
 }
+
+/** The 64-bit little-endian number at `offset`, as a RIFF file keeps one, or undefined when it is past the same. */
+export function uint64le(view: DataView, offset: number): number | undefined {
+  const value = view.getUint32(offset + 4, true) * UPPER_HALF + view.getUint32(offset, true)
+  return Number.isSafeInteger(value) ? value : undefined
+}

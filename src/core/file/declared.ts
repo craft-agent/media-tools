@@ -1,4 +1,4 @@
-import { ascii, holds, viewOf } from "./bytes"
+import { ascii, holds, uint64le, viewOf } from "./bytes"
 import type { Kind } from "./kinds"
 import type { ByteSource } from "./source"
 import { MAX_BOXES, readBoxes } from "./tell/boxes"
@@ -38,9 +38,6 @@ const LONG_LENGTHS_OFFSET = 12
 const LONG_LENGTHS_BYTES = 16
 const LENGTH_BYTES = 8
 
-/** What the upper half of a length in 64 bits counts. */
-const UPPER_HALF = 4_294_967_296
-
 /**
  * The identifier of the element that holds a Matroska document, the most bytes its length takes, the identifier
  * of an element that holds nothing and may stand before it, and how many of those are passed over.
@@ -68,9 +65,9 @@ function riffLength(head: Uint8Array): Declared {
   // The chunk keeps its numbers the smallest part first, unlike a box.
   const view = viewOf(long)
   if (view.getUint32(4, true) < LENGTH_BYTES) return NO_LONG_LENGTHS
-  const length = view.getUint32(12, true) * UPPER_HALF + view.getUint32(8, true)
-  if (length === 0) return BEFORE_LENGTH
-  return Number.isSafeInteger(length) ? endOf(RIFF_START_BYTES, length) : NO_SUCH_LENGTH
+  const length = uint64le(view, 8)
+  if (length === undefined) return NO_SUCH_LENGTH
+  return length === 0 ? BEFORE_LENGTH : endOf(RIFF_START_BYTES, length)
 }
 
 /**

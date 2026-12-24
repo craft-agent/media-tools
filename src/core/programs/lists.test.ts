@@ -76,7 +76,7 @@ describe("the formats and the codecs a build lists", () => {
 
   test("are read past two flags, as FFmpeg 4.4 prints them", () => {
     expect(sorted(parseFlagged(printed(OLD, "demuxers")))).toEqual(demuxers)
-    expect(sorted(parseFlagged(printed(OLD, "muxers")))).toEqual(["framecrc", ...muxers])
+    expect(sorted(parseFlagged(printed(OLD, "muxers")))).toEqual(["au", "framecrc", ...muxers])
   })
 
   test("are read past three flags, one of them a device's, as FFmpeg 7.1 prints them", () => {
@@ -193,7 +193,7 @@ describe("the options a program takes", () => {
     const names = parseOptions("ffmpeg", printed(OLD, "options"))
     expect(sorted(names)).toEqual(
       words(
-        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f h map sn t vn vsync y",
+        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f h map map_metadata sn t vn vsync y",
       ),
     )
   })
@@ -203,7 +203,7 @@ describe("the options a program takes", () => {
     const names = parseOptions("ffmpeg", printed(NEWEST, "options"))
     expect(sorted(names)).toEqual(
       words(
-        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f fps_mode h map sn t vn y",
+        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f fps_mode h map map_metadata sn t vn y",
       ),
     )
   })

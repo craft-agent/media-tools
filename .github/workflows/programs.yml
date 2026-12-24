@@ -17,6 +17,7 @@ on:
       - "!src/hermes/**"
       - scripts/build.mjs
       - scripts/check-programs.mjs
+      - scripts/check-programs-audio.mjs
       - package.json
       - pnpm-lock.yaml
       - .node-version
@@ -29,6 +30,7 @@ on:
       - "!src/hermes/**"
       - scripts/build.mjs
       - scripts/check-programs.mjs
+      - scripts/check-programs-audio.mjs
       - package.json
       - pnpm-lock.yaml
       - .node-version

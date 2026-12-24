@@ -59,6 +59,9 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
   transparent, where its content sits, which colors it holds, what is left
   of a key color and how far it is from a palette. Its skill is
   `media-image`.
+- **Audio** (`audio`): measures the samples of a sound: its loudness and its
+  range, its peaks and levels, its samples at full scale and its silence. Its
+  skill is `media-audio`.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
@@ -70,7 +73,7 @@ measure and takes only the tools that write:
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `image` | fit, cut out and encode an image; lay images out as a sheet or an atlas; draw an icon set from one SVG                                                                                                                                  | new images, under one directory            |
 | `video` | pull stills and a contact sheet from a video; write a clip from a range of one, with or without its sound, at the size, rate and format asked; join clips under one soundtrack, with captions; check pixel-exact video against its grid | new stills and videos, under one directory |
-| `audio` | measure a sound's loudness, peaks, silence and samples at full scale; edit and convert a sound; render a mix from a timeline; synthesize a sound from a description                                                                     | new sounds, under one directory            |
+| `audio` | edit and convert a sound; render a mix from a timeline; synthesize a sound from a description                                                                                                                                           | new sounds, under one directory            |
 
 Skills that need no tool are planned beside them, holding craft knowledge for
 directing and revising an image, a clip or a sound.

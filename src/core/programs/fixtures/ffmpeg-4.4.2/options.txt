@@ -30,6 +30,7 @@ Per-file main options:
 
 Advanced per-file options:
 -map [-]input_file_id[:stream_specifier][,sync_file_id[:stream_specifier]]  set input stream mapping
+-map_metadata outfile[,metadata]:infile[,metadata]  set metadata information of outfile from infile
 -autorotate         automatically insert correct rotate filters
 -enc_time_base ratio  set the desired time base for the encoder (1:24, 1:48000 or 0.04166, 2.0833e-5). two special values are defined - 0 = use frame rate (video) or sample rate (audio),-1 = match source time base
 
