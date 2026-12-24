@@ -25,7 +25,7 @@ describe("a file the image read refuses", () => {
     [
       "icons.ico",
       "ico",
-      "The file is ICO, and the read measures PNG, JPEG, GIF or WebP alone. An ICO holds a set of images, and the read measures a file that is one picture.",
+      "The file is ICO, and the read measures PNG, JPEG, GIF or WebP alone. An ICO holds a set of images, and not one picture.",
     ],
     [
       "mark.svg",
