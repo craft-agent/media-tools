@@ -64,10 +64,20 @@ is and, for a program found on `PATH` by a link, the file that is started.
 
 What the tools need is, of `ffprobe` and of `ffmpeg`, the protocol of a local
 file and the demuxer of each kind of file they read. Of `ffmpeg` it is also
-what counting a file's frames takes: the muxer that writes a line for each
-frame, raw video and 16-bit sound to write them from, and the options that
-keep a frame as it is stored. Which codecs a build decodes is asked when a
-file is read, for the streams that file holds.
+what giving what it decodes takes:
+
+- to count a file's frames, the muxer that writes a line for each frame, raw
+  video and 16-bit sound to write them from, and the options that keep a
+  frame as it is stored;
+- to give a sound's samples, the muxer and the encoder that write them as
+  64-bit floats, the filter that brings them to that format, and the option
+  that keeps the file's names out of what is written;
+- to give the first frame of a picture, the muxer that writes it raw, the
+  option that keeps `ffmpeg` from converting what its decoder gave, and the
+  decoders of a JPEG, a GIF and a WebP.
+
+Which other codecs a build decodes is asked when a file is read, for the
+streams that file holds.
 
 ```text
 ffprobe: 8.1.2, at /opt/homebrew/bin/ffprobe -> /opt/homebrew/Cellar/ffmpeg/8.1.2/bin/ffprobe
