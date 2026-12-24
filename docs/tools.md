@@ -3,7 +3,7 @@
 Every tool the package registers, by toolset. Each media toolset comes with a
 skill that tells an agent how to use its tools;
 [`settings.md`](settings.md#skills-and-toolsets) says which skills each harness
-registers.
+registers. The skills that need no tool are [at the end](#craft-skills).
 
 ## File (`file`)
 
@@ -364,3 +364,18 @@ see [Writes no one is there to approve](permissions.md#writes-no-one-is-there-to
 | `media_grant_create` | ask a person to delegate one tool's writes within limits | administrative |
 | `media_grant_read`   | list grants and their use, or read the usage log         | read           |
 | `media_grant_revoke` | remove a grant so no more calls run under it             | overwrite      |
+
+## Craft skills
+
+Skills that document no tool. Each holds knowledge to decide with: which
+effect is wanted, what to change, and how to tell that it worked. They name no
+toolset, so no selection of toolsets leaves them out, and where a tool of the
+package gives evidence they name it as an option.
+
+| Skill                                                                     | What it knows                                                                                                                                    |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`media-creative-direction`](../skills/media-creative-direction/SKILL.md) | what a direction says, how a reference is read, what a change must leave alone, how a result is made checkable, and how a critique tests a cause |
+
+Claude Code shows `media-creative-direction` as
+`media-tools:media-creative-direction`, and Hermes as
+`media-tools:creative-direction`.
