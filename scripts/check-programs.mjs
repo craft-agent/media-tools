@@ -4,11 +4,11 @@
 // files the package judged, the pixels the package reads of each PNG, held to those the PNG specification gives
 // and to those ffmpeg decodes, and what the file read gives of every fixture, the image read of its fixtures and
 // of each picture's first frame, the audio read of a sound, and what the image write writes: its kept cases, what
-// a call leaves and a JPEG's turn. A write and a run call the functions the tools call, from a bundle this script
-// builds; a read and the image write run the tool through the built command line, as a harness does. The checks
-// of the audio read are in `check-programs-audio.mjs`, and those of the image write in
-// `check-programs-image.mjs`. The programs are those the package finds: on `PATH`, or where the variables of
-// their settings name them.
+// a call leaves, a JPEG's turn, the JPEG and the WebP ffmpeg writes, and its calls with no program to be found. A
+// write and a run call the functions the tools call, from a bundle this script builds; a read and the image write
+// run the tool through the built command line, as a harness does. The checks of the audio read are in
+// `check-programs-audio.mjs`, and those of the image write in `check-programs-image.mjs`. The programs are those
+// the package finds: on `PATH`, or where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
@@ -1006,6 +1006,7 @@ async function main() {
       check,
       subject,
       callThrough,
+      readThrough,
       namesIn,
       outcomeOf,
       pixelsApart,
