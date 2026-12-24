@@ -2155,6 +2155,17 @@ decodes.
   file is read whole or decoded; each refusal names the limit. An image a
   tool composes, such as a sheet or an atlas, keeps to the same pixels, so
   every image a tool writes is one its reads accept.
+- **A PNG the package writes is held whole, and takes its compressor's
+  time.** Beside the pixels, a write holds the rows as a palette or RGB
+  stores them, where the picture is stored so, the rows as they are
+  filtered, the stream they compress to and the file, and then reads the
+  file back as any PNG is read. Measured on a picture of 48 megapixels: with more than
+  256 colors, about 1 GiB with the pixels, and from 10 to 27 seconds by the
+  runtime, nearly all of them the compressor's at its strongest level; as a
+  palette of 16 colors, half a gibibyte and under a second. The compressor
+  works off the runtime's loop and is handed the rows a mebibyte at a time,
+  so a call that is cancelled, or whose time has passed, stops it between
+  two pieces and waits for none of the rest.
 - **A sound whose samples are read holds at most 2,000,000,000 samples over
   its channels, and one a tool writes at most 400,000,000**: about five and
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a
