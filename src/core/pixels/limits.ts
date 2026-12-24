@@ -10,7 +10,7 @@ export const MAX_IMAGE_SIDE = 32_767
 export const MAX_IMAGE_BYTES = 268_435_456
 
 /** A limit as a message writes it. */
-const written = (limit: number) => limit.toLocaleString("en-US")
+export const written = (limit: number) => limit.toLocaleString("en-US")
 
 /** Refuses a file that takes more bytes than an image a read holds may. */
 export function refuseLargeFile(sizeBytes: number): void {
