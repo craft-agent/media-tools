@@ -3,3 +3,5 @@ pnpm-lock.yaml
 # What a program printed, kept as it printed it.
 src/core/file/fixtures/ffprobe/
 src/core/pixels/fixtures/frames/ffprobe/
+# What a script wrote, kept as it wrote it.
+src/core/image/edit/fixtures/cases.json

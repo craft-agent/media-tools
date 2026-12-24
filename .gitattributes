@@ -16,3 +16,7 @@ src/core/image/fixtures/expected/** linguist-generated
 src/core/samples/fixtures/expected/** binary
 # What the audio read gives of a fixture, written by the script that wrote the fixture.
 src/core/audio/fixtures/expected/** linguist-generated
+# The pixels an operation must give of an edit fixture, as raw bytes: none of them is a line of text.
+src/core/image/edit/fixtures/expected/** binary
+# What each operation must give of an edit fixture, written by the script that wrote the fixture.
+src/core/image/edit/fixtures/cases.json linguist-generated
