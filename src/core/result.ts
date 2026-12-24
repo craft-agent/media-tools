@@ -100,6 +100,17 @@ export function capped<Entry>(entries: readonly Entry[], limit: number, name: st
 }
 
 /**
+ * What an error carries of the lines a program said of a file it failed on, as a result carries a list: the first
+ * of them under `reported`, and how many were left out under `cut`. Nothing where the program said nothing.
+ */
+export function reportedDetails(lines: readonly string[]): { reported?: string[]; cut?: Cut } {
+  if (lines.length === 0) return {}
+  const counts: Cut = {}
+  const reported = capped(lines, DEFAULT_LIMIT, "reported", counts)
+  return { reported, ...(Object.keys(counts).length === 0 ? {} : { cut: counts }) }
+}
+
+/**
  * Cuts the lists of a result until its JSON is within `maxBytes`: excerpts go first, then the last entries of the
  * longest list, and each entry that goes is counted into `counts` under its list's name. The lists are those the
  * result holds, and `counts` the `cut` it holds, so that the size measured is the size returned. A result that is
