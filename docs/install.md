@@ -33,7 +33,7 @@ npx -y -p @craftsamo/media-tools@<version> media-tools-cli programs
 ```
 
 It prints each program's version and where it is, and ends with 0 when every
-one is found, answers and lacks nothing the tools need.
+one is found, answers and lacks nothing every call needs.
 [The media programs](programs.md) says how to install them, and what to set
 when a harness does not find a program a terminal does.
 
