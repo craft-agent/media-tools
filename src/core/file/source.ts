@@ -16,7 +16,7 @@ export type ByteSource = {
 export const MAX_READ_BYTES = 1_048_576
 
 /** How many bytes a read of `length` at `position` takes of a file of `size`. A read no reader should make throws. */
-function span(position: number, length: number, size: number): number {
+export function span(position: number, length: number, size: number): number {
   const whole = Number.isSafeInteger(position) && Number.isSafeInteger(length) && position >= 0 && length >= 0
   if (!whole || length > MAX_READ_BYTES) {
     throw new ToolError("internal_error", "A read names a position and a length within the bound of one read.")

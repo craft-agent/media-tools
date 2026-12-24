@@ -3,6 +3,9 @@ import { ToolError } from "../errors"
 /** The most samples, over its channels, of a sound whose samples are read. */
 export const MAX_SOUND_SAMPLES = 2_000_000_000
 
+/** The most samples, over its channels, of a sound a tool holds to change it, and of one it writes. */
+export const MAX_WRITTEN_SAMPLES = 400_000_000
+
 /** The most channels of a stream whose samples are read. */
 export const MAX_SOUND_CHANNELS = 8
 
@@ -38,5 +41,13 @@ export function refuseLongSound(samples: number): void {
   if (samples > MAX_SOUND_SAMPLES) {
     const message = `The sound holds more than ${MAX_SOUND_SAMPLES.toLocaleString("en-US")} samples over its channels, the most a read holds.`
     throw new ToolError("invalid_argument", message, { details: { limit_samples: MAX_SOUND_SAMPLES } })
+  }
+}
+
+/** Refuses a sound that holds more samples over its channels than a tool writes. */
+export function refuseLongWritten(samples: number): void {
+  if (samples > MAX_WRITTEN_SAMPLES) {
+    const message = `The sound holds more than ${MAX_WRITTEN_SAMPLES.toLocaleString("en-US")} samples over its channels, the most a tool writes.`
+    throw new ToolError("invalid_argument", message, { details: { limit_samples: MAX_WRITTEN_SAMPLES } })
   }
 }

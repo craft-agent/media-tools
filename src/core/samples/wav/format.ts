@@ -17,20 +17,20 @@ export type Format = {
 }
 
 /** The bytes of a `fmt ` chunk: the fewest it takes, and those of the form that names its channels. */
-const FORMAT_BYTES = 16
+export const FORMAT_BYTES = 16
 export const NAMED_FORMAT_BYTES = 40
 
 /**
  * The bytes of the form that names its channels up to and with the length it gives of what follows them, and the
  * fewest that length is of this form.
  */
-const EXTENSION_START_BYTES = 18
-const MIN_EXTENSION_BYTES = 22
+export const EXTENSION_START_BYTES = 18
+export const MIN_EXTENSION_BYTES = 22
 
 /** The numbers of the codings the package reads, and the tag of the form that names its channels. */
-const WHOLE = 1
-const FLOATING = 3
-const NAMED_FORM = 0xfffe
+export const WHOLE = 1
+export const FLOATING = 3
+export const NAMED_FORM = 0xfffe
 
 /** The bits a sample may take in a coding the package reads. */
 const READ_BITS: Readonly<Partial<Record<number, ReadonlySet<number>>>> = {
@@ -39,7 +39,7 @@ const READ_BITS: Readonly<Partial<Record<number, ReadonlySet<number>>>> = {
 }
 
 /** The bytes of the identifier of a coding that follow its number, where the number is that of a tag. */
-const CODING_IDENTIFIER = [0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71]
+export const CODING_IDENTIFIER = [0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71]
 
 /** Refuses a `fmt ` chunk of the form that names its channels whose own length of that form is not true of it. */
 function refuseExtension(length: number, size: number): void {
