@@ -1300,6 +1300,81 @@ How a header, the pixels and the samples are read:
   each an error. What follows the samples is not judged otherwise, and the
   length a RIFF header gives the whole file is held against nothing here:
   the file read gives it beside the file's size.
+- **A WAV the package writes has one layout for what it holds**: a RIFF file
+  of a `fmt ` chunk, a `fact` chunk where its samples are floating point,
+  and a `data` chunk, in that order, with both lengths in its header, nothing
+  before the three and after the samples only the byte that pads an odd
+  length.
+
+  | Bytes | What they hold                                                                                             |
+  | ----- | ---------------------------------------------------------------------------------------------------------- |
+  | 4     | `RIFF`                                                                                                     |
+  | 4     | the bytes that follow these four                                                                           |
+  | 4     | `WAVE`                                                                                                     |
+  | 4     | `fmt `                                                                                                     |
+  | 4     | the bytes of the chunk: 16, 18 or 40                                                                       |
+  | 2     | the coding: 1 for whole numbers, 3 for floating point, 65,534 for the form that names its channels         |
+  | 2     | the channels                                                                                               |
+  | 4     | the samples a second                                                                                       |
+  | 4     | the bytes a second: the samples a second times the bytes of a frame                                        |
+  | 2     | the bytes of a frame                                                                                       |
+  | 2     | the bits of a sample: 16, 24 or 32                                                                         |
+  | 2     | in a chunk of 18 bytes: 0. In one of 40: 22, the bytes that follow                                         |
+  | 2     | in a chunk of 40 bytes: the valid bits, which are the bits of a sample                                     |
+  | 4     | in a chunk of 40 bytes: the mask of the channels                                                           |
+  | 16    | in a chunk of 40 bytes: the coding, 1 or 3, in two bytes, then `00 00 00 00 10 00 80 00 00 AA 00 38 9B 71` |
+  | 4     | where the samples are floating point: `fact`                                                               |
+  | 4     | where the samples are floating point: 4                                                                    |
+  | 4     | where the samples are floating point: the frames                                                           |
+  | 4     | `data`                                                                                                     |
+  | 4     | the bytes of the samples                                                                                   |
+  |       | the samples, and a byte of 0 where their bytes are odd in number                                           |
+
+  Every number has its smallest byte first, and a whole number is in two's
+  complement. The mask has the bit of each channel the sound names, and is 0
+  where the sound names none, names one a mask has no bit for, or names them
+  in another order than a mask counts them. The file takes the form that
+  names its channels, a `fmt ` chunk of 40 bytes, where its samples are
+  whole numbers of 24 bits, where it has more than two channels, and where
+  its mask is neither 0 nor the one a plain file is taken to have: the
+  centre for one channel, the left and the right for two. Any other sound
+  takes the plain form: 16 bytes for whole numbers, and 18 for floating
+  point. These are the forms the format's own documents ask for. Microsoft's
+  description of the header wants the form that names its channels for more
+  than two channels and for whole numbers of more than 16 bits, and its
+  update of 1994, New Multimedia Data Types and Data Techniques, wants the
+  `fact` chunk and the two bytes after the bits for every coding but whole
+  numbers. FFmpeg reads each form to the samples the package reads, and
+  chooses otherwise in three places when it writes. 8.1.2 names the channels
+  of every sound of more than 48,000 samples a second, writes more than two
+  channels that name none in the plain form, and takes the form that names
+  its channels, with a mask of 0, for one or two channels a mask has no bit
+  for. No chunk holds a time, a name or what wrote the
+  file, so the same samples give the same bytes on every machine and under
+  every runtime.
+
+- **A sample becomes a whole number once, and no dither is added.** A sample
+  of 16 or of 24 bits is the value times two to the power of the bits less
+  one, rounded to the nearest with a half away from zero: times 32,768 for
+  16 bits. What comes to one more than the largest value the bits hold, as a
+  sample of exactly 1 does, is written as that largest value, a step under
+  it. A sound with a sample whose magnitude is over 1 is refused for whole
+  numbers, with how many such samples it has and its sample peak: the format
+  would cut them off, which changes a sound without a word, and floating
+  point holds them. A sample of 32-bit floating point is the nearest number
+  that format has, a tie going to the one whose last bit is 0. Dither is
+  noise no call asked for, and would make two runs of one call differ.
+- **A WAV is read back before it is kept.** The package makes the bytes of a
+  file from the samples as they are asked for, never holding the file whole,
+  and reads them as it reads any WAV before it hands any on. It holds where
+  the samples start, which tells the form, the rate, the channels, their
+  mask, the bits, the frames and every sample against what went in, as the
+  format stores it; and what a reader does not look at: the lengths the
+  header gives of the file, of a second and of a `fact` chunk, and the byte
+  of padding. The bytes for the file are then made a second time, sample by
+  sample by the same code and in whole samples, as they were read. A file
+  that reads back as anything else is not kept, and the call fails as the
+  package's mistake, never as the caller's.
 - **The pixels and the samples of every other type that holds them are read
   through ffmpeg's decoder**, run with flags the package fixes, and the
   result names the decoder and its version. Of a type that loses information
