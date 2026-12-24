@@ -2070,7 +2070,9 @@ decodes.
   whatever tools are on. It holds what an agent needs in order to decide:
   which effect is wanted, what to change, how to tell that it worked. Where a
   tool gives evidence, the skill names it by its ID as an option, and says
-  what goes unchecked without it.
+  what goes unchecked without it. A test names them: the skills without a
+  link are those and no other, and a plugin that follows the settings
+  registers them where every tool is left out.
 - **A description is in English and holds the Japanese phrases a request
   uses**, and says what the skill is not for; bodies and references are in
   English. A harness matches a skill to a request by its description, and
@@ -2110,7 +2112,9 @@ decodes.
   the skill's folder to a harness that installs the folder alone. Every
   description and example is the package's own, written for it.
 - **A skill ships no script.** What a skill would have an agent run is a
-  tool's work, where it has a schema, a class and a harness's approval.
+  tool's work, where it has a schema, a class and a harness's approval. A test
+  holds the name of every file of a skill to ending in `.md`: no list holds
+  every kind of script. It reads no file for what it holds.
 - **Every link and anchor in a skill resolves**, and a test checks it: a
   reference an agent is sent to and cannot find costs it the step. A relative
   link stays inside the skill's own folder, since a harness may install that
