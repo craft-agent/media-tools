@@ -83,17 +83,17 @@ to a rule changes this file first, with its reason.
 A thrown error carries a `code` a caller can branch on, and a message that
 says what to do next.
 
-| Code               | When                                                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `not_found`        | the object does not exist, or the caller cannot see it                                                                        |
-| `forbidden`        | the caller lacks the permission the call needs                                                                                |
-| `invalid_argument` | the arguments cannot describe a valid call                                                                                    |
-| `stale`            | what the call relied on changed before it could finish                                                                        |
-| `unauthenticated`  | the service or program the tool calls is not logged in                                                                        |
-| `rate_limited`     | the service refused the call for its rate limit                                                                               |
-| `declined`         | the person declined a confirmation the tool asked for                                                                         |
-| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it |
-| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                            |
+| Code               | When                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not_found`        | the object does not exist, or the caller cannot see it                                                                                                                       |
+| `forbidden`        | the caller lacks the permission the call needs                                                                                                                               |
+| `invalid_argument` | the arguments cannot describe a valid call                                                                                                                                   |
+| `stale`            | what the call relied on changed before it could finish                                                                                                                       |
+| `unauthenticated`  | the service or program the tool calls is not logged in                                                                                                                       |
+| `rate_limited`     | the service refused the call for its rate limit                                                                                                                              |
+| `declined`         | the person declined a confirmation the tool asked for                                                                                                                        |
+| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it; or a call's time passed with nothing finished |
+| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                                                                           |
 
 A project adds a code to `src/core/errors.ts` and to this table together.
 
@@ -2130,13 +2130,15 @@ decodes.
   can run slower than the video plays. A call that runs out of time returns
   what it finished and lists the rest in `not_run` with `time_limit`. A file
   it had not finished is not saved, since a file appears whole or not at all,
-  and a call that finished nothing fails, naming the limit. A hung program
-  neither holds a harness nor outlives its call. The time runs from before a
-  file is opened. It stops a program at once, and the package's own reading
-  of a file between two reads: a read the system has not answered cannot be
-  taken back, so a file on a store that hangs holds a call for as long as
-  the store does. A call that is cancelled gives no result, whatever time
-  it had left.
+  and a call that finished nothing fails, naming the limit: as
+  `upstream_error`, with the seconds it had under `timeout_seconds` in its
+  details, which is how a program that did not finish in its time fails. A
+  caller tells both by the one key. A hung program neither holds a harness
+  nor outlives its call. The time runs from before a file is opened. It
+  stops a program at once, and the package's own reading of a file between
+  two reads: a read the system has not answered cannot be taken back, so a
+  file on a store that hangs holds a call for as long as the store does. A
+  call that is cancelled gives no result, whatever time it had left.
 - **A question asked of a build has 15 seconds.** A build answers in a few
   hundredths of a second, so the bound only keeps a program that hangs from
   holding the call, and one that does not answer is reported as a program
