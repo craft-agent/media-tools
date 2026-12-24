@@ -49,6 +49,12 @@ A media tool that writes goes through one code path,
   the file to a program, writes each file with `recording.write`, and ends
   with `recording.finish`, which writes the record last and gives the
   `folder`, the `record`, its `record_sha256` and the `files` of the result.
+- What the tool hands a program and no call named, such as a picture it made
+  on its way to an encoder, goes into the call's scratch:
+  `withScratch(ctx, use)` in `src/core/scratch.ts` makes a private directory
+  for the call and removes it however the call ends, and `scratch.put(bytes)`
+  gives the file open, as any file a program is handed is. Nothing of it is
+  part of a result or of a record.
 - The statement gives the arguments as executed, with each path replaced by
   what `source` gave for it or by `{ file: name }`, the programs that ran,
   the measures of what was written and what failed or did not run. An entry
