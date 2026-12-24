@@ -1,11 +1,55 @@
+import { Buffer } from "node:buffer"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { be, bytesOf, le } from "../file/file.testing"
+import { sourceOfBytes } from "../file/source"
 import { FLOAT_BYTES, type Geometry, type TakeSamples } from "./sound"
+import { readWavHeader, readWavSamples, type WavHeader } from "./wav"
+import type { WrittenStore } from "./wav/write"
 
-/** The bytes of a fixture: a WAV of `fixtures/`, which the README there describes. */
+/** The bytes of a fixture: a WAV of `fixtures/`, or another file kept there, which the README there describes. */
 export function wavFixture(name: string): Uint8Array {
   return new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)))
+}
+
+/**
+ * A sound the package writes and the WAV it must give of it, as `fixtures/written/cases.json` lists them. The kept
+ * samples and the expected file are paths under `fixtures/`.
+ */
+export type WrittenCase = {
+  name: string
+  samples: string
+  rate: number
+  channels: number
+  names?: string[]
+  store: WrittenStore
+  expected: string
+}
+
+/** Every case of a written WAV. */
+export function writtenCases(): WrittenCase[] {
+  return JSON.parse(new TextDecoder().decode(wavFixture("written/cases.json")))
+}
+
+/** The samples of a kept `.f64` file: 64-bit floats with the smallest byte first. */
+export function keptFloats(path: string): Float64Array {
+  const bytes = wavFixture(path)
+  const view = new DataView(bytes.buffer)
+  return Float64Array.from({ length: bytes.length / FLOAT_BYTES }, (_, index) =>
+    view.getFloat64(index * FLOAT_BYTES, true),
+  )
+}
+
+/** The pieces a content gives, one after another. */
+export async function piecesOf(content: AsyncIterable<Uint8Array>): Promise<Uint8Array[]> {
+  const pieces: Uint8Array[] = []
+  for await (const piece of content) pieces.push(piece)
+  return pieces
+}
+
+/** All the bytes a content gives, as one. */
+export async function bytesOfContent(content: AsyncIterable<Uint8Array>): Promise<Uint8Array> {
+  return new Uint8Array(Buffer.concat(await piecesOf(content)))
 }
 
 /** A chunk: its name, its length, its bytes, and the byte of padding an odd length is followed by. */
@@ -60,4 +104,13 @@ export function auOf({ rate, channels }: Geometry, kept: Uint8Array): Uint8Array
 export function collector(): { take: TakeSamples; pieces: number[][]; samples(): number[] } {
   const pieces: number[][] = []
   return { take: (piece) => void pieces.push([...piece]), pieces, samples: () => pieces.flat() }
+}
+
+/** The samples the package's reader gives of a WAV in memory whose samples it reads itself. */
+export async function samplesOfWav(bytes: Uint8Array): Promise<number[]> {
+  const source = sourceOfBytes(bytes)
+  const header = (await readWavHeader(source)) as WavHeader
+  const taken = collector()
+  await readWavSamples(source, header, taken.take)
+  return taken.samples()
 }

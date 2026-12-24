@@ -86,3 +86,45 @@ Each of the seven builds, on arm64, writes a header of 32 bytes that gives the
 file's rate and channels, and after it, of each of the 15 files of PCM, the
 samples kept for it, with the largest byte of each first; and says nothing.
 Each decodes `alaw.wav` to 33 samples of one channel at 8,000.
+
+## The WAVs a writer must give
+
+`written/` is for the tests of the writer (`../wav/write.fixtures.test.ts`):
+sounds, and the WAV the package must write of each. A second script wrote
+them, which shares no code with the package. It lays every file out byte by
+byte from "A WAV the package writes has one layout for what it holds" in
+[`docs/conventions.md`](../../../../docs/conventions.md), and turns a sample
+into a whole number in fractions of whole numbers, by "A sample becomes a
+whole number once" there, so that nothing is rounded before the one place
+the conventions round at. It is a second reading of the conventions, and the
+package's writer is held to it.
+
+`written/cases.json` holds the cases, one to a line, as the script wrote it.
+A case gives the samples of its sound (a file of `expected/` or of
+`written/`, kept as the samples above are), its rate, its channels, the names
+of its channels where it names them, how the file stores a sample, and the
+file with the bytes a writer must give. Three of those files are fixtures of
+the reader, which have the very layout a writer gives: `s16.wav`,
+`s24-named.wav` and `six.wav`.
+
+| Cases                                                            | What they show                                                                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `s16`, `s24-named`, `six`                                        | the reader's files, as a writer gives them of their kept samples                                                                                        |
+| `s24-unnamed`, `f32`, `f32-six`, `eight`                         | 24 bits with no names, floating point in the plain form and in the form that names its channels, and eight channels that name none                      |
+| `s24-no-bit`, `s24-out-of-order`                                 | names a mask cannot give, a pair it has no bit for and the left after the right: the mask is 0, and the bytes are those of `s24-unnamed`                |
+| `s24-mono-odd`, `s16-mono`, `f32-mono-of-24`                     | one channel of 33 frames, whose samples take an odd number of bytes at 24 bits                                                                          |
+| `s16-left-right`, `s16-centre`, `f32-centre`, `s16-downmix-pair` | the channels a plain file is taken to hold, and a pair a mask cannot give: the bytes of the same sound with no names                                    |
+| `s16-front-left`, `s16-back-pair`, `f32-back-pair`               | other channels, which take the form that names them whatever the bits                                                                                   |
+| `rounding-s16`, `rounding-s24`                                   | how a sample becomes a whole number: halves, the largest number under a half, both ends of the range, and what comes to one more than the largest value |
+| `rounding-f32`                                                   | what 32-bit floating point holds of numbers it does not have: ties, the largest number it holds, one too small for it, and a zero of each sign          |
+
+The 22 cases name 16 files, since a sound gives the same bytes whatever names
+it has that the plain form or a mask of 0 stands for. Each of the seven builds
+of FFmpeg above decodes the file of each case to the samples of that case as
+the file's store holds them, worked out by the script and never by reading the
+file back, and says nothing:
+
+```sh
+ffmpeg -nostdin -hide_banner -loglevel error -f wav -i <file> \
+  -map 0:0 -map_metadata -1 -c:a pcm_f64le -f f64le -
+```
