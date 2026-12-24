@@ -3,10 +3,20 @@ import { join } from "node:path"
 import { putBytes } from "../../file/file.testing"
 import { sourceOfBytes } from "../../file/source"
 import { makeWritingPlace, namesIn } from "../../output/output.testing"
-import { fakeFrame, framePicture, type FakeFrame } from "../../pixels/pixels.testing"
+import {
+  encodeOrDecode,
+  expectedFrame,
+  fakeFrame,
+  framePath,
+  framePicture,
+  framePlanesPath,
+  pngOf,
+  printing,
+  type FakeFrame,
+} from "../../pixels/pixels.testing"
 import { readPngPixels } from "../../pixels/png"
 import type { Rgba } from "../../pixels/rgba"
-import { contextOf, makePlace, type Place } from "../../programs/programs.testing"
+import { contextOf, makePlace, runsOf, type Place } from "../../programs/programs.testing"
 import { invoke, type ToolContext } from "../../tool"
 import { imageCreate } from "../create"
 import type { ImageCreateOutput } from "./schemas"
@@ -62,6 +72,38 @@ export function putSource(place: CreatePlace, name: string): string {
 export function putFrame(place: CreatePlace, name: string, how: FakeFrame = {}): string {
   fakeFrame(place.bin, name, how)
   return putBytes(place, name, framePicture(name))
+}
+
+/** The size of every picture of the frame fixtures. */
+export const FRAME_SIZE = { width: 21, height: 13 } as const
+
+/** How the fakes of a written file differ from those that write and decode one kept picture. */
+export type FakeWriting = {
+  /** A line of shell in place of printing what ffprobe said of the kept picture. */
+  probe?: string
+  /** A line of shell in place of writing the kept picture, on a run that encodes. */
+  encode?: string
+  /** A line of shell in place of writing the kept planes, on a run that decodes. */
+  decode?: string
+}
+
+/**
+ * Puts fakes of ffprobe and of ffmpeg into a place for a call that has ffmpeg write a file: ffmpeg writes the kept
+ * picture that is named and decodes it again, and ffprobe says of it what was kept.
+ */
+export function fakeWriting(place: CreatePlace, name: string, how: FakeWriting = {}): void {
+  const run = encodeOrDecode(how.encode ?? printing(framePath(name)), how.decode ?? printing(framePlanesPath(name)))
+  fakeFrame(place.bin, name, { probe: how.probe, decode: run })
+}
+
+/** The arguments of each run of ffmpeg that encoded, oldest first. */
+export function encodes(place: CreatePlace): string[] {
+  return runsOf(place.bin, "ffmpeg").filter((run) => run.includes("-c:v libwebp") || run.includes("-c:v mjpeg"))
+}
+
+/** Puts a PNG of the pixels a kept picture decodes to into the working directory, and gives its path. */
+export function putDecoded(place: CreatePlace, name: string): string {
+  return putBytes(place, "decoded.png", pngOf({ ...FRAME_SIZE, data: expectedFrame(name) }))
 }
 
 /** The pixels of a PNG file. */
