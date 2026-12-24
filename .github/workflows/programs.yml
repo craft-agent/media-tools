@@ -18,6 +18,7 @@ on:
       - scripts/build.mjs
       - scripts/check-programs.mjs
       - scripts/check-programs-audio.mjs
+      - scripts/check-programs-image.mjs
       - package.json
       - pnpm-lock.yaml
       - .node-version
@@ -31,6 +32,7 @@ on:
       - scripts/build.mjs
       - scripts/check-programs.mjs
       - scripts/check-programs-audio.mjs
+      - scripts/check-programs-image.mjs
       - package.json
       - pnpm-lock.yaml
       - .node-version

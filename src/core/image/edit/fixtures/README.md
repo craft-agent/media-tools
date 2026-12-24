@@ -83,3 +83,20 @@ on opaque pictures, where the two mean one kernel:
 
 Pillow keeps its weights in other whole numbers than the conventions do, so
 no pixel is expected to be the same to the level, and none is held to it.
+
+## What reads these
+
+- The tests of the operations (`../`) hold the package to every case.
+- The check with the real programs (`scripts/check-programs-image.mjs`) runs
+  the cases a call of `media_image_create` can say through the built command
+  line, under Node.js and under Bun, on macOS and on Linux: every `fit`,
+  `crop`, `trim`, `flatten` and `remove`, where a removal that starts from
+  what another left runs as the two in one call, and each `scale` of a whole
+  picture to the size a fit by containing gives. It holds the PNG each call
+  writes, as the package reads it back and as `ffmpeg` decodes it, to the
+  pixels kept here, and what the result says of the operation to what the
+  case says. A `turn` is not among them: the tool turns a picture by the
+  orientation its file gives, and a PNG's gives none.
+  No case comes out with more than 256 colors and alpha, so the check writes
+  one such picture beside them, which a PNG stores as RGBA, and holds the two
+  readers to each other on it.
