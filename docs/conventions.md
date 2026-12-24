@@ -2061,6 +2061,7 @@ decodes.
   | `media-visual-craft`       | how an effect is carried out in a still picture: what is read first, type, surface, marks, sets, a brief   | none    |
   | `media-motion-craft`       | how an effect is carried out in time: a move, a cut, a demonstration, an explanation, a brief, a review    | none    |
   | `media-sound-craft`        | how an effect is carried out in sound: an effect, music, parts that share a listener, a voice, a review    | none    |
+  | `media-motion-vocabulary`  | the name of each motion, what a viewer sees or hears, its feel, what it is for and what tells it apart     | none    |
 
   A medium's skill names the tools of the `file` toolset too, and says which
   steps to skip where that toolset is off. A skill that documents no tool
@@ -2105,6 +2106,27 @@ decodes.
   does not show that it holds. The package runs no such stack, so a skill
   names a motion, says what it looks like and what tells it from its
   neighbors, and gives no build.
+- **The vocabulary of motion is held to its form by a test.** The test
+  reads the skill's folder and reports each of these:
+  - no main file, no folder of references, or no table of feel in the main
+    file;
+  - a reference that the main file does not link, that has no entry, or
+    whose names the main file lists differently or in another order, and a
+    list of names for a reference that is not there;
+  - an entry that does not open with a name and an alias that holds
+    Japanese, or whose labels are not `Feel`, `For` and `Tell` in that
+    order;
+  - a `Feel` that is neither `by its values` nor words of the table;
+  - a name in bold inside an entry that is no entry's name, and a name that
+    stands twice, whatever its case;
+  - what has the form of code or of a set value: a fenced block or a
+    backtick anywhere in a reference, and inside an entry a number followed
+    by `ms`, `s`, `px` or `fps`.
+
+  The test does not read for meaning. Whether an entry says what a motion
+  looks like, and whether a sentence describes a build, is a reader's to
+  say.
+
 - **What is taken from elsewhere is credited where it is used.** A name or a
   pattern from someone else's catalog is credited in the reference that
   uses it, in a section of sources at its end, in the same change that adds
