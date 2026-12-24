@@ -51,6 +51,8 @@ const NO_SOUND = "silent.mp4"
 /** A sound that needs a decoder, and one the package reads itself, for the check with no program to be found. */
 const NEEDS_A_DECODER = "tone.flac"
 const NEEDS_NONE = "tone.wav"
+/** The program a read of a sound that needs a decoder asks for first: it names the streams before one is decoded. */
+const ASKED_FIRST = "ffprobe"
 
 /** The parts of a result that the samples give. */
 function measuresOf(result) {
@@ -228,9 +230,11 @@ export async function checkAudio({ root, lib, scratch, check, subject, readThrou
     put(files, NEEDS_A_DECODER)
     const { result } = measure(files, NEEDS_A_DECODER, {}, env)
     const [entry] = result?.not_run ?? []
+    // Both programs are missing here, and the entry names the one the read asks for first.
+    const named = entry?.what === "samples" && entry.reason === "program_missing" && entry.program === ASKED_FIRST
     check(
       "a sound that needs a decoder is listed as not run, with the program that is missing",
-      result?.stream === undefined && entry?.what === "samples" && entry.reason === "program_missing",
+      result?.stream === undefined && named,
       JSON.stringify(result?.not_run),
     )
     const name = `${NEEDS_NONE.slice(0, -WAV_ENDING.length)}${KEPT_ENDING}`
