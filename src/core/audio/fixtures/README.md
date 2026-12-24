@@ -30,6 +30,12 @@ names, and shares no code with the package:
 | ------- | ---------------------------------------------------- |
 | Python  | 3.14, for the files and for what is kept beside them |
 
+The tests give each kept call through the tool. The check with the real
+programs (`scripts/check-programs.mjs`) gives each through the built command
+line too, on macOS and on Linux, under Node.js and under Bun, and holds the
+samples the package reads of each of these files to those `ffmpeg` decodes of
+it.
+
 ## The files
 
 Every file is a WAV of whole numbers of 16 bits at 8,000 samples a second
