@@ -1,9 +1,9 @@
 # Development
 
-How a tool is added to the package, and where everything lives.
-[`conventions.md`](conventions.md) has the rules the tools follow, and
-[`CONTRIBUTING.md`](../CONTRIBUTING.md) the checks to run and how a change is
-proposed.
+How a tool is added to the package, how a name is added to its vocabulary of
+motion, and where everything lives. [`conventions.md`](conventions.md) has
+the rules for tools and skills, and [`CONTRIBUTING.md`](../CONTRIBUTING.md)
+the checks to run and how a change is proposed.
 
 ## Adding a tool
 
@@ -82,6 +82,47 @@ line, with double quotes and Python's `True` for `integer`:
 ```python
 OPTIONS: dict[str, str | dict[str, object]] = {"notes_dir": "path", "note_limit": {"type": "number", "integer": True, "min": 1, "max": 50}}
 ```
+
+## Adding a name to the motion vocabulary
+
+An entry of `media-motion-vocabulary` names one motion: a change over time
+that a viewer sees, or hears against the picture. A look, a layout and the
+structure of a piece have no entry.
+
+1. **Look for the motion first.** Where an entry already says what a viewer
+   sees, the motion has its name, and another word for it belongs in that
+   entry at most. Where `webui-motion` of the web-ui-tools package names the
+   motion, the entry takes that name.
+2. **Name it** by the word the craft has for it, and by a plain description
+   where the craft has none. The name of a preset of one authoring stack or
+   of one design system is no name of a motion.
+3. **Write the entry** in the reference of what moves, in the parts
+   `SKILL.md` gives: the name in bold with a Japanese alias in full-width
+   parentheses, what a viewer sees, then `Feel`, `For` and `Tell`. `Feel`
+   holds words of the skill's table, or `by its values`. Where another entry
+   could be taken for this one, the tell names it in bold and says what
+   separates the two. No part gives a build, a duration, a distance or a
+   curve with its numbers.
+4. **Credit what was taken.** A term or a principle taken from elsewhere is
+   credited in the `Sources` section of the reference, once the source was
+   opened and found to say it. Every part of the entry is written for the
+   package.
+5. **List the name** in `SKILL.md`, under its file and in the file's order.
+   A new reference gains its row in the table of what moves.
+6. **Run the test**: `bun test src/opencode/skills.vocabulary.test.ts`. It
+   reports an entry that does not open with a name and an alias that holds
+   Japanese, labels that are not `Feel`, `For` and `Tell` in that order, a
+   `Feel` that is neither `by its values` nor words of the table, a name in
+   bold that is no entry's, a name that stands twice, and a list of names in
+   `SKILL.md` that differs from its file. It flags a fenced block and a
+   backtick in a reference, and a number followed by `ms`, `s`, `px` or
+   `fps` in an entry. The conventions list all it reports.
+
+An entry that holds only for material in one language goes into the
+reference for that language, which is read for such material alone.
+
+The test holds an entry to what a script can tell. Whether its words say
+what the motion looks like is seen by watching the motion.
 
 ## What a grant can limit
 
