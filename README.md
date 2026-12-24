@@ -55,6 +55,10 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
   shown, its frame rates) and what decoding it counts. It also holds a folder
   a tool wrote against the record in it: whether each file is still the bytes
   the record names. Its skill is `media-file`.
+- **Image** (`image`): measures the pixels of a picture: how much of it is
+  transparent, where its content sits, which colors it holds, what is left
+  of a key color and how far it is from a palette. Its skill is
+  `media-image`.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 
@@ -64,7 +68,7 @@ measure and takes only the tools that write:
 
 | Toolset | What it will do                                                                                                                                                                                                                         | Writes                                     |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `image` | measure an image's alpha, where its content sits and how far its colors are from a palette; fit, cut out and encode an image; lay images out as a sheet or an atlas; draw an icon set from one SVG                                      | new images, under one directory            |
+| `image` | fit, cut out and encode an image; lay images out as a sheet or an atlas; draw an icon set from one SVG                                                                                                                                  | new images, under one directory            |
 | `video` | pull stills and a contact sheet from a video; write a clip from a range of one, with or without its sound, at the size, rate and format asked; join clips under one soundtrack, with captions; check pixel-exact video against its grid | new stills and videos, under one directory |
 | `audio` | measure a sound's loudness, peaks, silence and samples at full scale; edit and convert a sound; render a mix from a timeline; synthesize a sound from a description                                                                     | new sounds, under one directory            |
 

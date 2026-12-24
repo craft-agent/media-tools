@@ -23,6 +23,7 @@ Global options (affect whole program instead of just one file):
 Advanced global options:
 -copyts             copy timestamps
 -copytb <mode>      copy input stream time base when stream copying
+-auto_conversion_filters  enable automatic conversion filters globally
 
 Per-file options (input and output):
 -f <fmt>            force container format (auto-detected otherwise)

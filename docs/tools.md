@@ -23,7 +23,8 @@ with no program.
 
 `probe` reads the header. Of a picture (PNG, JPEG, GIF, WebP, ICO, SVG) the
 package reads it itself: the size, the frames, how the picture can hold
-transparency, an animation's time and a JPEG's orientation. Of a video or a
+transparency, an animation's time, a JPEG's orientation and where a GIF's
+first image lies on its screen. Of a video or a
 sound (MP4, QuickTime, Matroska, WebM, WAV, FLAC, MP3, AAC in ADTS, Ogg)
 `ffprobe` reads it: the container's duration and each stream, a video's with
 its size as stored and as shown, its orientation and its two frame rates as
@@ -122,6 +123,105 @@ The skill is [`media-file`](../skills/media-file/SKILL.md), shown as
 `media-tools:media-file` in Claude Code and `media-tools:file` in Hermes. It
 says which number answers which question, what a header can and cannot say,
 why two frame rates or two sizes can both be right, and what a record shows.
+
+## Image (`image`)
+
+On by default. Measures the pixels of a picture. It saves no file, so it is
+registered under `read_only` too.
+
+| Tool               | What it does                                                                                                                                       | Class |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_image_read` | `measure`: what a picture's pixels count: its alpha, where its content sits, its colors, what is left of a key color, how far it is from a palette | read  |
+
+`measure` reads every pixel of one PNG, JPEG, GIF or WebP as 8-bit RGBA, with
+alpha not multiplied in, and counts. An ICO holds a set of images and an SVG
+has no pixels until it is drawn, so each is refused.
+
+- `alpha` gives how many pixels are fully transparent (0), partly transparent
+  (1 to 254) and opaque (255), and the mean alpha in levels from 0 to 255.
+- `box` is the smallest box around every pixel that is not fully transparent,
+  with its `margins` to the four edges and the `offset` of its middle from
+  the picture's. With `alpha_at_least`, `box_at_least` is the box around the
+  pixels of at least that alpha, so that a faint edge does not decide where a
+  subject is. A picture with no such pixel has no box, with the reason under
+  `absent`.
+- `colors` gives the colors of the opaque pixels: how many there are, and the
+  most common with the pixels that have exactly each. None is quantized, so
+  a color one level off another is another color.
+- With `key_colors`, up to 8 colors each with a tolerance of its own,
+  `key_colors` counts for each the pixels that show and match it, the opaque
+  and the partly transparent apart, with the box around them and where the
+  first are. That is what is left of a background that was keyed out, or a
+  part of the subject of the same color: which of the two is the reader's to
+  tell, and the places are there to tell it by.
+- With `palette`, up to 256 colors and a tolerance, `palette` counts the
+  pixels whose color matches none of them and, where any pixel shows, gives
+  the one furthest from the palette with its distance, which is the largest
+  difference of a channel.
+- With `backdrops`, up to 16 colors, `contrast` is the WCAG 2 ratio of the
+  picture's most common opaque color to each, where any pixel is opaque: the
+  exact ratio, cut to three decimals and never rounded up, so that it does
+  not read as a ratio it does not reach. It is a ratio of two colors, and
+  says nothing of where either is in the picture.
+- `pixels` says how the pixels were read: what decoded them, which picture of
+  the file they are and, for a frame a decoder gave, its layout and how it
+  became red, green and blue.
+
+Two colors match when no channel differs by more than the tolerance, which is
+0 unless the call gives one. A fully transparent pixel is counted in no
+measure of a color: it shows none, and the color it stores is not the
+picture's. `limit` caps the list of colors and the places of each key color,
+and `cut` counts what was left out.
+
+A threshold is the caller's, and none is built in. Each one a call gives is
+answered under `thresholds`, with the number it was held against, as the
+result gives it, and whether that meets it:
+
+| Threshold                   | Held against                                       |
+| --------------------------- | -------------------------------------------------- |
+| `max_size_bytes`            | the file's size                                    |
+| `min_margin`                | the least of the four margins of the content's box |
+| `max_offset`                | the larger of the two offsets of that box's middle |
+| `max_pixels` of a key color | the pixels that show and match it                  |
+| `max_off` of a palette      | the pixels off it                                  |
+| `min_contrast`              | the ratio to each backdrop                         |
+
+The box is `box_at_least` where the call gives `alpha_at_least`, and `box`
+otherwise. A number that could not be taken, such as the margin of a picture
+in which nothing shows, is answered with its reason and with no `met`: what
+was not measured is not met. The answers stand in the order of the table, and
+those of the key colors and of the backdrops in the call's order.
+
+Where the pixels come from:
+
+- A PNG's are read by the package itself, with no program, as the PNG
+  specification gives them: the same file gives the same numbers on every
+  machine. A PNG that does not fit itself, by a chunk's checksum or by the
+  length of its picture data, is refused, naming what is wrong. Of a PNG that
+  holds an animation the still picture is measured.
+- Of a JPEG, a GIF and a WebP, `ffmpeg` decodes the first frame, as stored
+  and with no turn the file asks for, and the package makes the pixels of the
+  planes its decoder gives. Where `lossy` is true they are the reading of the
+  build under `programs`: another decoder can give others.
+- A GIF's frame is its whole screen. Where its first image is not all of
+  it, `pixels.first_image` says where the image lies, and what is around it
+  is the decoder's filling, counted with the rest: the screen's background
+  color, or full transparency. Decoders do not agree on it.
+- Without `ffprobe` or `ffmpeg` the read still gives the kind, the size and
+  the picture's size, and lists the pixels under `not_run`. A frame that did
+  not decode is under `failed`, and what a program said of the file under
+  `reported`. [Programs](programs.md) says how the package finds them.
+- A picture is at most 48 megapixels and 32,767 pixels on a side, in a file
+  of at most 256 MiB. A larger file is refused before any of it is read, and
+  a larger picture on its header.
+
+No number says how a picture looks, and no threshold is built in.
+
+The skill is [`media-image`](../skills/media-image/SKILL.md), shown as
+`media-tools:media-image` in Claude Code and `media-tools:image` in Hermes. It
+says which number answers which question, what the numbers can and cannot
+show of a cutout that kept a part of its background or lost a part of its
+subject, and what a decoded picture can and cannot promise.
 
 ## Grants (`grants`)
 

@@ -750,6 +750,9 @@ and every entry point checks them the same way.
 - **A count is whole, and any other number is kept to the digits its method
   states**, rounded by the package to the nearest, a half away from zero. A
   result then reads the same, digit for digit, wherever it was computed. A
+  number that is held against a least value is cut to its digits instead, and
+  its method says so: rounded to the nearest, a ratio of 4.4996 would read as
+  the 4.5 it does not reach. A
   number the file does not give, or that could not be taken, is absent with
   the reason, never 0, and a result holds no infinity and nothing that is no
   number: JSON cannot write either.
@@ -837,6 +840,22 @@ The terms mean one thing in every tool:
   sample of more than 8 bits is read by its upper byte, and the result says
   so. A position is in pixels from the top left, and a box is its `x`, `y`,
   `width` and `height`.
+- **Alpha is counted in three classes, and none of them is called
+  coverage**: the pixels whose alpha is 0, fully transparent; those from 1 to
+  254, partly transparent; and those of 255, opaque. Beside the counts stands
+  the mean alpha over every pixel, in levels from 0 to 255, to three
+  decimals. "Coverage" has meant a mean alpha, a share of opaque pixels and a
+  share of pixels with any alpha by turns, so a result gives each number by
+  what it counts.
+- **Where a picture's content sits is a box by alpha**: the smallest that
+  holds every pixel that is not fully transparent. Where the caller gives an
+  alpha, a second box holds every pixel of at least that alpha, so that a
+  faint edge does not decide where the subject is; which alpha tells a
+  subject from its edge is the caller's to say. A box has its margins to the
+  four edges of the picture and the offset of its middle from the picture's,
+  to the right and down, which is a whole number of half pixels. A picture
+  that holds no such pixel has no box, and the result says so: a box of no
+  size would read as one.
 - **A picture stored as luma and chroma becomes RGB by a conversion the
   method names**: the matrix and the range, from the file's tags or, where it
   has none, as the method says it took them, and how chroma was brought to
@@ -892,6 +911,46 @@ The terms mean one thing in every tool:
   and the one every tool has is the largest difference of a channel. Neither
   is perceptual: each says how far apart the numbers are, never how visible
   the difference is.
+- **A color is its red, green and blue, written `#rrggbb`**, in lowercase in a
+  result. The colors a picture holds are those of its opaque pixels, each
+  with how many pixels have exactly it. None is quantized: a color one level
+  off another is another color, and that difference is often the question.
+  The most common comes first, and of two as common the one whose red, then
+  green, then blue is lower.
+- **A fully transparent pixel is counted in no measure of a color.** It shows
+  none, and the color it stores is not the picture's: a decoder gives every
+  such pixel of a GIF as white, whatever the file's palette holds for it. A
+  measure of a color counts the opaque pixels and the partly transparent ones
+  apart, since a color under an alpha of less than 255 is not the color a
+  viewer sees.
+- **What is left of a key color is counted, and where.** For a color the
+  caller gives, a read counts the pixels that show and match it within its
+  tolerance, with the box around them and the places of the first of them,
+  row by row from the top. Whether they are a leak or a part of the subject
+  is the reader's to say.
+- **A pixel is off a palette when its color matches none of the palette's
+  within the tolerance**, and its distance from the palette is its distance
+  from the nearest of them. A read gives how many pixels are off, the largest
+  distance and where the first pixel that far off is.
+- **Contrast is the ratio WCAG 2 defines between two colors**: the relative
+  luminance of the lighter plus 0.05, over that of the darker plus 0.05,
+  where a luminance is 0.2126 of red, 0.7152 of green and 0.0722 of blue,
+  each made linear. A channel `c` of 8 bits is `c / 255 / 12.92` up to 10,
+  and `((c / 255 + 0.055) / 1.055)` to the power 2.4 from 11 on, which is
+  where both thresholds the guidelines have had, 0.03928 and 0.04045, put
+  every value of 8 bits. A ratio is cut to three decimals, and never rounded
+  up: the guidelines hold a ratio against a least value, which one that is
+  rounded up could read as reaching. The three decimals are the exact
+  ratio's. The package works in whole numbers: a channel that is divided is a
+  fraction, kept whole, and one that takes the power is the fifth root of a
+  twelfth power, which is bounded from below and from above to 18 decimals.
+  That bounds the ratio from both sides, and where both bounds are cut to one
+  number, that is the ratio's; where they are not, they are taken again with
+  more decimals. A runtime's own power is an approximation that differs
+  between runtimes, and a value cut off before the ratio is taken would cut
+  a ratio that is a whole number of thousandths to the one below. A result
+  says which two colors a ratio is of: it is a number of two colors, never of
+  how a picture reads.
 - **How a level moves between two points, and how a channel count changes,
   are named rules.** A fade and an envelope name their curve, and a change of
   channels its matrix, each from a closed list this document gives by its
@@ -1010,12 +1069,114 @@ How a header, the pixels and the samples are read:
   checks a size before it allocates for it, and a file that does not fit its
   own header is an error that names what is wrong, never a guess at the
   picture or the sound.
+- **A PNG's pixels are those its specification gives**, of every color type
+  and depth the format has, stored in one pass or in seven. A sample of fewer
+  than 8 bits is spread over the whole range, so that its largest value is
+  255, and one of 16 bits is read by its upper byte. A color of a palette
+  takes the alpha its `tRNS` chunk gives it. In a gray or an RGB picture the
+  one color such a chunk names is fully transparent wherever every sample of
+  a pixel is that color's, by all the bits the file stores, and nowhere else.
+  No gamma, no profile and no background the file names is applied. Of a PNG
+  that holds an animation the still picture is read, which need not be a
+  frame of it. Two decoders in wide use leave the specification here: of a
+  gray PNG of fewer than 8 bits they ignore the transparent color, so a
+  fixture's pixels are kept as the specification gives them, and held against
+  a second decoder wherever that one keeps to it.
+- **A PNG that does not fit itself is refused, naming what is wrong**: what
+  the header read refuses, and beside it a chunk whose bytes do not give its
+  checksum; picture data that is cut, that is no compressed stream, that
+  inflates to more or fewer bytes than its header's size takes, or that lies
+  in chunks which do not follow one another; a row with a filter the format
+  does not have; a pixel that names a color past the end of its palette; in a
+  picture whose pixels name the colors of a palette, a palette that before
+  the picture data is missing, is not from 1 to 256 whole colors or is there
+  twice; in a gray, an RGB or such a picture, a second chunk of transparency
+  before the picture data, since which of two would count is not the file's
+  to leave open; and a file that ends before its last chunk. Whether a chunk
+  of transparency marks any is told by its length, as the header read tells
+  it. One of a length its color type does not have marks nothing and is no
+  error; in a picture of a palette, the same holds of one longer than the
+  palette and of one that stands before it. What the read takes nothing from
+  is held to its checksum and to nothing else: the data of every other
+  chunk, and what follows the compressed stream inside the picture data.
+  What follows the last chunk is held to nothing but the limit on the file's
+  bytes. The header read checks no checksum: it reads the data of few
+  chunks, and of a still none past the start of its picture data. The pixel
+  read reads the whole file and checks every one, since pixels that were
+  damaged on the way would be measured as another picture.
+- **The pixels of a PNG, and what a result says of how the file stores them,
+  are of one read of the whole file.** Its header is read again from those
+  bytes and held to the limits again: a file can change after the read that
+  first held it to them. A read that gives fewer bytes than the file held
+  when it was opened is refused, and a call that was cancelled before its
+  pixels were read gives none.
 - **The pixels and the samples of every other type that holds them are read
   through ffmpeg's decoder**, run with flags the package fixes, and the
   result names the decoder and its version. Of a type that loses information
   (a JPEG, a lossy WebP, most video and most compressed sound) the result
   says that these are that decoder's pixels or samples: two decoders give
   different ones, and so does one decoder under two sets of flags.
+- **Of a picture, ffmpeg decodes and converts nothing.** One run is asked for
+  the first frame, with no turn the file asks for, in the layout its decoder
+  gives, which `ffprobe` names. The run is told to put in no conversion of
+  its own, so it fails where the layout it is asked for is not the
+  decoder's. What it writes are the decoder's planes: seven builds from
+  FFmpeg 4.4 to 9.1 give them alike, byte for byte, of every fixture, and so
+  does one of them on another kind of processor. Asked for RGBA instead, the
+  same builds give pixels that differ with the flags of the conversion and
+  with the processor.
+- **A frame that decodes only in part gives no pixels, where its decoder can
+  tell.** Left to itself, each of those builds fills in what it cannot decode
+  of a JPEG that is cut short, and ends well. So the run tells the decoder to
+  stop at what it finds damaged, and each of them then ends badly and writes
+  nothing. No decoder tells every damage: a file whose bytes were changed can
+  decode to another picture without a word, and a GIF's decoder goes on past
+  data it cannot read. What a decoder said is carried as `reported`, and
+  pixels that come with nothing reported show that a frame decoded, never
+  that the file is whole.
+- **A GIF's first frame is its whole screen, and what lies around its first
+  image is the decoder's.** A GIF puts each image somewhere on a screen, and
+  the first need not cover it. Around one that does not, each of those builds
+  puts the screen's background color, opaque, where the file has a palette
+  for its screen and has named no color as standing for none by then, and
+  full transparency otherwise; a pixel it gives as fully transparent is
+  white, whatever the palette holds there. Decoders do not agree on that
+  area, and another gives the image alone. So the header read gives where
+  the first image lies, as `first_image`, wherever it is not the whole of the
+  screen, and a measure of the frame carries it: the pixels around the image
+  are counted with the rest, and are no pixels of the file.
+- **The package and both programs read one file.** The package reads the
+  picture's header from the file as it was opened, `ffprobe` says how the
+  frame is stored and `ffmpeg` writes it, each from an open of its own, and
+  the bytes are read by what `ffprobe` said. A picture `ffprobe` gives
+  another size than its own header does gives no pixels. A file that is seen
+  to have been written meanwhile fails the call as `stale`, since what was
+  read of it before would be laid on what was read of it after: its length is
+  held to what it was when it was opened, and the time of its last writing to
+  what it was before `ffprobe` read it. A writing that leaves both as they
+  were is not seen.
+- **The package makes 8-bit RGBA of those planes itself, for a closed list of
+  layouts**, each by the name `ffprobe` gives it: `gray`; `argb` and `bgra`;
+  `gbrap`, in which the decoder gives a JPEG of four inks as the red, green
+  and blue it made of them; `yuvj444p`, `yuvj422p` and `yuvj420p`, in full
+  range; and `yuv420p` and `yuva420p`, in the range `ffprobe` names. Gray,
+  and red, green and blue, are read as the whole range of a byte. A plane of
+  color stored at half the resolution along a side is brought to the
+  picture's size with each of its samples taken as lying in the middle of
+  the two pixels it is for, the last one too where the picture ends on the
+  first of its two. That is where `ffprobe` sites those of a JPEG, and where
+  they are taken to lie when it names no siting. A pixel takes three parts of
+  the sample that covers it and one of the next sample on its side, 9, 3, 3
+  and 1 of sixteen where both sides are halved, and an edge stands for what
+  lies past it. Luma and color become red, green and blue by the
+  matrix of BT.601, under either name `ffprobe` has for it, with 0.299 of red
+  and 0.114 of blue in luma, in full range or in limited range, where luma
+  goes from 16 to 235 and color from 16 to 240. Both steps are taken in whole
+  numbers and rounded to the nearest, a half up, so the pixels are the same
+  under every runtime. A layout that is not on the list, a range the layout
+  is not read in, another matrix, and color at half the resolution that is
+  sited elsewhere than in the middle are not guessed at: the read fails,
+  naming what `ffprobe` said.
 - **An SVG has no pixels until it is drawn.** `rsvg-convert` draws it at the
   size asked, and the result names the renderer, its version and the size.
 
@@ -1663,10 +1824,18 @@ decodes.
   that does not run.
 - **An image whose pixels are read is at most 48 megapixels and 32,767 pixels
   on a side, and its file at most 256 MiB.** The pixels of one image are held
-  whole, and 48 megapixels are 192 megabytes of them; an 8-bit PNG of that
-  size takes little more at its largest. A larger image is refused, naming
-  the limit. An image a tool composes, such as a sheet or an atlas, keeps to
-  the same pixels, so every image a tool writes is one its reads accept.
+  whole, and 48 megapixels are 192 megabytes of them. A PNG of that size is
+  held beside them as its file, once, and as its inflated picture data, which
+  at its largest is a byte a row more than the pixels for samples of 8 bits,
+  and than twice the pixels for samples of 16 bits. Measured, the read of one
+  took up to 0.6 GiB beside its file, its pixels among them, and under a
+  second and a half. However many chunks a file is cut into, its read holds
+  no more. A frame a decoder gives is held as the bytes the decoder wrote, at
+  most as many as its pixels, and as the pixels. A larger file is refused
+  before any of it is read, and a larger picture on its header, before the
+  file is read whole or decoded; each refusal names the limit. An image a
+  tool composes, such as a sheet or an atlas, keeps to the same pixels, so
+  every image a tool writes is one its reads accept.
 - **A sound whose samples are read holds at most 2,000,000,000 samples over
   its channels, and one a tool writes at most 400,000,000**: about five and
   three quarter hours, and seventy minutes, of stereo at 48,000 samples a

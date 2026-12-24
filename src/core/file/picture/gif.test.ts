@@ -14,9 +14,21 @@ const WITH_TABLE = 0x80
 const screen = (table = false, version = "GIF89a") =>
   bytesOf(version, le(20, 2), le(12, 2), table ? WITH_TABLE : 0, 0, 0, table ? TABLE : [])
 
+/** Where an image lies on the screen, and its two sides. */
+type Placed = readonly [x: number, y: number, width: number, height: number]
+
+/** The whole of the screen of 20 by 12, which an image covers unless a test says. */
+const WHOLE: Placed = [0, 0, 20, 12]
+
 /** An image: its descriptor, a table of its own when asked, the size of its codes, and its data in two blocks. */
-const image = (table = false) =>
-  bytesOf(0x2c, le(0, 8), table ? WITH_TABLE : 0, table ? TABLE : [], 2, 3, 1, 2, 3, 2, 4, 5, 0)
+const image = (table = false, placed: Placed = WHOLE) =>
+  bytesOf(
+    0x2c,
+    placed.flatMap((side) => le(side, 2)),
+    table ? WITH_TABLE : 0,
+    table ? TABLE : [],
+    [2, 3, 1, 2, 3, 2, 4, 5, 0],
+  )
 
 /** The control of the image after it: its delay in hundredths of a second, and whether a color stands for none. */
 const control = (delay: number, transparent = false) => bytesOf(0x21, 0xf9, 4, transparent ? 1 : 0, le(delay, 2), 0, 0)
@@ -74,6 +86,9 @@ describe("what a GIF holds", () => {
     const text = bytesOf(0x21, 0x01, 12, new Uint8Array(12), 3, "abc", 0)
     const header = await read(bytesOf(screen(), control(100, true), text, image(), control(10), image(), TRAILER))
     expect(header.transparency).toBe("none")
+    // A text is no image: the first image is the one after it.
+    const after = await read(bytesOf(screen(), text, image(false, [3, 2, 10, 6]), TRAILER))
+    expect(after.first_image).toEqual({ x: 3, y: 2, width: 10, height: 6 })
     expect(header.animation?.absent?.seconds).toBe("The file gives no delay for 1 of its 2 frames.")
     // A comment between a control and its image takes nothing.
     const kept = await read(bytesOf(screen(), control(100), comment("a note"), image(), control(10), image(), TRAILER))
@@ -114,6 +129,33 @@ describe("what a GIF holds", () => {
       TRAILER,
     )
     expect(await read(bytes)).toMatchObject({ frames: 1 })
+  })
+
+  test("is where its first image lies, where that is not the whole of the screen", async () => {
+    const placed = async (first: Placed, ...more: Uint8Array[]) =>
+      (await read(bytesOf(screen(), image(false, first), ...more, TRAILER))).first_image
+    expect(await placed([3, 2, 10, 6])).toEqual({ x: 3, y: 2, width: 10, height: 6 })
+    expect(await placed([0, 0, 20, 11])).toEqual({ x: 0, y: 0, width: 20, height: 11 })
+    expect(await placed([1, 0, 20, 12])).toEqual({ x: 1, y: 0, width: 20, height: 12 })
+    expect(await placed([0, 1, 20, 12])).toEqual({ x: 0, y: 1, width: 20, height: 12 })
+    expect(await placed([0, 0, 19, 12])).toEqual({ x: 0, y: 0, width: 19, height: 12 })
+    // An image that covers the screen is said nothing of, and no later image counts.
+    expect(await placed(WHOLE)).toBeUndefined()
+    expect(await placed(WHOLE, image(false, [3, 2, 10, 6]))).toBeUndefined()
+    expect(await placed([3, 2, 10, 6], image())).toEqual({ x: 3, y: 2, width: 10, height: 6 })
+  })
+
+  test("gives a first image as its descriptor says, past the screen and of no size too", async () => {
+    const said = async (first: Placed) => (await read(bytesOf(screen(), image(true, first), TRAILER))).first_image
+    expect(await said([15, 2, 10, 6])).toEqual({ x: 15, y: 2, width: 10, height: 6 })
+    expect(await said([0, 0, 300, 12])).toEqual({ x: 0, y: 0, width: 300, height: 12 })
+    expect(await said([65_535, 65_535, 65_535, 65_535])).toEqual({
+      x: 65_535,
+      y: 65_535,
+      width: 65_535,
+      height: 65_535,
+    })
+    expect(await said([0, 0, 0, 0])).toEqual({ x: 0, y: 0, width: 0, height: 0 })
   })
 
   test("is read as far as it goes when it ends between two blocks, with no trailer", async () => {

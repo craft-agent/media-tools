@@ -4,7 +4,7 @@ import type { ByteSource } from "../source"
 import { readIcoDirectory, type IcoEntry } from "../tell/ico"
 import { PNG_SIGNATURE } from "../tell/signatures"
 import { unfit } from "./error"
-import { readPng, type PngColor } from "./png"
+import { PNG_SAMPLES, readPng } from "./png"
 import type { Transparency } from "./types"
 
 /** How an image of an ICO is stored in the file: as a PNG, or as a bitmap with a mask after it. */
@@ -46,9 +46,6 @@ const BITS_WITH_ALPHA = 32
 
 /** The compression that says a pixel's channels are told by masks, where every other pixel of 32 bits has four. */
 const BIT_FIELDS = 3
-
-/** The samples a PNG's pixel takes, by how it stores one. */
-const PNG_SAMPLES: Readonly<Record<PngColor, number>> = { gray: 1, palette: 1, gray_alpha: 2, rgb: 3, rgba: 4 }
 
 /** The bytes of one image of an ICO, as a file of its own. */
 function imageSource(source: ByteSource, entry: IcoEntry): ByteSource {

@@ -5,6 +5,9 @@ import { cursorOf, type Cursor } from "./cursor"
 import { unfit, within } from "./error"
 import type { Animation, Transparency } from "./types"
 
+/** Where an image's descriptor puts the image on the screen, and the size it gives it. */
+export type GifPlace = { x: number; y: number; width: number; height: number }
+
 /** What a GIF's screen descriptor says, and what a walk over its blocks counts. */
 export type GifHeader = {
   /** The sides of the screen every image of the file is placed on. */
@@ -14,6 +17,11 @@ export type GifHeader = {
   frames: number
   /** `color` where an image names a color that stands for no color. */
   transparency: Transparency
+  /**
+   * Where the first image lies, as its descriptor says, where that is not the whole of the screen: it can cover a
+   * part of the screen, and reach past it. What a decoder shows around it is the decoder's to choose.
+   */
+  first_image?: GifPlace
   /** Of a GIF of more than one image. */
   animation?: Animation
 }
@@ -23,6 +31,9 @@ const START_BYTES = 13
 
 /** The bytes of an image's descriptor after the byte that introduces it. */
 const IMAGE_BYTES = 9
+
+/** Where the packed byte of an image's descriptor stands among those bytes. */
+const IMAGE_PACKED = 8
 
 /** The bit of a packed byte that says a color table follows, and the bits that give the table's size. */
 const TABLE_FLAG = 0x80
@@ -70,6 +81,22 @@ async function skipBlocks(cursor: Cursor): Promise<void> {
   }
 }
 
+/** Where a descriptor puts its image: two bytes each, the lower first, for its left, its top and its two sides. */
+function placeOf(descriptor: Uint8Array): GifPlace {
+  const view = viewOf(descriptor)
+  return {
+    x: view.getUint16(0, true),
+    y: view.getUint16(2, true),
+    width: view.getUint16(4, true),
+    height: view.getUint16(6, true),
+  }
+}
+
+/** Whether an image is the whole of a screen: it starts at the screen's top left and has both its sides. */
+function covers(image: GifPlace, screen: { width: number; height: number }): boolean {
+  return image.x === 0 && image.y === 0 && image.width === screen.width && image.height === screen.height
+}
+
 /** What a graphic control says of what is drawn after it, until that takes it; no delay where there was no control. */
 type Pending = { delay: number | undefined; transparent: boolean }
 
@@ -101,9 +128,9 @@ async function readExtension(cursor: Cursor, pending: Pending): Promise<number |
 
 /**
  * Reads what a GIF holds without decoding a pixel: the size of its screen from its header, and by a walk over
- * every block the images, their delays, the count of loops and whether an image names a transparent color. An
- * image with no control before it gives no delay. A file that ends between two blocks, with no trailer, is read
- * as far as it goes.
+ * every block the images, their delays, the count of loops, whether an image names a transparent color and where
+ * the first image lies. An image with no control before it gives no delay. A file that ends between two blocks,
+ * with no trailer, is read as far as it goes.
  */
 export async function readGif(source: ByteSource, signal?: AbortSignal): Promise<GifHeader> {
   const cursor = cursorOf(source, 0, signal)
@@ -119,6 +146,7 @@ export async function readGif(source: ByteSource, signal?: AbortSignal): Promise
   const pending: Pending = { delay: undefined, transparent: false }
   let transparent = false
   let loops: number | undefined
+  let first: GifPlace | undefined
   while (cursor.left > 0) {
     const [introducer] = await cursor.take(1)
     if (introducer === TRAILER) break
@@ -132,8 +160,9 @@ export async function readGif(source: ByteSource, signal?: AbortSignal): Promise
     }
     await within(`image ${images.frames + 1}`, async () => {
       const descriptor = await cursor.take(IMAGE_BYTES)
+      first ??= placeOf(descriptor)
       // The table of the image's own colors, then the byte that sizes its codes, then its data.
-      cursor.skip(tableBytes(descriptor[8]!) + 1)
+      cursor.skip(tableBytes(descriptor[IMAGE_PACKED]!) + 1)
       await skipBlocks(cursor)
     })
     images.count(pending.delay, DELAY_PARTS)
@@ -141,11 +170,12 @@ export async function readGif(source: ByteSource, signal?: AbortSignal): Promise
     pending.delay = undefined
     pending.transparent = false
   }
-  if (images.frames === 0) throw unfit("It holds no image.")
+  if (first === undefined) throw unfit("It holds no image.")
   return {
     ...screen,
     frames: images.frames,
     transparency: transparent ? "color" : "none",
+    ...(covers(first, screen) ? {} : { first_image: first }),
     ...(images.frames > 1 ? { animation: images.animation(loops) } : {}),
   }
 }

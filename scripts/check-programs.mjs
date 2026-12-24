@@ -1,10 +1,11 @@
 // Checks the package against what `pnpm test` never runs alike on every system: the calls a write is made of, and
 // the real ffprobe, ffmpeg and rsvg-convert. It checks what a call that writes leaves in its folder and what the
 // record read then says of it, what the `programs` command finds, what the programs give when they are run on
-// files the package judged, and what the file read gives of every fixture. A write and a run call the functions
-// the tools call, from a bundle this script builds; a read runs the tool through the built command line, as a
-// harness does. The programs are those the package finds: on `PATH`, or where the variables of their settings
-// name them.
+// files the package judged, the pixels the package reads of each PNG, held to those the PNG specification gives
+// and to those ffmpeg decodes, and what the file read gives of every fixture and the image read of its fixtures
+// and of each picture's first frame. A write and a run call the functions the tools call, from a bundle this
+// script builds; a read runs the tool through the built command line, as a harness does. The programs are those
+// the package finds: on `PATH`, or where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
@@ -28,7 +29,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, dirname, join } from "node:path"
+import { basename, dirname, extname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 
@@ -46,6 +47,10 @@ export { writeRecorded } from "./src/core/output/record"
 export { createPrograms } from "./src/core/programs/call"
 export { PROGRAM_SETTINGS } from "./src/core/programs/names"
 export { runProgram } from "./src/core/programs/run"
+export { readFramePixels } from "./src/core/pixels/frame"
+export { sourceOf } from "./src/core/file/source"
+export { readPngPixels } from "./src/core/pixels/png"
+export { startTimeLimit } from "./src/core/result"
 export { parseNamedOptions } from "./src/entry/settings"
 `
 /** The sound the checks read: one second on one channel, 44,100 samples of 16 bits. */
@@ -73,6 +78,43 @@ const EXPECTED = join(FIXTURES, "expected")
 const EXPECTATION_ENDING = ".json"
 /** The one file among the fixtures that is none: it describes them. */
 const FIXTURES_README = "README.md"
+/** The pictures whose first frame is read, and beside them the pixels kept of each. */
+const FRAMES = join(ROOT, "src", "core", "pixels", "fixtures", "frames")
+const FRAME_PIXELS = join(FRAMES, "expected")
+const PIXELS_ENDING = ".rgba"
+/** The PNGs whose pixels the package reads itself, and beside them the pixels the PNG specification gives of each. */
+const PNGS = join(ROOT, "src", "core", "pixels", "fixtures")
+const PNG_PIXELS = join(PNGS, "expected")
+/** How the name of a PNG ends. */
+const PNG_ENDING = ".png"
+/**
+ * The PNGs ffmpeg reads otherwise than the PNG specification does: it ignores the transparent color a gray PNG of
+ * fewer than 8 bits names, and leaves every pixel opaque. Of these the red, green and blue alone are held to
+ * ffmpeg's.
+ */
+const READ_OTHERWISE = ["gray2-trns.png", "gray4-trns.png"]
+/** The fixtures of the image read, and beside them what it gives of each by the call kept with it. */
+const IMAGE_FIXTURES = join(ROOT, "src", "core", "image", "fixtures")
+const IMAGE_EXPECTED = join(IMAGE_FIXTURES, "expected")
+/** The tool of the image read, and the method of it that measures. */
+const IMAGE_READ = "media_image_read"
+const MEASURE = "measure"
+/** The bytes of a pixel as 8-bit RGBA, and the alpha of one that is opaque. */
+const RGBA_BYTES = 4
+const OPAQUE = 255
+/** Where a pixel's alpha is among its bytes: the last of them. */
+const ALPHA_AT = RGBA_BYTES - 1
+/** The programs a result names when a frame was decoded. */
+const DECODERS = ["ffprobe", "ffmpeg"]
+/** The kind a picture is read as, by the ending of its name, and the size every one of them has. */
+const FRAME_KINDS = { ".jpg": "jpeg", ".webp": "webp", ".gif": "gif" }
+const FRAME_SIZE = { width: 21, height: 13 }
+/** The picture that is cut short for a check, the name it is cut under, and how much of it is left. */
+const CUT_FROM = "jpeg-420.jpg"
+const CUT_AS = "jpeg-cut.jpg"
+const CUT_PART = 0.7
+/** What the read says of an ffmpeg that ended with an exit other than 0, which is how it ends on damage it stops at. */
+const ENDED_BADLY = /^ffmpeg ended with exit [1-9]\d*\.$/
 const READ = "media_file_read"
 const METHODS = ["probe", "decode"]
 /** The read that holds a folder against its record, and the tool the check writes as, with its domain's folder. */
@@ -188,6 +230,31 @@ async function bundleInto(dir) {
   return import(pathToFileURL(outfile).href)
 }
 
+/** What a read of a frame gave that is not the pixels expected, for the line of a check that failed. */
+function frameApart({ pixels, failed, notRun, reported }, expected) {
+  if (pixels === undefined) return JSON.stringify({ failed, notRun, reported })
+  if (pixels.width !== FRAME_SIZE.width || pixels.height !== FRAME_SIZE.height) {
+    return `the frame is ${pixels.width} by ${pixels.height} pixels`
+  }
+  return pixelsApart(pixels.data, expected)
+}
+
+/** Where bytes of pixels differ from those expected, for the line of a check that failed. */
+function pixelsApart(given, expected) {
+  if (given.length !== expected.length) return `${given.length} bytes, not ${expected.length}`
+  let at = 0
+  while (at < expected.length && given[at] === expected[at]) at++
+  return `byte ${at} is ${given[at]}, not ${expected[at]}`
+}
+
+/** The names of the pictures whose pixels `dir` keeps. */
+function keptPixels(dir) {
+  return readdirSync(dir)
+    .filter((kept) => kept.endsWith(PIXELS_ENDING))
+    .map((kept) => kept.slice(0, -PIXELS_ENDING.length))
+    .sort()
+}
+
 /** The checks of the programs run on judged files, in `work`, a directory of `scratch`. */
 async function checkRuns(lib, scratch, work) {
   // The settings the command read are read here the same way, so both parts look at the same programs.
@@ -251,6 +318,132 @@ async function checkRuns(lib, scratch, work) {
       check("an option of the input is told to that input", latter, half.said)
     }),
   )
+
+  await subject("the first frame of a picture", async () => {
+    /** Reads the first frame of a picture of the working directory, with the real programs. */
+    const frameOf = (name) =>
+      judged(name, async (file) => {
+        const time = lib.startTimeLimit(LIMIT_MS)
+        try {
+          const how = { programs: lib.createPrograms({ ...ctx, signal: time.signal }), time }
+          return await lib.readFramePixels(file, { kind: FRAME_KINDS[extname(name)], ...FRAME_SIZE }, how)
+        } finally {
+          time.end()
+        }
+      })
+    const pictures = keptPixels(FRAME_PIXELS)
+    // A picture whose pixels were not kept, or pixels whose picture is gone, would be passed over without a word.
+    const there = readdirSync(FRAMES)
+      .filter((name) => Object.hasOwn(FRAME_KINDS, extname(name)))
+      .sort()
+    check(
+      "the pixels that are kept are those of the pictures of the frames, each one's",
+      isDeepStrictEqual(pictures, there),
+      JSON.stringify({ kept: pictures, pictures: there }),
+    )
+    for (const name of pictures) {
+      await subject(`the first frame of ${name}`, async () => {
+        copyFileSync(join(FRAMES, name), join(work, name))
+        const read = await frameOf(name)
+        const expected = readFileSync(join(FRAME_PIXELS, `${name}${PIXELS_ENDING}`))
+        const same =
+          read.pixels !== undefined &&
+          read.pixels.width === FRAME_SIZE.width &&
+          read.pixels.height === FRAME_SIZE.height &&
+          expected.equals(read.pixels.data)
+        check(`the first frame of ${name} gives the pixels kept for it`, same, same ? "" : frameApart(read, expected))
+      })
+    }
+    // A build left to itself fills in what it cannot decode of such a file and ends well.
+    const whole = readFileSync(join(FRAMES, CUT_FROM))
+    writeFileSync(join(work, CUT_AS), whole.subarray(0, Math.floor(whole.length * CUT_PART)))
+    const cut = await frameOf(CUT_AS)
+    const stopped =
+      cut.pixels === undefined &&
+      cut.failed?.reason === "program_failed" &&
+      cut.failed.program === "ffmpeg" &&
+      ENDED_BADLY.test(cut.failed.detail) &&
+      cut.reported.length > 0
+    check(
+      "a JPEG that is cut short gives no pixels: its decoder stops at what it finds damaged, and says so",
+      stopped,
+      JSON.stringify({ pixels: cut.pixels && "some", failed: cut.failed, notRun: cut.notRun, reported: cut.reported }),
+    )
+  })
+
+  await subject("the pixels of a PNG", async () => {
+    const names = keptPixels(PNG_PIXELS)
+    const there = readdirSync(PNGS)
+      .filter((name) => extname(name) === PNG_ENDING)
+      .sort()
+    check(
+      "the pixels that are kept are those of the PNGs, each one's",
+      isDeepStrictEqual(names, there),
+      JSON.stringify({ kept: names, pngs: there }),
+    )
+    check(
+      "each PNG that ffmpeg reads otherwise is one of them",
+      READ_OTHERWISE.every((name) => names.includes(name)),
+      READ_OTHERWISE.join(", "),
+    )
+    for (const name of names) {
+      await subject(`the pixels of ${name}`, async () => {
+        copyFileSync(join(PNGS, name), join(work, name))
+        const expected = readFileSync(join(PNG_PIXELS, `${name}${PIXELS_ENDING}`))
+        await judged(name, async (file) => {
+          const read = await lib.readPngPixels(lib.sourceOf(file))
+          check(
+            `the package reads of ${name} the pixels the PNG specification gives`,
+            expected.equals(read.data),
+            pixelsApart(read.data, expected),
+          )
+          // The package's own read of a frame forbids ffmpeg any conversion. This check asks for one: it holds
+          // two readers of a PNG that share no code to each other, and ffmpeg gives a PNG in a layout of its
+          // decoder's choosing. Asked for RGBA of it, every build that was measured gives the samples the file
+          // holds, but for the alpha of the PNGs named above: FFmpeg 4.4.2, 5.1.9, 6.1.1, 7.1.6, 8.0.1, 8.1.2 and
+          // 9.1 on arm64, and 6.1.1 on amd64.
+          const layout = read.upperByte ? "rgba64be" : "rgba"
+          const output = ["-pix_fmt", layout, "-threads", "4", "-c:v", "rawvideo", "-f", "rawvideo", "-"]
+          const chunks = []
+          const ran = await lib.runProgram(programs, {
+            need: {
+              program: "ffmpeg",
+              outputProtocols: ["pipe"],
+              muxers: ["rawvideo"],
+              decoders: ["png"],
+              encoders: ["rawvideo"],
+              filters: ["scale"],
+            },
+            inputs: [{ file, demuxer: "png_pipe" }],
+            rest: ["-map", "0:v:0", "-frames:v", "1", ...output],
+            bytes: { max: MAX_BYTES, take: (chunk) => void chunks.push(Buffer.from(chunk)) },
+            timeoutMs: LIMIT_MS,
+          })
+          const given = Buffer.concat(chunks)
+          const whole = printed(ran) !== undefined && ran.result.bytes === given.length
+          // Asked for 8 bits of a 16-bit sample ffmpeg rounds, where the specification's reading here is the upper
+          // byte: the first of the two, which are big-endian.
+          const sampleBytes = read.upperByte ? 2 : 1
+          const eightBit = Uint8Array.from(
+            { length: Math.ceil(given.length / sampleBytes) },
+            (_, at) => given[at * sampleBytes],
+          )
+          const alphaHeld = !READ_OTHERWISE.includes(name)
+          const compared = alphaHeld
+            ? eightBit
+            : eightBit.map((byte, at) => (at % RGBA_BYTES === ALPHA_AT ? read.data[at] : byte))
+          const same = Buffer.compare(compared, read.data) === 0
+          check(
+            alphaHeld
+              ? `ffmpeg decodes ${name} to the pixels the package reads`
+              : `ffmpeg decodes ${name} to the red, green and blue the package reads; its alpha is not held`,
+            whole && same,
+            same ? outcomeOf(ran) : `${outcomeOf(ran)}; ${pixelsApart(compared, read.data)}`,
+          )
+        })
+      })
+    }
+  })
 
   await subject("a list of files under a media file's name", async () => {
     writeFileSync(join(work, "list.wav"), "ffconcat version 1.0\nfile 'tone.wav'\n")
@@ -438,32 +631,40 @@ function callThrough(tool, dir, args, flags = []) {
   return printed
 }
 
-/** What the file read's command prints for a file in `dir` by a method. */
-function readThrough(dir, name, method) {
-  return callThrough(READ, dir, { method, path: name })
+/** What the command of a read prints for a call of `tool` on a file in `dir`, under the settings every call has. */
+function readThrough(dir, tool, args) {
+  return callThrough(tool, dir, args)
 }
 
-/** The fixtures that have an expectation, by name; a check of its own holds them to the fixtures that are there. */
-async function expectedFixtures() {
-  const checkName = "every fixture of the file read has an expectation, and every expectation a fixture"
-  let expected = []
+/**
+ * The files of `fixtures` that `expected` keeps a JSON file for, by name; the check of `checkName` holds them to
+ * the files that are there.
+ */
+async function expectedFixtures(fixtures, expected, checkName) {
+  let names = []
   await subject(checkName, () => {
-    expected = readdirSync(EXPECTED)
+    names = readdirSync(expected)
       .filter((file) => file.endsWith(EXPECTATION_ENDING))
       .map((file) => file.slice(0, -EXPECTATION_ENDING.length))
       .sort()
-    const fixtures = readdirSync(FIXTURES, { withFileTypes: true })
+    const there = readdirSync(fixtures, { withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name !== FIXTURES_README)
       .map((entry) => entry.name)
-    const bare = fixtures.filter((name) => !expected.includes(name))
-    const stray = expected.filter((name) => !fixtures.includes(name))
+    const bare = there.filter((name) => !names.includes(name))
+    const stray = names.filter((name) => !there.includes(name))
     check(
       checkName,
-      fixtures.length > 0 && bare.length === 0 && stray.length === 0,
-      `${fixtures.length} fixtures; none for [${bare.join(", ")}], and no fixture for [${stray.join(", ")}]`,
+      there.length > 0 && bare.length === 0 && stray.length === 0,
+      `${there.length} fixtures; none for [${bare.join(", ")}], and no fixture for [${stray.join(", ")}]`,
     )
   })
-  return expected
+  return names
+}
+
+/** The first of the places at which a read gave something else, and how many more there are. */
+function someOf(differences) {
+  const omitted = differences.length > MAX_PLACES ? `; and ${differences.length - MAX_PLACES} more` : ""
+  return differences.slice(0, MAX_PLACES).join("; ") + omitted
 }
 
 /**
@@ -473,18 +674,104 @@ async function expectedFixtures() {
 async function checkFixtures(scratch) {
   const dir = join(scratch, "fixtures")
   mkdirSync(dir)
-  for (const name of await expectedFixtures()) {
+  const names = await expectedFixtures(
+    FIXTURES,
+    EXPECTED,
+    "every fixture of the file read has an expectation, and every expectation a fixture",
+  )
+  for (const name of names) {
     const checkName = `${READ} gives of ${name} what its expectation holds`
     await subject(checkName, () => {
       const expectation = JSON.parse(readFileSync(join(EXPECTED, `${name}${EXPECTATION_ENDING}`), "utf8"))
       const path = join(dir, name)
       copyFileSync(join(FIXTURES, name), path)
       const differences = METHODS.flatMap((method) => {
-        const held = heldOf(readThrough(dir, name, method), path, expectation.apart?.[method] ?? [])
+        const printed = readThrough(dir, READ, { method, path: name })
+        const held = heldOf(printed, path, expectation.apart?.[method] ?? [])
         return placesApart(held, expectation[method]).map((place) => `${method}: ${place}`)
       })
-      const omitted = differences.length > MAX_PLACES ? `; and ${differences.length - MAX_PLACES} more` : ""
-      check(checkName, differences.length === 0, differences.slice(0, MAX_PLACES).join("; ") + omitted)
+      check(checkName, differences.length === 0, someOf(differences))
+    })
+  }
+}
+
+/**
+ * The image read on each of its fixtures, through the built command line, by the call kept for it: the result is
+ * what is kept, on every system and under every runtime, since no program reads a PNG.
+ */
+async function checkMeasures(scratch) {
+  const dir = join(scratch, "measures")
+  mkdirSync(dir)
+  const names = await expectedFixtures(
+    IMAGE_FIXTURES,
+    IMAGE_EXPECTED,
+    "every fixture of the image read has a kept call, and every kept call a fixture",
+  )
+  for (const name of names) {
+    const checkName = `${IMAGE_READ} gives of ${name} what is kept for it`
+    await subject(checkName, () => {
+      const kept = JSON.parse(readFileSync(join(IMAGE_EXPECTED, `${name}${EXPECTATION_ENDING}`), "utf8"))
+      const path = join(dir, name)
+      copyFileSync(join(IMAGE_FIXTURES, name), path)
+      const printed = readThrough(dir, IMAGE_READ, { method: MEASURE, path: name, ...kept.arguments })
+      const differences = placesApart(heldOf(printed, path, []), kept.result)
+      check(checkName, differences.length === 0, someOf(differences))
+    })
+  }
+}
+
+/** What 8-bit RGBA pixels count: how many there are, how many by their alpha, and how many colors the opaque have. */
+function countsOf(rgba) {
+  const counts = { count: rgba.length / RGBA_BYTES, transparent: 0, partial: 0, opaque: 0 }
+  const colors = new Set()
+  for (let at = 0; at < rgba.length; at += RGBA_BYTES) {
+    const alpha = rgba[at + ALPHA_AT]
+    if (alpha === 0) counts.transparent++
+    else if (alpha < OPAQUE) counts.partial++
+    else {
+      counts.opaque++
+      colors.add((rgba[at] << 16) | (rgba[at + 1] << 8) | rgba[at + 2])
+    }
+  }
+  return { ...counts, distinct: colors.size }
+}
+
+/**
+ * The image read on every picture whose first frame is kept, through the built command line: its result names the
+ * build of each program that read the file, and its counts are those of the pixels kept for the frame, which this
+ * script takes on its own.
+ */
+async function checkFrameMeasures(scratch) {
+  const dir = join(scratch, "frames")
+  mkdirSync(dir)
+  for (const name of keptPixels(FRAME_PIXELS)) {
+    const checkName = `${IMAGE_READ} measures the first frame of ${name}, and names the builds that read it`
+    await subject(checkName, () => {
+      copyFileSync(join(FRAMES, name), join(dir, name))
+      const printed = readThrough(dir, IMAGE_READ, { method: MEASURE, path: name })
+      const result = printed.result ?? {}
+      const given = {
+        decoded_by: result.pixels?.decoded_by,
+        count: result.pixels?.count,
+        transparent: result.alpha?.transparent,
+        partial: result.alpha?.partial,
+        opaque: result.alpha?.opaque,
+        distinct: result.colors?.distinct,
+      }
+      const kept = readFileSync(join(FRAME_PIXELS, `${name}${PIXELS_ENDING}`))
+      const expected = { decoded_by: "ffmpeg", ...countsOf(kept) }
+      const named =
+        Array.isArray(result.programs) &&
+        DECODERS.every((decoder) =>
+          result.programs.some(
+            (program) => program?.name === decoder && typeof program.version === "string" && program.version !== "",
+          ),
+        )
+      check(
+        checkName,
+        isDeepStrictEqual(given, expected) && named,
+        JSON.stringify({ given, expected, programs: result.programs, error: printed.error }),
+      )
     })
   }
 }
@@ -693,6 +980,8 @@ async function main() {
     checkCommand(work)
     await checkRuns(lib, scratch, work)
     await checkFixtures(scratch)
+    await checkMeasures(scratch)
+    await checkFrameMeasures(scratch)
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }

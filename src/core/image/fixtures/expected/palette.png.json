@@ -1,0 +1,46 @@
+{
+  "arguments": { "palette": { "colors": ["#102030", "#405060", "#708090", "#a0b0c0"], "max_off": 0 }, "limit": 3 },
+  "result": {
+    "report_version": 1,
+    "method": "measure",
+    "kind": "png",
+    "size_bytes": 94,
+    "width": 8,
+    "height": 6,
+    "pixels": { "count": 48, "decoded_by": "package", "frame": "still" },
+    "alpha": {
+      "transparent": 0,
+      "partial": 0,
+      "opaque": 48,
+      "mean": 255,
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 8,
+        "height": 6,
+        "margins": { "left": 0, "top": 0, "right": 0, "bottom": 0 },
+        "offset": { "x": 0, "y": 0 }
+      }
+    },
+    "colors": {
+      "distinct": 5,
+      "list": [
+        { "hex": "#102030", "pixels": 12 },
+        { "hex": "#405060", "pixels": 12 },
+        { "hex": "#a0b0c0", "pixels": 12 }
+      ]
+    },
+    "palette": {
+      "tolerance": 0,
+      "distance": "largest_channel_difference",
+      "off": { "opaque": 1, "partial": 0 },
+      "largest": { "distance": 9, "x": 5, "y": 3, "hex": "#79808d" }
+    },
+    "thresholds": [{ "name": "palette.max_off", "given": 0, "measured": 1, "met": false }],
+    "reported": [],
+    "programs": [],
+    "failed": [],
+    "not_run": [],
+    "cut": { "colors.list": 2 }
+  }
+}

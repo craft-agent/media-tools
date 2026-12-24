@@ -192,7 +192,9 @@ describe("the options a program takes", () => {
   test("are the names its long help starts a line with, as FFmpeg 4.4 prints them", () => {
     const names = parseOptions("ffmpeg", printed(OLD, "options"))
     expect(sorted(names)).toEqual(
-      words("L an autorotate c codec codecs copytb copyts enc_time_base f h map sn t vn vsync y"),
+      words(
+        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f h map sn t vn vsync y",
+      ),
     )
   })
 
@@ -200,7 +202,9 @@ describe("the options a program takes", () => {
     expect(printed(NEWEST, "options")).toContain("-fps_mode[:<stream_spec>]")
     const names = parseOptions("ffmpeg", printed(NEWEST, "options"))
     expect(sorted(names)).toEqual(
-      words("L an autorotate c codec codecs copytb copyts enc_time_base f fps_mode h map sn t vn y"),
+      words(
+        "L an auto_conversion_filters autorotate c codec codecs copytb copyts enc_time_base f fps_mode h map sn t vn y",
+      ),
     )
   })
 

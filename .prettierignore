@@ -2,3 +2,4 @@ dist/
 pnpm-lock.yaml
 # What a program printed, kept as it printed it.
 src/core/file/fixtures/ffprobe/
+src/core/pixels/fixtures/frames/ffprobe/

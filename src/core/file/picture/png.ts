@@ -39,16 +39,18 @@ const CONTROL_BYTES = 26
 const MAX_SIDE = 2_147_483_647
 
 /** The bytes one color of a palette takes. */
-const PALETTE_COLOR_BYTES = 3
+export const PALETTE_COLOR_BYTES = 3
 
-/**
- * The color types a PNG can have, each with the bit depths it can have and the bytes a `tRNS` chunk of it takes:
- * one color for gray and for RGB, in two bytes a sample. A palette's takes a byte for each of its first colors,
- * and a PNG with a channel for its transparency has none.
- */
-const COLOR_TYPES: Readonly<Record<number, { color: PngColor; bits: readonly number[]; mark?: number }>> = {
-  0: { color: "gray", bits: [1, 2, 4, 8, 16], mark: 2 },
-  2: { color: "rgb", bits: [8, 16], mark: 6 },
+/** The samples a PNG's pixel takes, by how it stores one. */
+export const PNG_SAMPLES: Readonly<Record<PngColor, number>> = { gray: 1, rgb: 3, palette: 1, gray_alpha: 2, rgba: 4 }
+
+/** The bytes a `tRNS` chunk takes for each sample of the one color it names, whatever the depth. */
+export const MARK_SAMPLE_BYTES = 2
+
+/** The color types a PNG can have, each with the bit depths it can have. */
+const COLOR_TYPES: Readonly<Record<number, { color: PngColor; bits: readonly number[] }>> = {
+  0: { color: "gray", bits: [1, 2, 4, 8, 16] },
+  2: { color: "rgb", bits: [8, 16] },
   3: { color: "palette", bits: [1, 2, 4, 8] },
   4: { color: "gray_alpha", bits: [8, 16] },
   6: { color: "rgba", bits: [8, 16] },
@@ -74,11 +76,14 @@ async function dataOf(cursor: Cursor, chunk: Chunk, expected: number, name: stri
 
 /**
  * Whether a `tRNS` chunk of this length marks transparency in a PNG of this color: a chunk of another length
- * marks none, as a decoder has it. `palette` is the colors of the palette before it.
+ * marks none, as a decoder has it. A palette's takes a byte for each of its first colors, `palette` being the
+ * colors of the palette before it; a gray and an RGB picture's names one color, in two bytes a sample; and a PNG
+ * with a channel for its transparency has none.
  */
-function marks(type: { color: PngColor; mark?: number }, length: number, palette: number): boolean {
-  if (type.color === "palette") return length >= 1 && length <= palette
-  return type.mark === length
+export function marksTransparency(color: PngColor, length: number, palette: number): boolean {
+  if (color === "palette") return length >= 1 && length <= palette
+  if (color === "gray" || color === "rgb") return length === PNG_SAMPLES[color] * MARK_SAMPLE_BYTES
+  return false
 }
 
 /** How a PNG of this color can hold transparency, given whether a `tRNS` chunk before its data marks any. */
@@ -144,7 +149,7 @@ export async function readPng(source: ByteSource, signal?: AbortSignal): Promise
       complete()
     } else if (chunk.type === "fdAT" && data) complete()
     else if (chunk.type === "PLTE" && !data) palette = Math.floor(chunk.length / PALETTE_COLOR_BYTES)
-    else if (chunk.type === "tRNS" && !data) marked = marks(type, chunk.length, palette)
+    else if (chunk.type === "tRNS" && !data) marked = marksTransparency(type.color, chunk.length, palette)
     else if (chunk.type === "acTL" && !data) {
       const animation = await within("its animation chunk", () => dataOf(cursor, chunk, ANIMATION_BYTES, "animation"))
       counted = { frames: animation.getUint32(0), plays: animation.getUint32(4) }
