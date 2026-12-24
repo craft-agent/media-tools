@@ -38,6 +38,12 @@ export const FRAME_NEED = {
 } as const satisfies Need
 
 /**
+ * The codec ffprobe names the first frame of each kind of picture by, where the file holds what its kind usually
+ * does. A build must decode it to give the frame.
+ */
+export const FRAME_CODECS = { jpeg: "mjpeg", gif: "gif", webp: "webp" } as const
+
+/**
  * What a read of a sound's samples needs of a build of ffmpeg beside its input and the decoder of the stream: to
  * write on its standard output a stream whose header says the rate and the channels of what follows, to encode
  * what follows as 64-bit floats, to put in the filter that brings a decoder's own sample format to that one, and
@@ -52,28 +58,33 @@ export const SAMPLES_NEED = {
   options: ["map_metadata"],
 } as const satisfies Need
 
-/** What a decode and a read of samples both need of one kind, each name once. */
-function ofBoth(kind: "outputProtocols" | "muxers" | "encoders" | "options"): string[] {
-  return [...new Set<string>([...DECODE_NEED[kind], ...SAMPLES_NEED[kind]])]
+/**
+ * What a decode, a read of samples and a read of a picture's frame need of one kind, each name once: what only the
+ * frame's read needs comes last.
+ */
+function ofAll(kind: "outputProtocols" | "muxers" | "encoders" | "options"): string[] {
+  return [...new Set<string>([...DECODE_NEED[kind], ...SAMPLES_NEED[kind], ...FRAME_NEED[kind]])]
 }
 
 /**
  * What the tools need of each program's build, whichever tool it is: to read each kind of file the tools admit as
- * a local file, and of ffmpeg to give what it decodes on its standard output. A tool that needs more of a build
- * says so in its own run; a change that adds such a tool adds the need here, so that a person is told of it
- * before a call is.
+ * a local file, and of ffmpeg to give what it decodes, a picture's frame too, on its standard output, and to decode
+ * the frame of each kind of picture. Which other codecs a build decodes is asked in the run that reads a file, for
+ * the streams that file holds. A tool that needs more of a build says so in its own run; a change that adds such a
+ * tool adds the need here, so that a person is told of it before a call is.
  */
 export const NEEDS: readonly Need[] = [
   { program: "ffprobe", inputProtocols: ["file"], demuxers: DEMUXERS },
   {
     program: "ffmpeg",
     inputProtocols: ["file"],
-    outputProtocols: ofBoth("outputProtocols"),
+    outputProtocols: ofAll("outputProtocols"),
     demuxers: DEMUXERS,
-    muxers: ofBoth("muxers"),
-    encoders: ofBoth("encoders"),
+    muxers: ofAll("muxers"),
+    encoders: ofAll("encoders"),
     filters: SAMPLES_NEED.filters,
-    options: ofBoth("options"),
+    decodedCodecs: Object.values(FRAME_CODECS),
+    options: ofAll("options"),
   },
   { program: "rsvg-convert" },
 ]

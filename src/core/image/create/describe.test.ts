@@ -1,0 +1,103 @@
+import { describe, expect, test } from "bun:test"
+import { resolve } from "node:path"
+import { ALL_TRANSLATIONS } from "../../../words"
+import { FACT_TRANSLATIONS } from "../../facts"
+import { imageCreate } from "../create"
+import { CREATE_TRANSLATIONS, describeCreate } from "./describe"
+import type { ImageCreateInput } from "./schemas"
+
+/** The canvas and the place of the fits. */
+const CANVAS = { width: 512, height: 512, place: "middle" } as const
+
+/** A call with every kind of operation and every way of fitting. */
+const EVERY: ImageCreateInput["operations"] = [
+  { op: "turn" },
+  { op: "crop", x: 2, y: 1, width: 5, height: 4 },
+  { op: "trim" },
+  { op: "fit", mode: "contain", ...CANVAS, fill: "transparent", rule: "catmull_rom" },
+  { op: "fit", mode: "cover", ...CANVAS, rule: "box" },
+  { op: "fit", mode: "pad", ...CANVAS, fill: "#FFFFFF" },
+  { op: "flatten", color: "#FFFFFF" },
+]
+
+/** The working directory of the calls. */
+const CTX = { cwd: "/work" }
+
+/** What a person is shown of a call in that directory. */
+const shownOf = (args: ImageCreateInput) => describeCreate(args, CTX)
+
+/** The value of the fact with a label. */
+const factOf = (args: ImageCreateInput, label: string) =>
+  shownOf(args).facts.find((fact) => fact.label === label)?.value
+
+describe("what a person is shown of a call", () => {
+  const call: ImageCreateInput = { path: "art/logo.png", format: "png", operations: EVERY }
+
+  test("is a headline with the file's own name", () => {
+    expect(shownOf(call).headline).toEqual({
+      text: "About to write an image from {source}",
+      values: { source: "logo.png" },
+    })
+    expect(shownOf({ ...call, path: "art/logo.png/../mark.png" }).headline?.values).toEqual({ source: "mark.png" })
+  })
+
+  test("is the source, the operations, the format and the count of files, in that order", () => {
+    expect(shownOf(call).facts.map(({ label }) => label)).toEqual(["Source", "Operations", "Format", "Files"])
+    expect(factOf(call, "Source")).toBe(resolve("/work", "art/logo.png"))
+    expect(factOf({ ...call, path: "/art/logo.png" }, "Source")).toBe(resolve("/art/logo.png"))
+    expect(factOf(call, "Format")).toBe("png")
+    expect(factOf(call, "Files")).toEqual({ text: "{count} file", values: { count: 1 } })
+  })
+
+  test("is the count of the operations, then each kind by its name and what it takes", () => {
+    expect(factOf(call, "Operations")).toEqual({
+      text: "{count}: {list}",
+      values: {
+        count: 7,
+        list: "turn, crop (2, 1, 5x4), trim (1), fit (contain, 512x512, middle, transparent, catmull_rom), fit (cover, 512x512, middle, box), fit (pad, 512x512, middle, #ffffff), flatten (#ffffff)",
+      },
+    })
+  })
+
+  test("is `none` where the call lists no operation", () => {
+    for (const operations of [undefined, []]) {
+      expect(factOf({ ...call, operations }, "Operations")).toEqual({ text: "none" })
+    }
+  })
+
+  test("is the cap only where the call gives one, before the count of files", () => {
+    expect(factOf(call, "Cap")).toBeUndefined()
+    const capped = { ...call, max_size_bytes: 1_000 }
+    expect(shownOf(capped).facts.map(({ label }) => label)).toEqual(["Source", "Operations", "Format", "Cap", "Files"])
+    expect(factOf(capped, "Cap")).toEqual({ text: "{bytes} bytes", values: { bytes: 1_000 } })
+  })
+
+  test("is the names of operations the gate would refuse, without failing", () => {
+    const operations: ImageCreateInput["operations"] = [{ op: "trim" }, { op: "crop" }]
+    expect(factOf({ ...call, operations }, "Operations")).toEqual({
+      text: "{count}: {list}",
+      values: { count: 2, list: "trim, crop" },
+    })
+  })
+})
+
+describe("the words of the image write", () => {
+  test("have their Japanese, each English text the tool writes", () => {
+    const capped: ImageCreateInput = { path: "a.png", format: "png", max_size_bytes: 1 }
+    const listed: ImageCreateInput = { path: "a.png", format: "png", operations: [{ op: "trim" }] }
+    const english = [
+      imageCreate.title,
+      imageCreate.intent!,
+      ...[capped, listed].flatMap((args) => {
+        const { headline, facts } = shownOf(args)
+        const words = facts.flatMap(({ label, value }) => [label, ...(typeof value === "string" ? [] : [value.text])])
+        return [headline!.text, ...words]
+      }),
+    ]
+    expect(english.filter((word) => ALL_TRANSLATIONS.ja![word] === undefined)).toEqual([])
+  })
+
+  test("are merged into the package's, beside the shared facts", () => {
+    expect(ALL_TRANSLATIONS.ja).toMatchObject({ ...FACT_TRANSLATIONS.ja, ...CREATE_TRANSLATIONS.ja })
+  })
+})

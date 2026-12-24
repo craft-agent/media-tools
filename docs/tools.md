@@ -79,7 +79,8 @@ they were executed, each source and each file written by its name, its size
 and its SHA-256, and the programs that ran. It names its files by their names
 alone and has no place for a path or a time of its own, so a folder can be
 moved or copied and still be checked. A call that made its folder and did not
-finish leaves it without a record. No tool that writes is released yet.
+finish leaves it without a record. `media_image_create` writes so, into
+`<output_dir>/image/`.
 
 `media_record_read` has one method, `verify`. It takes a folder a call may
 read, whoever wrote it, reads the record in it and compares each file the
@@ -126,12 +127,14 @@ why two frame rates or two sizes can both be right, and what a record shows.
 
 ## Image (`image`)
 
-On by default. Measures the pixels of a picture. It saves no file, so it is
-registered under `read_only` too.
+On by default. Measures the pixels of a picture, and writes a new image from
+one. The read saves no file, so it is registered under `read_only` too; the
+write is not.
 
-| Tool               | What it does                                                                                                                                       | Class |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `media_image_read` | `measure`: what a picture's pixels count: its alpha, where its content sits, its colors, what is left of a key color, how far it is from a palette | read  |
+| Tool                 | What it does                                                                                                                                       | Class |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_image_read`   | `measure`: what a picture's pixels count: its alpha, where its content sits, its colors, what is left of a key color, how far it is from a palette | read  |
+| `media_image_create` | writes a new image from one: turned, cropped, trimmed, fitted onto a canvas or flattened, as a PNG                                                 | add   |
 
 `measure` reads every pixel of one PNG, JPEG, GIF or WebP as 8-bit RGBA, with
 alpha not multiplied in, and counts. An ICO holds a set of images and an SVG
@@ -216,6 +219,85 @@ Where the pixels come from:
   a larger picture on its header.
 
 No number says how a picture looks, and no threshold is built in.
+
+### Writing a new image
+
+`media_image_create` writes one new image from one PNG, JPEG, GIF or WebP, and
+never changes its source. Its pixels are read as the read above reads them: a
+PNG's by the package itself, the still picture of one that holds an
+animation, and of a JPEG, a GIF or a WebP the first frame, for which a call
+needs both `ffprobe` and `ffmpeg`. `operations` lists what is done to the
+picture, in the order it is done, each on the picture the one before it left:
+at most 16, and with none the picture is written as it is stored. No order is
+built in: a trim before a fit and a fit before a trim are two pictures.
+
+| Operation | What it does                                                                                                   | Takes                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `turn`    | mirrors and turns the picture by the orientation its file gives, which is read of a JPEG alone, once in a call | nothing                                                                          |
+| `crop`    | keeps a box, which must lie inside the picture at that step                                                    | `x`, `y`, `width`, `height`                                                      |
+| `trim`    | keeps the box around every pixel that is not fully transparent, or of at least an alpha                        | `alpha_at_least`, 1 unless given                                                 |
+| `fit`     | gives a canvas of a size, with the picture contained in it, covering it or padded into it                      | `mode`, `width`, `height`, `place`, and `fill` and `rule` where its mode uses it |
+| `flatten` | lays every pixel over one opaque color                                                                         | `color`                                                                          |
+
+- A picture is written as stored unless the call lists `turn`. The
+  orientation a `turn` applies is read of a JPEG alone, and
+  `source.orientation` gives it. `written_as` is `shown` where the call
+  turned a JPEG and `stored` otherwise: a picture of another kind is left as
+  it is, also with `turn` listed. What is written carries no orientation.
+- By `contain` the picture is scaled by one factor to lie inside the canvas,
+  and the rest is filled. By `cover` it is scaled to cover the canvas, and
+  what lies outside is cut. By `pad` it is not scaled: the rest is filled,
+  and a picture wider or higher than the canvas is refused. Each way the
+  result is the canvas asked for.
+- Nothing in a fit has a default. `place` is where the picture lies:
+  `middle`, an edge (`top`, `left`, `right`, `bottom`) or a corner
+  (`top_left`, `top_right`, `bottom_left`, `bottom_right`). `fill`, for
+  `contain` and `pad`, is `transparent` or a color as `#rrggbb`. `rule`, for
+  `contain` and `cover`, is how the picture is scaled: `nearest` copies the
+  nearest pixel and makes no new color, `box` takes the mean of what a pixel
+  covers, `triangle` goes in a straight line between neighbors, and
+  `catmull_rom` and `mitchell` are the two cubics in common use, the first
+  the sharper. A field an operation does not use is refused, as is one it
+  needs and lacks.
+- The arithmetic is the package's own, on the stored values: no color
+  profile and no gamma is applied, color is weighed by alpha where a picture
+  is scaled, and a value is rounded once. From the same pixels the same call
+  gives the same pixels on every machine and under every runtime. A PNG's
+  pixels are the same everywhere, and those `ffmpeg` decoded are that
+  build's, as the read above says of them.
+  [The conventions](conventions.md#numbers) give each rule to the pixel.
+
+`format` is `png`. The package writes it itself, with no program: as a
+palette where the picture has at most 256 colors, as RGB where every pixel is
+opaque and as RGBA otherwise. It holds every pixel exactly, no color is
+dropped to make it smaller, and it is read back before it is kept.
+
+The file goes into a new folder, `<output_dir>/image/<time>/`, as
+`<name>.png`, or `image.png` where the call gives no `name`, with
+`record.json` beside it. A `name` is of lowercase letters, digits, `-` and
+`_`, from a letter or a digit on, and has at most 40 characters. A second
+call makes a second folder.
+
+- `operations` gives each operation as it ran, with the size of the picture
+  after it. A `trim` gives the `box` it kept. A `fit` gives the size the
+  picture was `scaled` to with `scale_x` and `scale_y`, where it lies (`x`,
+  `y`), what was `filled` of the canvas on each side, and what of the picture
+  lies `outside` it on each side and was cut.
+- `files` gives of the one file its `kind`, told from its bytes, its size in
+  pixels and in bytes, how it is `stored` and its `alpha` as the read counts
+  it, all taken from the file as written.
+- `max_size_bytes` is a cap the result answers under `thresholds`, with the
+  file's size beside it. Nothing is cropped, scaled or dropped to meet it,
+  and a file over the cap is written all the same.
+
+A call that cannot run is refused before anyone is asked: operations that
+cannot be executed, an output directory that does not qualify, a source that
+is no image or whose header gives a picture past the limits, and for a source
+that is no PNG a program that is missing or whose build lacks what reading
+its first frame needs, the decoder of its kind among it. A PNG is made into a
+PNG with no program installed. A picture keeps to 48 megapixels and 32,767
+pixels on a side at every step, and a call whose 300 seconds pass before its
+file is written fails and writes nothing.
 
 The skill is [`media-image`](../skills/media-image/SKILL.md), shown as
 `media-tools:media-image` in Claude Code and `media-tools:image` in Hermes. It

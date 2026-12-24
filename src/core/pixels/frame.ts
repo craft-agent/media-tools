@@ -6,9 +6,10 @@ import { DEMUXER_OF } from "../file/kinds"
 import type { JudgedFile } from "../judged"
 import type { Programs } from "../programs/call"
 import type { ProgramName } from "../programs/names"
+import type { Need } from "../programs/needs"
 import { notRunOf } from "../programs/not-run"
-import { FRAME_NEED } from "../programs/report"
-import { THREADS, runProgram, type Demuxer } from "../programs/run"
+import { FRAME_CODECS, FRAME_NEED } from "../programs/report"
+import { THREADS, needOf, runProgram, type Demuxer } from "../programs/run"
 import { messagesOf, ranOutOfTime, type TimeLimit } from "../result"
 import { rgbaOf } from "./frame/convert"
 import { frameBytes, layoutOf, type FrameLayout, type FrameWords, type LumaColor } from "./frame/layouts"
@@ -224,6 +225,18 @@ function methodOf(name: string, layout: FrameLayout): FrameMethod {
   if (layout.kind !== "luma_color") return { layout: name }
   const { across, down, range } = layout
   return { layout: name, color: { across, down, range, matrix: "bt601" } }
+}
+
+/**
+ * What the two runs of a frame's read need of their builds for a file of a kind, as far as it is known before
+ * anything is asked of the file: the header's run first, then the frame's, with the decoder of the codec its kind
+ * usually holds. The run asks again for the codec ffprobe names once it has read the header, which for a file of
+ * another coding of its kind is another.
+ */
+export function frameNeeds(kind: FrameKind): Need[] {
+  const demuxers = [DEMUXER_OF[kind]]
+  const frame = { ...FRAME_NEED, decodedCodecs: [FRAME_CODECS[kind]] }
+  return [needOf({ program: PROBE }, demuxers), needOf(frame, demuxers)]
 }
 
 /**

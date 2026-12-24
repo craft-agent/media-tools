@@ -79,7 +79,8 @@ const ratio = z.strictObject({ num: z.int().min(1), den: z.int().min(1) })
 
 const size = z.strictObject({ width: z.int().min(1), height: z.int().min(1) })
 
-const orientation = z
+/** The mirror and the turn that bring a stored picture to the way it is shown. */
+export const orientation = z
   .strictObject({
     mirror: z.boolean().describe("Whether the stored picture is first mirrored left to right."),
     turn: z.literal([0, 90, 180, 270]).describe("The degrees it is then turned clockwise."),

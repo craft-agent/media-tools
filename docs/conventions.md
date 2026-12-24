@@ -83,17 +83,17 @@ to a rule changes this file first, with its reason.
 A thrown error carries a `code` a caller can branch on, and a message that
 says what to do next.
 
-| Code               | When                                                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `not_found`        | the object does not exist, or the caller cannot see it                                                                        |
-| `forbidden`        | the caller lacks the permission the call needs                                                                                |
-| `invalid_argument` | the arguments cannot describe a valid call                                                                                    |
-| `stale`            | what the call relied on changed before it could finish                                                                        |
-| `unauthenticated`  | the service or program the tool calls is not logged in                                                                        |
-| `rate_limited`     | the service refused the call for its rate limit                                                                               |
-| `declined`         | the person declined a confirmation the tool asked for                                                                         |
-| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it |
-| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                            |
+| Code               | When                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not_found`        | the object does not exist, or the caller cannot see it                                                                                                                       |
+| `forbidden`        | the caller lacks the permission the call needs                                                                                                                               |
+| `invalid_argument` | the arguments cannot describe a valid call                                                                                                                                   |
+| `stale`            | what the call relied on changed before it could finish                                                                                                                       |
+| `unauthenticated`  | the service or program the tool calls is not logged in                                                                                                                       |
+| `rate_limited`     | the service refused the call for its rate limit                                                                                                                              |
+| `declined`         | the person declined a confirmation the tool asked for                                                                                                                        |
+| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it; or a call's time passed with nothing finished |
+| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                                                                           |
 
 A project adds a code to `src/core/errors.ts` and to this table together.
 
@@ -809,8 +809,8 @@ The terms mean one thing in every tool:
   clockwise by 0, 90, 180 or 270 degrees. The eight pairs are the turns and
   the flips that keep a picture on its grid, and are what the Exif data of a
   JPEG numbers from 1 to 8. A result gives the orientation a file gives with
-  the size as shown that follows from it, and a file that gives none is shown
-  as stored.
+  the size as shown that follows from it, and a file whose orientation is
+  read and that gives none is shown as stored.
 - **A video's orientation is read from its display matrix, by the package.**
   The four numbers of the matrix that turn and flip tell which of the eight
   it is. `ffprobe` also prints a rotation in degrees, which is the same for a
@@ -1065,7 +1065,11 @@ How a picture is changed:
   image writes it as stored unless the call lists the turn, since the
   operations are the caller's and a turn is one of them. What is written
   carries no orientation, so the result gives the one the file gave and says
-  whether the picture was written as stored or as shown.
+  whether the picture was written as stored or as shown. The orientation is
+  the one the package reads from the file, which among the images is a
+  JPEG's. A picture of a kind whose orientation is not read is turned by
+  none, and its result says it was written as stored: what was not read is
+  not said to have been applied.
 - **A crop keeps a box of the picture, and a trim the box around what
   shows.** A crop's box lies inside the picture as it is at that step. One
   that does not is refused, naming the picture's size there, and nothing is
@@ -1990,16 +1994,18 @@ How a header, the pixels and the samples are read:
   one: a tool that takes an option under either of two names names both, and
   a build that takes one of them holds it.
 - **A build is asked on every call that needs it, and nothing is kept between
-  calls.** A call asks a program for its version and for the lists it needs,
-  each once. A version is the word after the program's name on the first line
-  the build prints: at most 200 characters, with no `/` and no `\` among
-  them. A word that is none is no answer, so what a result names as a build's
-  version is what a record can name, and says nothing of where the build
-  lay. A question takes a few hundredths of a second, and an answer kept
-  longer would outlive a program a person replaced. A build is said to lack
-  only what a list it gave does not hold. A program that stops answering, or
-  prints in a list's place something that is none, is reported as one that
-  does not answer, never as a build without the item.
+  calls.** A run asks a program for its version and for the lists it needs,
+  each once, and so does a gate that needs a build, each time it runs: nothing
+  is handed from a gate to a run, and a person's answer can lie between the
+  two, in which a program can be replaced. A version is the word after the
+  program's name on the first line the build prints: at most 200 characters,
+  with no `/` and no `\` among them. A word that is none is no answer, so what
+  a result names as a build's version is what a record can name, and says
+  nothing of where the build lay. A question takes a few hundredths of a
+  second, and an answer kept longer would outlive a program a person replaced.
+  A build is said to lack only what a list it gave does not hold. A program
+  that stops answering, or prints in a list's place something that is none, is
+  reported as one that does not answer, never as a build without the item.
 - **A command of the command line, never a tool, says what was found**: each
   program, where it is, its version, and what its build lacks of what the
   tools need. It names the directories of `PATH` that were not searched for
@@ -2130,13 +2136,15 @@ decodes.
   can run slower than the video plays. A call that runs out of time returns
   what it finished and lists the rest in `not_run` with `time_limit`. A file
   it had not finished is not saved, since a file appears whole or not at all,
-  and a call that finished nothing fails, naming the limit. A hung program
-  neither holds a harness nor outlives its call. The time runs from before a
-  file is opened. It stops a program at once, and the package's own reading
-  of a file between two reads: a read the system has not answered cannot be
-  taken back, so a file on a store that hangs holds a call for as long as
-  the store does. A call that is cancelled gives no result, whatever time
-  it had left.
+  and a call that finished nothing fails, naming the limit: as
+  `upstream_error`, with the seconds it had under `timeout_seconds` in its
+  details, which is how a program that did not finish in its time fails. A
+  caller tells both by the one key. A hung program neither holds a harness
+  nor outlives its call. The time runs from before a file is opened. It
+  stops a program at once, and the package's own reading of a file between
+  two reads: a read the system has not answered cannot be taken back, so a
+  file on a store that hangs holds a call for as long as the store does. A
+  call that is cancelled gives no result, whatever time it had left.
 - **A question asked of a build has 15 seconds.** A build answers in a few
   hundredths of a second, so the bound only keeps a program that hangs from
   holding the call, and one that does not answer is reported as a program

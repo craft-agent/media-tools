@@ -115,7 +115,7 @@ const BYTE_BITS = 8n
 const DISPLAY_MATRIX = "Display Matrix"
 
 /** The orientation of a picture that is shown as it is stored. */
-const AS_STORED: Orientation = { mirror: false, turn: 0 }
+export const AS_STORED: Orientation = { mirror: false, turn: 0 }
 
 /** The ratio of samples that are as wide as they are high. */
 const SQUARE: Ratio = { num: 1, den: 1 }
