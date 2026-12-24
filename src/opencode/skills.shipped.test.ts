@@ -10,7 +10,7 @@ import { brokenLinks, names, proseOf } from "./skills.shipped.testing"
 
 /**
  * What the conventions hold every skill the package ships to ("The skills"): the names none carries, links that
- * resolve inside the skill's own folder, and what a skill of a toolset says of its tools.
+ * resolve inside the skill's own folder, what a skill of a toolset says of its tools, and that none ships a script.
  */
 
 /** The folder of the skills the package ships. */
@@ -18,6 +18,13 @@ const SKILLS_DIR = fileURLToPath(new URL("../../skills/", import.meta.url))
 
 /** The toolset whose tools the skill of every other toolset names too. */
 const FILE_TOOLSET = "file"
+
+/**
+ * How the name of every file of the skills ends. A skill ships no script, and no list holds every kind of script:
+ * nothing but Markdown ships, so every file is held to that ending, and a file of another kind is let in here by
+ * its kind. Only the name is read, never what a file holds.
+ */
+const MARKDOWN_ENDING = ".md"
 
 /**
  * The names no skill carries, by what each is. The skills are delivered to every harness, so none says where it
@@ -88,7 +95,7 @@ describe("every file of the skills", () => {
   })
 
   test("keeps its links inside its skill, to files and headings that are there", () => {
-    const markdown = files.filter((path) => path.endsWith(".md"))
+    const markdown = files.filter((path) => path.endsWith(MARKDOWN_ENDING))
     expect(markdown.length).toBeGreaterThan(0)
     const broken = markdown.flatMap((path) => {
       const skillDir = join(SKILLS_DIR, inSkills(path).split(sep)[0]!)
@@ -105,6 +112,11 @@ describe("every file of the skills", () => {
         .map((id) => `${inSkills(path)}: ${id}`),
     )
     expect(stray).toEqual([])
+  })
+
+  test("has a name that ends as Markdown does, so no skill ships a script", () => {
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((path) => !path.endsWith(MARKDOWN_ENDING)).map(inSkills)).toEqual([])
   })
 })
 
