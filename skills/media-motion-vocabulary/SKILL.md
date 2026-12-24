@@ -1,6 +1,6 @@
 ---
 name: media-motion-vocabulary
-description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "the cut feels abrupt", "what is this camera move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, オーバーシュート, 予備動作, スタッガー, フェードイン, マッチカット, ディゾルブ, ドリーズーム, タイプライター, エンドロール, カウントアップ, 残像, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
+description: 'Use when a motion in a film, an animation or a clip is to be named: putting a name to what a request or a note describes ("make the logo wobble into place", "the cut feels abrupt", "what is this camera move called", "make it bouncier", "name the motions in this storyboard"), turning loose feedback into named changes for a storyboard, a direction or a revision, and telling one motion from the one it is taken for (イーズイン, オーバーシュート, 予備動作, スタッガー, フェードイン, マッチカット, ディゾルブ, ドリーズーム, タイプライター, エンドロール, カウントアップ, 残像, ヒットストップ, 弾む感じに, もっと重く, ぬるっと動かして, この動きの名前は, この動き何ていうの). A dictionary with one name for each motion, a Japanese alias, what a viewer sees, its feel, what it is for and what tells it from its neighbors; never a rulebook, and it gives no build. The request and the target decide what moves. Not for building a motion on a real page or naming the motions of a real interface (`webui-motion` of the web-ui-tools package), timing or reviewing a move (`media-motion-craft`), choosing a direction, or measuring a file.'
 ---
 
 # Naming a motion
@@ -67,6 +67,7 @@ Every entry is in one file, the file of what moves:
 | How a number changes, how a chart builds or takes on new data, and how a line draws itself                                                    | [references/charts-lines.md](references/charts-lines.md)       |
 | What light and texture do over time: light that comes and goes, lens flare and light leaks, texture that lives, traces of movement, particles | [references/light-texture.md](references/light-texture.md)     |
 | How a figure acts, and motion that is drawn frame by frame                                                                                    | [references/drawn-animation.md](references/drawn-animation.md) |
+| What warns of an attack, what a hit does, and how a game's counters and bars change                                                           | [references/games.md](references/games.md)                     |
 | How a film shows an interface, and the motions of an interface that a film draws                                                              | [references/interface-film.md](references/interface-film.md)   |
 
 Only the file of the decision at hand is read. For text in Japanese, the
@@ -122,6 +123,9 @@ Which file holds which name:
 - [drawn-animation.md](references/drawn-animation.md): walk cycle, idle
   animation, eye blink, lip flap, lip sync, take, double take, flutter, on
   twos, line boil, smear, impact frame, speed lines.
+- [games.md](references/games.md): telegraph, hitstop, hit flash, knockback,
+  damage number, damage vignette, delayed health bar, radial cooldown, combo
+  counter, fly to counter.
 - [interface-film.md](references/interface-film.md): cursor move, click
   ripple, button press, page scroll, switch, check draw, toast, badge pop,
   typing indicator, progress bar, indeterminate progress bar, spinner,
