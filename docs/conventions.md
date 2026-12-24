@@ -1194,11 +1194,12 @@ How a picture is changed:
   already fully transparent, so a second removal reaches what a first one
   uncovered. It goes to four and not to eight: a line one pixel wide that
   runs aslant closes a shape against four, and lets a flood through against
-  eight. A pixel that is removed is fully transparent and holds no color. Nothing else changes: no edge is eaten
-  into and nothing is made partly transparent, so what a removal leaves of
-  the color at an edge is there to be counted, and a wider tolerance is the
-  call's to give. So is the color: one taken from a corner of the picture
-  would be a guess that nothing checks.
+  eight. A pixel that is removed is fully transparent and holds no color.
+  Nothing else changes: no edge is eaten into and nothing is made partly
+  transparent, so what a removal leaves of the color at an edge is there to
+  be counted, and a wider tolerance is the call's to give. So is the color:
+  one taken from a corner of the picture would be a guess that nothing
+  checks.
 - **A removal counts what matched, what the flood reaches and what it
   leaves.** The key removes the first count and the flood the second. The
   third is the pixels that match and that the flood does not reach, with the
@@ -2233,13 +2234,13 @@ decodes.
   time.** Beside the pixels, a write holds the rows as a palette or RGB
   stores them, where the picture is stored so, the rows as they are
   filtered, the stream they compress to and the file, and then reads the
-  file back as any PNG is read. Measured on a picture of 48 megapixels: with more than
-  256 colors, about 1 GiB with the pixels, and from 10 to 27 seconds by the
-  runtime, nearly all of them the compressor's at its strongest level; as a
-  palette of 16 colors, half a gibibyte and under a second. The compressor
-  works off the runtime's loop and is handed the rows a mebibyte at a time,
-  so a call that is cancelled, or whose time has passed, stops it between
-  two pieces and waits for none of the rest.
+  file back as any PNG is read. Measured on a picture of 48 megapixels: with
+  more than 256 colors, about 1 GiB with the pixels, and from 10 to 27
+  seconds by the runtime, nearly all of them the compressor's at its
+  strongest level; as a palette of 16 colors, half a gibibyte and under a
+  second. The compressor works off the runtime's loop and is handed the rows
+  a mebibyte at a time, so a call that is cancelled, or whose time has
+  passed, stops it between two pieces and waits for none of the rest.
 - **An encode takes what a decode takes, and more.** Measured on 48
   megapixels with FFmpeg 9.1: a WebP at a quality takes from 2 to 14 seconds
   and up to 1.2 GiB, a WebP without loss up to 16 seconds and 2 GiB, and a

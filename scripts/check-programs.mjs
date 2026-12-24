@@ -3,10 +3,12 @@
 // record read then says of it, what the `programs` command finds, what the programs give when they are run on
 // files the package judged, the pixels the package reads of each PNG, held to those the PNG specification gives
 // and to those ffmpeg decodes, and what the file read gives of every fixture, the image read of its fixtures and
-// of each picture's first frame, and the audio read of a sound. A write and a run call the functions the tools
-// call, from a bundle this script builds; a read runs the tool through the built command line, as a harness
-// does. The checks of the audio read are in `check-programs-audio.mjs`. The programs are those the package
-// finds: on `PATH`, or where the variables of their settings name them.
+// of each picture's first frame, the audio read of a sound, and what the image write writes: its kept cases, what
+// a call leaves, a JPEG's turn, the JPEG and the WebP ffmpeg writes, and its calls with no program to be found. A
+// write and a run call the functions the tools call, from a bundle this script builds; a read and the image write
+// run the tool through the built command line, as a harness does. The checks of the audio read are in
+// `check-programs-audio.mjs`, and those of the image write in `check-programs-image.mjs`. The programs are those
+// the package finds: on `PATH`, or where the variables of their settings name them.
 //
 // Usage: pnpm run build && node scripts/check-programs.mjs   (or: bun scripts/check-programs.mjs)
 // Exit: 0 when every check passed, 1 when one failed, 2 when none failed and some could not run (no build, or a
@@ -34,6 +36,7 @@ import { basename, dirname, extname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { checkAudio } from "./check-programs-audio.mjs"
+import { checkImageWrite } from "./check-programs-image.mjs"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
 const CLI = join(ROOT, "dist", "cli.js")
@@ -614,7 +617,8 @@ function placesApart(given, expected, path = []) {
  * process's environment unless it is given another.
  */
 function callThrough(tool, dir, args, flags = [], env = process.env) {
-  const what = `${tool} ${args.method}`
+  // A tool of one method names none.
+  const what = args.method === undefined ? tool : `${tool} ${args.method}`
   const ran = spawnSync(process.execPath, [CLI, "run", tool, "--cwd", dir, ...flags], {
     input: JSON.stringify(args),
     encoding: "utf8",
@@ -995,6 +999,20 @@ async function main() {
     await checkMeasures(scratch)
     await checkFrameMeasures(scratch)
     await checkAudio({ root: ROOT, lib, scratch, check, subject, readThrough, heldOf, placesApart, someOf })
+    await checkImageWrite({
+      root: ROOT,
+      lib,
+      scratch,
+      check,
+      subject,
+      callThrough,
+      readThrough,
+      namesIn,
+      outcomeOf,
+      pixelsApart,
+      placesApart,
+      someOf,
+    })
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
