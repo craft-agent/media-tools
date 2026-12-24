@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs"
 import type { Size } from "../../file/picture/types"
-import type { WeighingRule } from "./weights"
+import { sourceOfBytes } from "../../file/source"
+import { readPngPixels } from "../../pixels/png"
+import type { Rgba } from "../../pixels/rgba"
+import type { Box } from "../box"
+import type { ScaleRule, WeighingRule } from "./weights"
+
+/** A case that gives pixels: the name they are kept under, and their size. */
+type Kept = Size & { expected: string }
 
 /** The cases of `fixtures/cases.json` by their kind, which the README there describes. */
 export type Cases = {
@@ -15,7 +22,22 @@ export type Cases = {
     one: number
   }[]
   nearest: { from: number; to: number; pixels: number[] }[]
+  scale: (Kept & { source: string; rule: ScaleRule; to: Size; window?: Box })[]
 }
+
+/** The bytes of a file whose path is given from this directory. */
+const bytesAt = (path: string) => new Uint8Array(readFileSync(new URL(path, import.meta.url)))
 
 /** The cases the operations are held to. */
 export const CASES: Cases = JSON.parse(readFileSync(new URL("./fixtures/cases.json", import.meta.url), "utf8"))
+
+/** The picture of `fixtures/` that a case names as its source. */
+export async function sourcePicture(name: string): Promise<Rgba> {
+  const { width, height, data } = await readPngPixels(sourceOfBytes(bytesAt(`./fixtures/${name}.png`)))
+  return { width, height, data }
+}
+
+/** The picture an operation must give of a case. */
+export function expectedPicture({ expected, width, height }: Kept): Rgba {
+  return { width, height, data: bytesAt(`./fixtures/expected/${expected}.rgba`) }
+}
