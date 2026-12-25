@@ -1,7 +1,9 @@
 import { ToolError } from "../../errors"
 import type { Curve } from "../edit/curves"
+import type { LevelMeasure } from "../edit/level"
 import type { Matrix } from "../edit/matrices"
-import type { AudioCreateInput, DIRECTIONS, UNITS } from "./schemas"
+import { ABSOLUTE_GATE } from "../loudness"
+import { MAX_LOUDNESS_TARGET, MIN_LOUDNESS_TARGET, type AudioCreateInput, type DIRECTIONS, type UNITS } from "./schemas"
 
 /** One of {@link UNITS}. */
 export type Unit = (typeof UNITS)[number]
@@ -21,6 +23,7 @@ export type Operation =
       curve: Curve
     }
   | { op: "gain"; decibels: number }
+  | { op: "level"; measure: LevelMeasure; target: number; max_true_peak?: number }
   | { op: "reverse" }
   | { op: "channels"; matrix: Matrix }
   | { op: "append"; path: string; stream?: number; unit?: Unit; gap: number }
@@ -39,6 +42,9 @@ const FIELDS = [
   "length",
   "curve",
   "decibels",
+  "measure",
+  "target",
+  "max_true_peak",
   "matrix",
   "path",
   "stream",
@@ -54,6 +60,7 @@ const TAKEN: Readonly<Record<GivenOperation["op"], { needs: readonly Field[]; ma
   pad: { needs: ["unit"], may: ["before", "after"] },
   fade: { needs: ["unit", "direction", "length", "curve"] },
   gain: { needs: ["decibels"] },
+  level: { needs: ["measure", "target"], may: ["max_true_peak"] },
   reverse: { needs: [] },
   channels: { needs: ["matrix"] },
   append: { needs: ["path"], may: ["unit", "stream", "gap"] },
@@ -81,7 +88,17 @@ function refuseFields(given: GivenOperation, place: number): void {
 
 /** Refuses an operation whose kind takes the fields it gives, where they do not fit one another. */
 function refuseValues(given: GivenOperation, place: number): void {
-  const { op, unit, start, end, before, after, gap } = given
+  const { op, unit, start, end, before, after, gap, measure, target, max_true_peak } = given
+  if (op === "level") {
+    if (measure === "true_peak" && max_true_peak !== undefined) {
+      const said = "takes no `max_true_peak` where its measure is `true_peak`: its target is that ceiling."
+      throw refused(place, op, "max_true_peak", said)
+    }
+    if (measure === "loudness" && (target! < MIN_LOUDNESS_TARGET || target! > MAX_LOUDNESS_TARGET)) {
+      const range = `over ${ABSOLUTE_GATE} LUFS, where the measure's gate lies, and at most ${MAX_LOUDNESS_TARGET}`
+      throw refused(place, op, "target", `gives ${target} as the \`target\` of a loudness, which is ${range}.`)
+    }
+  }
   if (op === "append") {
     if (gap !== undefined && unit === undefined) {
       throw refused(place, op, "unit", "needs `unit` where it gives a `gap`.")
@@ -113,6 +130,7 @@ function refuseValues(given: GivenOperation, place: number): void {
 /** An operation as it is executed, of one that gives the fields its kind takes. */
 function executed(given: GivenOperation): Operation {
   const { op, unit, start, end, before, after, direction, length, curve, decibels, matrix, path, stream, gap } = given
+  const { measure, target, max_true_peak } = given
   switch (op) {
     case "range":
       return { op, unit: unit!, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }) }
@@ -122,6 +140,8 @@ function executed(given: GivenOperation): Operation {
       return { op, direction: direction!, unit: unit!, length: length!, curve: curve! }
     case "gain":
       return { op, decibels: decibels! }
+    case "level":
+      return { op, measure: measure!, target: target!, ...(max_true_peak === undefined ? {} : { max_true_peak }) }
     case "reverse":
       return { op }
     case "channels":

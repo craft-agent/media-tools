@@ -125,6 +125,7 @@ async function writeSound(recording: Recording, opened: OpenedSound[], call: Cal
   const { sound, ran } = await applied(await take(0), operations, {
     joined,
     before: () => goOnAfterTurn(time),
+    pause: () => goOnAfterTurn(time),
   })
   goOn(time)
   if (encoding.stored === "whole") refuseCutOff(sound.samples, encoding.bits)
@@ -167,6 +168,7 @@ async function writeSound(recording: Recording, opened: OpenedSound[], call: Cal
     note: noteOf(
       encoding.stored,
       sources.some(({ stream }) => stream.decoded_by === "ffmpeg"),
+      ran.some(({ op }) => op === "level"),
     ),
   }
   fitResult(

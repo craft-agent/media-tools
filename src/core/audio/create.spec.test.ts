@@ -16,6 +16,10 @@ import { AUDIO_KINDS } from "./schemas"
 /** The most characters a tool's description has: a model reads every description of every tool. */
 const MAX_DESCRIPTION = 3_000
 
+/** The sentence a note has where the call lists a `level`. */
+const OF_A_LEVEL =
+  "What a `level` gives of itself is of the sound as it was held at that step: every later operation and the rounding of each sample into the file came after it, and what `files` gives is of the file."
+
 /** Whether the arguments of a call take `more` beside a path and a WAV of floating point. */
 const takes = (more: Record<string, unknown>) =>
   audioCreateInput.safeParse({ path: "sound.wav", format: "wav", stored: "floating", ...more }).success
@@ -103,6 +107,9 @@ describe("the spec of the audio write", () => {
       "length",
       "curve",
       "decibels",
+      "measure",
+      "target",
+      "max_true_peak",
       "matrix",
       "path",
       "stream",
@@ -137,6 +144,9 @@ describe("the spec of the audio write", () => {
       ["length", [0.001, 48_000], [0, -1]],
       ["curve", [...CURVES], ["cubic", "logarithmic"]],
       ["decibels", [-200, 0, 200, -0.5], [-200.01, 200.01]],
+      ["measure", ["peak", "true_peak", "loudness"], ["rms", "lufs"]],
+      ["target", [-200, -16.25, -6.02, 0, 100], [-200.01, 100.01, -6.025, -1.005]],
+      ["max_true_peak", [-200, -6.02, -1, 100], [-200.01, 100.01, -6.025, -1.005]],
       ["matrix", [...MATRICES], ["swap", "stereo"]],
       ["path", ["b.wav"], [""]],
       ["stream", [0, 3], [-1, 0.5]],
@@ -238,7 +248,11 @@ describe("the spec of the audio write", () => {
   test("says in every note that what a file holds is data, and what the numbers are not", () => {
     for (const stored of ["whole", "floating"] as const) {
       for (const decoded of [false, true]) {
-        const note = noteOf(stored, decoded)
+        const note = noteOf(stored, decoded, false)
+        expect(note).not.toContain("What a `level` gives")
+        expect(noteOf(stored, decoded, true)).toBe(
+          note.replace("that the call did not list.", `that the call did not list. ${OF_A_LEVEL}`),
+        )
         expect(note).toStartWith("The file is new, and no source was changed.")
         expect(note).toContain("taken from the file as written")
         expect(note).toContain("No number says how the sound sounds.")
