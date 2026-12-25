@@ -872,10 +872,12 @@ The terms mean one thing in every tool:
   and the method then says it.
 - **A time becomes a sample or a frame once, by a stated rule.** A position
   in a sound is a whole number of samples from its start, and a time in
-  seconds is turned into the nearest one, a tie going to the later. For a
-  frame, the result gives the time asked for and the time of the frame taken,
-  with how it was sought. A time rounded twice, in a tool and again in a
-  program, can move a cut by a frame.
+  seconds is turned into the nearest one, a tie going to the later. The
+  nearest is taken of the product of the time and the rate as a 64-bit
+  number, so a time whose product comes to a tie goes to the later too. For
+  a frame, the result gives the time asked for and the time of the frame
+  taken, with how it was sought. A time rounded twice, in a tool and again
+  in a program, can move a cut by a frame.
 - **A window of a sound is measured as a sound of its own.** A call gives
   its start and its end in seconds, each turned into a sample once, and the
   window holds the samples from the first up to the one before the second.
@@ -1050,10 +1052,14 @@ How a sound is changed:
 - **An operation takes the sound as the one before it left it.** A place and
   a length are in samples of the sound at that step, and one given in
   seconds is turned into samples once, there, at the rate the sound then
-  has. A sample stays a 64-bit number from one operation to the next:
-  nothing is rounded to a format before the file is written. An operation
-  that only moves samples (a range, silence, a reversal, a joining) keeps
-  each as it is.
+  has. An operation names the unit of the places and the lengths it gives,
+  seconds or samples, and none is assumed: in samples a place is exact, and
+  a time goes to the nearest sample as every time does. The result gives
+  each operation as it ran, with what each time came to in samples and the
+  length the sound has after it. A sample stays a 64-bit number from one
+  operation to the next: nothing is rounded to a format before the file is
+  written. An operation that only moves samples (a range, silence, a
+  reversal, a joining) keeps each as it is.
 - **A range keeps what the read's window measures, and silence is zeros.** A
   range holds the samples from its first up to the one before its second,
   given as two times or as two samples. One that gives no first starts at
@@ -2150,6 +2156,23 @@ decodes.
   samples of a write and to the channels, the rate and the magnitude of a
   read, and has at least one sample; a call that would pass one of these is
   refused, naming it. So every sound a tool writes is one its reads accept.
+  A tool holds such a sound whole, as 64-bit numbers: 3.2 GB at the most
+  samples of a write. An operation that scales or turns the samples changes
+  them where they stand. One that makes a new sound (silence added, a
+  joining, a change of channels) holds the sound it took beside the one it
+  makes, and a read through a decoder holds the pieces that arrived beside
+  the sound it puts them into. Measured at that count, in stereo at 48,000
+  samples a second, under Node.js and under Bun: a WAV made into a WAV, with
+  nothing listed or with a gain, two fades and a reversal, took 14 to 30
+  seconds and 3.2 to 3.7 GiB at its peak, the samples among them; with a
+  new sound made, or with its source read through a decoder, 15 to 25
+  seconds and 4.7 to 6.8 GiB; and with a sound that came through a decoder
+  joined to another, 18 to 24 seconds and 7.6 to 8.5 GiB, since the pieces
+  a decoder gave may not be let go yet when the room for the joined sound
+  is asked for. The count stands: an edit at the bound takes a tenth of a
+  call's time, and what it holds is said here. A runtime that gives no
+  memory for a sound fails the call as `upstream_error`, naming the samples
+  it was asked for: the system refused what the tool asked of it.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that
