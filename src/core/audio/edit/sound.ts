@@ -20,6 +20,12 @@ export type Sound = {
 }
 
 /**
+ * What an operation that goes through a sound in pieces waits for between two of them, so that a call's time and its
+ * cancellation arrive.
+ */
+export type Pause = () => void | Promise<void>
+
+/**
  * Room for so many samples, each 0. A runtime that gives no memory for them fails the call, saying how many: the
  * system refused what the tool asked of it, which is no mistake of the tool and none of the call.
  */

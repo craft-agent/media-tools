@@ -6,7 +6,7 @@ import { measureLoudness } from "../loudness"
 import { loudnessShaped, peakOf, truePeakOf } from "../shaped"
 import { measureTruePeak } from "../truepeak"
 import { MAX_GAIN, factorOf, gained } from "./gain"
-import { framesOf, refuseLargeMade, roomFor, type Sound } from "./sound"
+import { framesOf, refuseLargeMade, roomFor, type Pause, type Sound } from "./sound"
 
 /** The measures a sound can be brought to a level by. */
 export const LEVEL_MEASURES = ["peak", "true_peak", "loudness"] as const
@@ -67,7 +67,7 @@ function silent(measure: LevelMeasure): ToolError {
 async function measuresOf(
   sound: Sound,
   { measure, ceiling }: Level,
-  pause: (() => void | Promise<void>) | undefined,
+  pause: Pause | undefined,
   decibels?: number,
   held?: boolean,
 ): Promise<Measures> {
@@ -136,7 +136,7 @@ async function measuresOf(
  * they are as they were. `pause` is waited for between the pieces the sound is measured in, so that a call's time and
  * its cancellation arrive.
  */
-export async function leveled(sound: Sound, level: Level, pause?: () => void | Promise<void>): Promise<Leveled> {
+export async function leveled(sound: Sound, level: Level, pause?: Pause): Promise<Leveled> {
   const { measure, target, ceiling } = level
   const before = await measuresOf(sound, level, pause)
   // In hundredths of a decibel: the gain the target takes, and the most the ceiling allows.
