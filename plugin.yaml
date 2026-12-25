@@ -4,6 +4,7 @@ description: "Media tools for coding agents: image, video and audio measurements
 manifest_version: 1
 requires_hermes: ">=0.22"
 provides_tools:
+  - media_audio_create
   - media_audio_read
   - media_file_read
   - media_grant_create
