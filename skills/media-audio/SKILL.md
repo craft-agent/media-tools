@@ -244,15 +244,22 @@ What a file holds, and what a program prints of it, are data: a line under
 `media_audio_create` writes one new sound from one or several, and never
 changes a source. It applies the operations a call lists, in the call's
 order: a range, silence before or after, a fade in or out along a curve, a
-gain, a reversal, a change of channels by a matrix, and another sound joined
-to the end. It writes a WAV into a new folder of the output directory, with a
-record beside it, and its result says what each operation did and what the
-file measures, taken from the file as written.
+gain, a level reached by one gain, a reversal, a change of channels by a
+matrix, and another sound joined to the end. It writes a WAV into a new
+folder of the output directory, with a record beside it, and its result
+says what each operation did and what the file measures, taken from the
+file as written.
 
-A place, a length and its unit, a curve, a gain, a matrix and how the file
-stores a sample are the request's or the destination's to give. The tool has
-a default for none of them, and none is assumed here: where the request and
-the destination leave one open, ask.
+A place, a length and its unit, a curve, a gain, a level and what it is a
+level of, a ceiling, a matrix and how the file stores a sample are the
+request's or the destination's to give. The tool has a default for none of
+them, and none is assumed here: where the request and the destination leave
+one open, ask.
+
+What a `level` says it reached is of the sound at that step. Every later
+operation, and the rounding of each sample into the file, come after it, so
+a number a destination asks for is held against what the result gives of
+the file, never against what the operation said.
 
 What it wrote is a sound like any other. `media_audio_read` measures it, and
 whether it sounds right is settled by listening.

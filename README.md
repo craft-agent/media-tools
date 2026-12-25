@@ -62,8 +62,8 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
 - **Audio** (`audio`): measures the samples of a sound: its loudness and its
   range, its peaks and levels, its samples at full scale and its silence. It
   also writes a new sound from one or several: a range of it, with silence,
-  fades or gain, reversed, with its channels changed or another sound joined,
-  as a WAV. Its skill is `media-audio`.
+  fades or gain, brought to a level, reversed, with its channels changed or
+  another sound joined, as a WAV. Its skill is `media-audio`.
 - **Grants** (`grants`, off by default): delegates bounded writes for jobs
   where no person can answer.
 

@@ -229,10 +229,10 @@ On by default. Measures the samples of a sound, and writes a new sound from
 one or several. The read saves no file, so it is registered under `read_only`
 too; the write is not.
 
-| Tool                 | What it does                                                                                                                                              | Class |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                              | read  |
-| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, reversed, with its channels changed or another sound joined, as a WAV | add   |
+| Tool                 | What it does                                                                                                                                                                  | Class |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                                                  | read  |
+| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, brought to a level, reversed, with its channels changed or another sound joined, as a WAV | add   |
 
 `measure` reads every sample of one sound stream, at the stream's own rate
 and in its own channels, as numbers where full scale is 1: of a WAV, a FLAC,
@@ -363,15 +363,16 @@ it is done, each on the sound the one before it left: at most 16, and with
 none the sound is written as it was read. No order is built in: a fade
 before a reversal and a reversal before a fade are two sounds.
 
-| Operation  | What it does                                                                          | Takes                                           |
-| ---------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `range`    | keeps the samples from a start up to the one before an end                            | `unit`, and `start`, `end` or both              |
-| `pad`      | puts silence before the sound, after it or both: samples of exactly 0                 | `unit`, and `before`, `after` or both           |
-| `fade`     | multiplies the first samples, or the last, by a curve                                 | `direction`, `unit`, `length`, `curve`          |
-| `gain`     | multiplies every sample by one number                                                 | `decibels`                                      |
-| `reverse`  | puts the samples in the opposite order, the channels of each where they are           | nothing                                         |
-| `channels` | changes the channels by a matrix                                                      | `matrix`                                        |
-| `append`   | joins the sound of another file to the end, after a gap of silence where one is given | `path`, and `stream`, and `gap` with its `unit` |
+| Operation  | What it does                                                                          | Takes                                                  |
+| ---------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `range`    | keeps the samples from a start up to the one before an end                            | `unit`, and `start`, `end` or both                     |
+| `pad`      | puts silence before the sound, after it or both: samples of exactly 0                 | `unit`, and `before`, `after` or both                  |
+| `fade`     | multiplies the first samples, or the last, by a curve                                 | `direction`, `unit`, `length`, `curve`                 |
+| `gain`     | multiplies every sample by one number                                                 | `decibels`                                             |
+| `level`    | brings the sample peak, the true peak or the loudness to a target by one gain         | `measure`, `target`, and `max_true_peak` for a ceiling |
+| `reverse`  | puts the samples in the opposite order, the channels of each where they are           | nothing                                                |
+| `channels` | changes the channels by a matrix                                                      | `matrix`                                               |
+| `append`   | joins the sound of another file to the end, after a gap of silence where one is given | `path`, and `stream`, and `gap` with its `unit`        |
 
 - A place and a length are given in the operation's `unit`: `seconds`, or
   `samples`, counted in one channel. It is required wherever an operation
@@ -395,6 +396,41 @@ before a reversal and a reversal before a fade are two sounds.
   the power of a twentieth of it. Nothing is limited and nothing compressed,
   so a gain leaves the dynamics as they were, and a sample it brings past
   full scale stays past it.
+- A `level` measures the sound, finds one gain and measures what the gain
+  makes of it: `measure` says what is brought to the `target`, the sample
+  peak (`peak`, in dBFS), the true peak (`true_peak`, in dBTP) or the
+  integrated loudness (`loudness`, in LUFS), each as the read above gives it.
+  The gain is the target less the measure before, a whole number of
+  hundredths of a decibel, and a hundredth less for as long as a peak would
+  read past its target, so a peak after it never does. A peak that lies on
+  a hundredth takes that hundredth less for most targets, and one at full
+  scale lies on one. With `max_true_peak`, a ceiling beside a target of the
+  peak or of the loudness, the gain stops where the true peak would pass
+  the ceiling: the operation gives the true peak before and after
+  (`true_peak_before`, `true_peak_after`), and says with `limited_by` where
+  the ceiling held the gain. It gives its `measure_before`, the `decibels`
+  it applied, its `measure_after` and whether the target was `reached`,
+  which is within a hundredth of it. Nothing but the one gain is applied:
+  no limiter and no compression, so a loudness that the peaks of a sound
+  keep out of reach under a ceiling stays out of reach, and the result says
+  by how much.
+  - A sound of zeros has no peak to bring to a level, and a sound has no
+    loudness where the read gives none: each is refused. So is a loudness of
+    −70 LUFS or under as a target, since the measure leaves out what lies
+    under that, a gain that would leave the sound no loudness under a
+    ceiling, and a level that takes a gain past the 200 dB a `gain` goes to.
+  - A loudness can miss its target with no ceiling too. The measure leaves
+    out every block under −70 LUFS, so where the gain brings blocks over
+    that or under it, the loudness after is not the loudness before and the
+    gain. Where it then lies more than a hundredth from the target, the
+    operation says `reached: false` with what it measured, and a second
+    `level` after it starts from there.
+  - The level is of the sound as it is held at that step. A later operation
+    changes it, and so does the file, which rounds each sample once, to a
+    whole number or to 32-bit floating point: a peak of the file can read a
+    hundredth past the level, and more where a peak of whole numbers lies
+    low. `files` gives what the file reads, which is the number to hold to
+    what a destination asks.
 - A change of channels goes by a `matrix`. `mean` makes one channel of two,
   half of their sum, and `copy` makes two of one. `bs775_stereo` and
   `bs775_mono` make two channels or one of a left, a right, a centre and one
@@ -450,8 +486,12 @@ call makes a second folder.
   gives its `start_sample`, and its `end_sample` where it gives an end, a
   `pad` its `before_samples` and `after_samples`, a `fade` its
   `length_samples`, and an `append` its `gap_samples` and the `source` it
-  joined: what each time came to. A `channels` gives the channels it left,
-  the word of their layout, and `rms_before` and `rms_after`.
+  joined: what each time came to. A `level` gives its `measure_before` and
+  its `measure_after`, the `decibels` it applied and whether the target was
+  `reached`, with a ceiling `true_peak_before` and `true_peak_after`, and
+  `limited_by` where the ceiling held the gain. A `channels` gives the
+  channels it left, the word of their layout, and `rms_before` and
+  `rms_after`.
 - `files` gives of the one file its `kind`, told from its bytes, its
   `stream`, and what the read above measures of a sound: `samples`, `peak`,
   `true_peak`, `rms`, `loudness`, `loudness_range`, `channels`, `full_scale`
