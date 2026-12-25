@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { isAbortError } from "../../errors"
+import { ToolError, isAbortError } from "../../errors"
 import { bytesOf, le } from "../../file/file.testing"
 import { sourceOfBytes } from "../../file/source"
 import { MAX_SAMPLE_MAGNITUDE, MAX_WRITTEN_SAMPLES } from "../limits"
 import { bytesOfContent, keptFloats, piecesOf, samplesOfWav, wavFixture } from "../samples.testing"
-import { FULL_SCALE_24 } from "../wav"
+import { FULL_SCALE_24, type WavHeader } from "../wav"
 import { heldToSound, storedOf, writtenWav, type WavSound, type WrittenStore } from "./write"
 
 const S16: WrittenStore = { numbers: "whole", bits: 16 }
@@ -150,6 +150,68 @@ describe("the bytes of a written WAV", () => {
     const bytes = await bytesOfContent(written.content)
     expect([written.size, bytes.length, bytes.at(-1)]).toEqual([68 + 9 + 1, written.size, 0])
     expect([...bytes.subarray(4, 8)]).toEqual(le(written.size - 8, 4))
+  })
+})
+
+describe("the samples read back of a written WAV", () => {
+  const kept = wavFixture("s24-named.wav")
+  const named = soundOf(keptFloats("expected/s24-named.wav.f64"), { rate: 48_000, channels: 2, mask: 0x3 })
+
+  test("are handed on in pieces of whole frames, each as the store holds it, with the header that was read", async () => {
+    const samples = patternOf(600_000)
+    const taken: number[] = []
+    const lengths: number[] = []
+    let header: WavHeader | undefined
+    await writtenWav(soundOf(samples, { rate: 44_100, channels: 2, mask: 0x3 }), S16, undefined, (read) => {
+      header = read
+      return (piece) => {
+        lengths.push(piece.length)
+        for (const sample of piece) taken.push(sample)
+      }
+    })
+    expect(header).toMatchObject({ rate: 44_100, channels: 2, frames: 300_000, store: S16 })
+    expect([lengths.length, lengths.every((length) => length % 2 === 0)]).toEqual([2, true])
+    expect(taken).toHaveLength(samples.length)
+    expect(taken.findIndex((sample, index) => !Object.is(sample, storedOf(samples[index]!, S16)))).toBe(-1)
+  })
+
+  test("are handed to a taker made once", async () => {
+    let made = 0
+    await writtenWav(soundOf(patternOf(600_000), { channels: 2 }), S16, undefined, () => {
+      made++
+      return () => {}
+    })
+    expect(made).toBe(1)
+  })
+
+  test("are handed on from a sample that is another on to no one", async () => {
+    const bytes = kept.slice()
+    bytes[68] = bytes[68]! ^ 1
+    let pieces = 0
+    const held = heldToSound(sourceOfBytes(bytes), named, S24, undefined, () => () => void pieces++)
+    await expect(held).rejects.toMatchObject({ code: "internal_error" })
+    expect(pieces).toBe(0)
+  })
+
+  test("have no taker made where the header is not the sound's", async () => {
+    const bytes = kept.slice()
+    bytes.set(le(44_100, 4), 24)
+    let made = 0
+    const held = heldToSound(sourceOfBytes(bytes), named, S24, undefined, () => {
+      made++
+      return () => {}
+    })
+    await expect(held).rejects.toMatchObject({ code: "internal_error" })
+    expect(made).toBe(0)
+  })
+
+  test("pass on what the taker throws, and what making it throws, as it is", async () => {
+    const refusal = new ToolError("invalid_argument", "The sound holds nothing a meter takes.")
+    const throwing = () => {
+      throw refusal
+    }
+    await expect(writtenWav(soundOf([0.5]), S16, undefined, () => throwing)).rejects.toBe(refusal)
+    await expect(writtenWav(soundOf([0.5]), S16, undefined, throwing)).rejects.toBe(refusal)
   })
 })
 
