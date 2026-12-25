@@ -20,6 +20,22 @@ export function sine(x: number): number {
 }
 
 /**
+ * The sine of so many half turns, for a number of 0 or more: `sin(π v)`. The number is brought into a quarter turn
+ * by steps that are exact (what it leaves over 2, then over 1, then its distance from a half turn), and the series
+ * takes the rest.
+ */
+export function sineOfHalfTurns(v: number): number {
+  let t = v - 2 * Math.floor(v / 2)
+  let sign = 1
+  if (t >= 1) {
+    sign = -1
+    t = t - 1
+  }
+  if (t > 0.5) t = 1 - t
+  return sign * sine(PI * t)
+}
+
+/**
  * The cosine of an angle from 0 to a quarter turn: its series about 0 up to the 26th power of the angle, nested
  * from the smallest term on.
  */
