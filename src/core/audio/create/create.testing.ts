@@ -1,0 +1,64 @@
+import { existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import { makeWritingPlace, namesIn } from "../../output/output.testing"
+import { contextOf, makePlace, type Place } from "../../programs/programs.testing"
+import { samplesOfWav } from "../../samples/samples.testing"
+import { invoke, type ToolContext } from "../../tool"
+import { audioCreate } from "../create"
+import type { AudioCreateOutput } from "./schemas"
+
+/** Samples of a call's own sound and of one that is joined to it, which floating point holds exactly. */
+export const FIRST = [0.5, -0.5, 0.25, -0.25]
+export const SECOND = [0.125, -0.125]
+
+/** Where a test of the audio write runs: a working directory, its programs and an output directory. */
+export type CreatePlace = Place & {
+  /** The output directory, which is not there until a call makes it. */
+  out: string
+  /** The context of a call here, with what a test sets otherwise. */
+  ctx(more?: Partial<ToolContext>): ToolContext
+}
+
+/** A place for a test of the audio write: a working directory with its programs, and an output directory. */
+export function makeCreatePlace(): CreatePlace {
+  const place = makePlace()
+  const writing = makeWritingPlace()
+  return {
+    ...place,
+    out: writing.out,
+    ctx(more = {}) {
+      const { options, runtime } = writing.ctx()
+      const base = contextOf(place, [place.bin], options)
+      return { ...base, runtime: { ...base.runtime!, version: runtime!.version }, ...more }
+    },
+    remove() {
+      place.remove()
+      writing.remove()
+    },
+  }
+}
+
+/** Calls the tool as an entry point does, for a WAV of floating point unless a test says otherwise. */
+export function create(
+  place: CreatePlace,
+  args: Record<string, unknown>,
+  ctx: ToolContext = place.ctx(),
+): Promise<AudioCreateOutput> {
+  return invoke(audioCreate, { format: "wav", stored: "floating", ...args }, ctx)
+}
+
+/** What the tool refuses or fails a call with. */
+export function refusal(place: CreatePlace, args: Record<string, unknown>, ctx?: ToolContext): Promise<unknown> {
+  return create(place, args, ctx).catch((error: unknown) => error)
+}
+
+/** The samples of a WAV file, as the package reads them. */
+export function samplesAt(path: string): Promise<number[]> {
+  return samplesOfWav(new Uint8Array(readFileSync(path)))
+}
+
+/** The folders of calls the output directory holds. */
+export function folders(place: CreatePlace): string[] {
+  const domain = join(place.out, "audio")
+  return existsSync(domain) ? namesIn(domain) : []
+}
