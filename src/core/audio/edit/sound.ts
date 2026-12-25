@@ -1,5 +1,6 @@
 import { ToolError } from "../../errors"
 import { MAX_SAMPLE_MAGNITUDE } from "../../samples/limits"
+import { FLOAT_BYTES } from "../../samples/sound"
 import type { ChannelName } from "../layouts"
 
 /**
@@ -16,6 +17,26 @@ export type Sound = {
   names?: readonly ChannelName[]
   /** Every sample, the channels of a frame one after another, as numbers where full scale is 1. */
   samples: Float64Array
+}
+
+/**
+ * Room for so many samples, each 0. A runtime that gives no memory for them fails the call, saying how many: the
+ * system refused what the tool asked of it, which is no mistake of the tool and none of the call.
+ */
+export function roomFor(samples: number): Float64Array {
+  if (!Number.isInteger(samples) || samples < 0) {
+    throw new ToolError("internal_error", "A sound holds a whole number of samples.")
+  }
+  try {
+    return new Float64Array(samples)
+  } catch (cause) {
+    if (!(cause instanceof RangeError)) throw cause
+    const bytes = samples * FLOAT_BYTES
+    const message =
+      `The runtime gave no memory for ${samples.toLocaleString("en-US")} samples at once, ` +
+      `which take ${bytes.toLocaleString("en-US")} bytes.`
+    throw new ToolError("upstream_error", message, { cause, details: { samples, bytes } })
+  }
 }
 
 /** A number of channels as a message writes it. */

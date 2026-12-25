@@ -1,7 +1,51 @@
 import { describe, expect, test } from "bun:test"
 import { MAX_SAMPLE_MAGNITUDE } from "../../samples/limits"
 import { soundOf, thrownBy } from "./edit.testing"
-import { channelCount, framesOf, meanSquareOf, refuseLargeMade } from "./sound"
+import { channelCount, framesOf, meanSquareOf, refuseLargeMade, roomFor } from "./sound"
+
+/** What asking for room for `samples` throws in a runtime whose arrays throw `error`. */
+function thrownWithout(error: Error, samples: number): unknown {
+  const real = globalThis.Float64Array
+  globalThis.Float64Array = class {
+    constructor() {
+      throw error
+    }
+  } as unknown as Float64ArrayConstructor
+  try {
+    return thrownBy(() => roomFor(samples))
+  } finally {
+    globalThis.Float64Array = real
+  }
+}
+
+describe("the room for a sound", () => {
+  test("is so many samples of 0", () => {
+    expect(roomFor(3)).toEqual(Float64Array.of(0, 0, 0))
+    expect(roomFor(0)).toHaveLength(0)
+  })
+
+  test.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])("is of no %p samples", (samples) => {
+    expect(thrownBy(() => roomFor(samples))).toMatchObject({
+      code: "internal_error",
+      message: "A sound holds a whole number of samples.",
+    })
+  })
+
+  test("that the runtime gives no memory for fails the call, saying how many samples and bytes", () => {
+    const cause = new RangeError("Out of memory")
+    expect(thrownWithout(cause, 1_000_000)).toMatchObject({
+      code: "upstream_error",
+      message: "The runtime gave no memory for 1,000,000 samples at once, which take 8,000,000 bytes.",
+      details: { samples: 1_000_000, bytes: 8_000_000 },
+      cause,
+    })
+  })
+
+  test("throws as it is what says nothing of memory", () => {
+    const error = new TypeError("Something else.")
+    expect(thrownWithout(error, 1)).toBe(error)
+  })
+})
 
 describe("a sound", () => {
   test("holds as many frames as its samples have channels to fill", () => {

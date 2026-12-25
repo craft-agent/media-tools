@@ -10,6 +10,24 @@ const notWhole = { code: "internal_error", message: "A place and a length in a s
 /** The refusal of a result too long to write. */
 const tooLong = { code: "invalid_argument", details: { limit_samples: MAX_WRITTEN_SAMPLES } }
 
+/** What `use` throws in a runtime that gives no memory for a `Float64Array`. */
+function thrownWithoutRoom(use: () => unknown): unknown {
+  const real = globalThis.Float64Array
+  globalThis.Float64Array = class {
+    constructor() {
+      throw new RangeError("Out of memory")
+    }
+  } as unknown as Float64ArrayConstructor
+  try {
+    return thrownBy(use)
+  } finally {
+    globalThis.Float64Array = real
+  }
+}
+
+/** The failure of a call the runtime gave no room of so many samples. */
+const noRoomFor = (samples: number) => ({ code: "upstream_error", details: { samples, bytes: samples * 8 } })
+
 /** Sixty frames of one channel. */
 const sixty = () =>
   soundOf(
@@ -101,6 +119,11 @@ describe("silence", () => {
     expect(thrownBy(() => padded(fullSound(), { before: 1, after: 0 }))).toMatchObject(tooLong)
   })
 
+  test("takes the room for the sound through `roomFor`", () => {
+    const sound = stereo()
+    expect(thrownWithoutRoom(() => padded(sound, { before: 1, after: 1 }))).toMatchObject(noRoomFor(8))
+  })
+
   test.each([
     { before: 0.5, after: 0 },
     { before: 0, after: -1 },
@@ -166,6 +189,11 @@ describe("a joining", () => {
 
   test("that makes a sound too long to write is refused before anything is made", () => {
     expect(thrownBy(() => appended(soundOf(1, [1]), fullSound(), 0))).toMatchObject(tooLong)
+  })
+
+  test("takes the room for the two through `roomFor`", () => {
+    const [first, next] = [soundOf(1, [1, 2]), soundOf(1, [3])]
+    expect(thrownWithoutRoom(() => appended(first, next, 1))).toMatchObject(noRoomFor(4))
   })
 
   test("takes a gap of a whole number of samples alone", () => {

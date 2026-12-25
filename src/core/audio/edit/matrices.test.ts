@@ -5,6 +5,21 @@ import { fullSound, soundOf, thrownBy } from "./edit.testing"
 import { matrixed, type Matrix } from "./matrices"
 import type { Sound } from "./sound"
 
+/** What `use` throws in a runtime that gives no memory for a `Float64Array`. */
+function thrownWithoutRoom(use: () => unknown): unknown {
+  const real = globalThis.Float64Array
+  globalThis.Float64Array = class {
+    constructor() {
+      throw new RangeError("Out of memory")
+    }
+  } as unknown as Float64ArrayConstructor
+  try {
+    return thrownBy(use)
+  } finally {
+    globalThis.Float64Array = real
+  }
+}
+
 /** Checks that each sample is the very number expected. */
 function expectSamples(sound: Sound, expected: number[]): void {
   expect(sound.samples).toHaveLength(expected.length)
@@ -167,6 +182,14 @@ describe("a refusal", () => {
 })
 
 describe("a change of channels", () => {
+  test("takes the room for the result through `roomFor`", () => {
+    const sound = soundOf(1, [1, 2, 3])
+    expect(thrownWithoutRoom(() => matrixed(sound, "copy"))).toMatchObject({
+      code: "upstream_error",
+      details: { samples: 6, bytes: 48 },
+    })
+  })
+
   test.each<[Matrix, number, ChannelName[] | undefined]>([
     ["mean", 2, undefined],
     ["copy", 1, undefined],
