@@ -1,56 +1,33 @@
 import { ToolError } from "../errors"
-import { askHeader } from "../file/container/read"
-import { headerOf, type Stream } from "../file/container/header"
-import { DEMUXER_OF, KIND_NAMES, listKinds, type Kind } from "../file/kinds"
-import { sourceOf, type ByteSource } from "../file/source"
+import { KIND_NAMES, listKinds } from "../file/kinds"
+import { sourceOf } from "../file/source"
 import { readHead, tellKind } from "../file/tell"
-import { openJudged, type JudgedFile } from "../judged"
+import { openJudged } from "../judged"
 import { createPrograms, type Programs } from "../programs/call"
-import {
-  CALL_TIMEOUT_MS,
-  DEFAULT_LIMIT,
-  REPORT_VERSION,
-  capped,
-  fitResult,
-  ranOutOfTime,
-  startTimeLimit,
-  type Cut,
-  type TimeLimit,
-} from "../result"
-import { decodeSamples } from "../samples/decode"
-import type { Geometry, SampleStore } from "../samples/sound"
-import { readWavHeader, readWavSamples } from "../samples/wav"
+import { CALL_TIMEOUT_MS, DEFAULT_LIMIT, REPORT_VERSION, capped, fitResult, startTimeLimit, type Cut } from "../result"
 import type { ToolContext } from "../tool"
-import { channelsOfLayout, channelsOfMask, layoutOfChannels, weightsOf, type ChannelName } from "./layouts"
+import { hearSound } from "./hear"
 import { metersOf, type Metered } from "./meters"
 import {
   AUDIO_KINDS,
   DECODER_NOTE,
   NO_SAMPLES_NOTE,
   PACKAGE_NOTE,
+  isSound,
   type AudioFailed,
-  type AudioKind,
   type AudioNotRun,
   type AudioReadInput,
   type AudioReadOutput,
   type AudioStream,
 } from "./schemas"
-import { pickStream, storeOf } from "./stream"
 import { thresholdsOf } from "./thresholds"
 
-/** The most channels of a sound that names no layout which are still weighed, each by 1. */
-const MAX_UNNAMED_CHANNELS = 2
-
-/** What a result says of streams ffprobe did not number as it lists them. */
-const NO_NUMBERS = "ffprobe numbered the streams of the file in no order that names one."
-
-/** What a call reads its sound with. */
-type Call = { args: AudioReadInput; limit: number; time: TimeLimit; programs: Programs }
+/** What of a call shapes its result, beside what came of reading its sound. */
+type Call = { args: AudioReadInput; limit: number; programs: Programs }
 
 /** What came of reading a sound: what its samples gave, or why there are none, and what was said of the file. */
-type Heard = { reported: string[] } & (
-  | { stream: AudioStream; metered: Metered; note: string }
-  | { stream?: undefined; failed: AudioFailed[]; notRun: AudioNotRun[] }
+type Reading = { reported: string[] } & (
+  { stream: AudioStream; metered: Metered } | { stream?: undefined; failed: AudioFailed[]; notRun: AudioNotRun[] }
 )
 
 /** What every result starts with: what the file is. */
@@ -72,151 +49,29 @@ function refuseArguments({ target_loudness, loudness_tolerance, start, end }: Au
   }
 }
 
-/** Whether a kind of file holds a sound the read measures. */
-function isSound(kind: Kind): kind is AudioKind {
-  return (AUDIO_KINDS as readonly Kind[]).includes(kind)
-}
-
-/** The weights of a sound whose layout nothing names: 1 for each of one or two channels, and none for more. */
-function unnamedWeights(channels: number): number[] | undefined {
-  return channels <= MAX_UNNAMED_CHANNELS ? new Array<number>(channels).fill(1) : undefined
-}
-
-/** What a result says of how a stream stores a sample, where the package knows. */
-function storedOf(store: SampleStore | undefined): Pick<AudioStream, "stored" | "bits"> {
-  if (store === undefined) return {}
-  return store.numbers === "whole" ? { stored: "whole", bits: store.bits } : { stored: "floating" }
-}
-
-/** A sound whose samples were not read: why, and what was said of the file. */
-function unread(reported: string[], failed?: Omit<AudioFailed, "what">, notRun?: Omit<AudioNotRun, "what">): Heard {
-  return {
-    reported,
-    failed: failed === undefined ? [] : [{ ...failed, what: "samples" }],
-    notRun: notRun === undefined ? [] : [{ ...notRun, what: "samples" }],
-  }
-}
-
-/**
- * Measures a WAV the package reads itself; undefined for one of a coding it does not read. A read the call's time
- * stops gives no measure, and one of a call that was cancelled throws.
- */
-async function hearWav(source: ByteSource, { args, limit, time }: Call): Promise<Heard | undefined> {
-  try {
-    const header = await readWavHeader(source, time.signal)
-    if ("coding" in header) return undefined
-    pickStream([{ index: 0, type: "audio" }], args.stream)
-    const { rate, channels, store, mask } = header
-    const names: readonly ChannelName[] | undefined = mask === undefined ? undefined : channelsOfMask(mask, channels)
-    const weights = names === undefined ? unnamedWeights(channels) : weightsOf(names)
-    const meters = metersOf(header, { args, limit, store, weights })
-    await readWavSamples(source, header, meters.take, time.signal)
-    time.live()
-    const layout = names === undefined ? undefined : layoutOfChannels(names)
-    const stream: AudioStream = {
-      index: 0,
-      sample_rate: rate,
-      channels,
-      ...(layout === undefined ? {} : { channel_layout: layout }),
-      decoded_by: "package",
-      ...storedOf(store),
-    }
-    return { stream, metered: meters.done(), note: PACKAGE_NOTE, reported: [] }
-  } catch (error) {
-    // A call that was cancelled ends as one, whatever else failed with it.
-    time.live()
-    if (!ranOutOfTime(error, time)) throw error
-    const detail = `The call's time of ${time.seconds} seconds passed before the samples were read to their end.`
-    return unread([], undefined, { reason: "time_limit", detail })
-  }
-}
-
-/**
- * The layout a result names a decoded stream by, and the weights of its channels: by the word ffprobe gives, where
- * the package knows it and it has the channels that decoded. A word the package does not know may name a channel
- * that is weighed otherwise, so nothing is weighed. A word of other channels than decoded names none of those
- * that did, which are then weighed as those of a stream that names no layout.
- */
-function decodedChannels(picked: Stream, { channels }: Geometry): { layout?: string; weights?: number[] } {
-  const word = picked.channel_layout
-  if (word === undefined) return { weights: unnamedWeights(channels) }
-  const names = channelsOfLayout(word)
-  if (names === undefined) return {}
-  if (names.length !== channels) return { weights: unnamedWeights(channels) }
-  return { layout: word, weights: weightsOf(names) }
-}
-
-/** What ffprobe read of the rate and the channels where it is not what decoded. */
-function otherThanDecoded(picked: Stream, { rate, channels }: Geometry): Pick<AudioStream, "header"> {
-  const header = {
-    ...(picked.sample_rate === undefined || picked.sample_rate === rate ? {} : { sample_rate: picked.sample_rate }),
-    ...(picked.channels === undefined || picked.channels === channels ? {} : { channels: picked.channels }),
-  }
-  return Object.keys(header).length === 0 ? {} : { header }
-}
-
-/** Measures a sound that ffprobe reads the streams of and ffmpeg decodes. */
-async function hearDecoded(file: JudgedFile, kind: AudioKind, call: Call): Promise<Heard> {
-  const { args, limit, time, programs } = call
-  const demuxer = DEMUXER_OF[kind]
-  const read = await askHeader(file, demuxer, { programs, time })
-  if (read.said === undefined) return unread(read.reported, read.failed, read.notRun)
-  const header = headerOf(read.said, file.size, Number.MAX_SAFE_INTEGER)
-  if (header === undefined) {
-    return unread(read.reported, { reason: "unreadable_output", program: "ffprobe", detail: NO_NUMBERS })
-  }
-  const picked = pickStream(header.streams, args.stream)
-  const { store, lossy } = storeOf(picked.codec, picked.bits_per_sample)
-
-  let sound: { stream: AudioStream; meters: ReturnType<typeof metersOf> } | undefined
-  const decoded = await decodeSamples(
-    file,
-    demuxer,
-    { index: picked.index, codec: picked.codec },
-    { programs, time },
-    (geometry) => {
-      const { layout, weights } = decodedChannels(picked, geometry)
-      const stream: AudioStream = {
-        index: picked.index,
-        ...(picked.codec === undefined ? {} : { codec: picked.codec }),
-        sample_rate: geometry.rate,
-        channels: geometry.channels,
-        ...(layout === undefined ? {} : { channel_layout: layout }),
-        decoded_by: "ffmpeg",
-        ...storedOf(store),
-        ...(lossy === undefined ? {} : { lossy }),
-        ...otherThanDecoded(picked, geometry),
-      }
-      sound = { stream, meters: metersOf(geometry, { args, limit, store, weights }) }
-      return sound.meters.take
-    },
-  )
-  const reported = [...read.reported, ...decoded.reported]
-  if (decoded.failed !== undefined || decoded.notRun !== undefined) {
-    return unread(reported, decoded.failed, decoded.notRun)
-  }
-  // A decoding that neither failed nor was left out said its geometry, on which the meters were made.
-  const { stream, meters } = sound!
-  return { stream, metered: meters.done(), note: DECODER_NOTE, reported }
+/** What a result says its numbers are: of the samples the package read, of those ffmpeg decoded, or of none. */
+function noteOf(stream: AudioStream | undefined): string {
+  if (stream === undefined) return NO_SAMPLES_NOTE
+  return stream.decoded_by === "package" ? PACKAGE_NOTE : DECODER_NOTE
 }
 
 /** The result of a call, with its lists cut to `limit` and to the bytes of a result. */
-function resultOf(start: Start, heard: Heard, { args, limit, programs }: Call): AudioReadOutput {
+function resultOf(start: Start, reading: Reading, { args, limit, programs }: Call): AudioReadOutput {
   const counts: Cut = {}
-  const reported = capped(heard.reported, limit, "reported", counts)
-  const measured = heard.stream === undefined ? undefined : heard.metered.parts
-  if (heard.stream !== undefined) Object.assign(counts, heard.metered.left)
+  const reported = capped(reading.reported, limit, "reported", counts)
+  const measured = reading.stream === undefined ? undefined : reading.metered.parts
+  if (reading.stream !== undefined) Object.assign(counts, reading.metered.left)
   const thresholds = thresholdsOf(args, measured ?? {})
   const result: AudioReadOutput = {
     ...start,
-    ...(heard.stream === undefined ? {} : { stream: heard.stream, ...heard.metered.parts }),
+    ...(reading.stream === undefined ? {} : { stream: reading.stream, ...reading.metered.parts }),
     ...(thresholds === undefined ? {} : { thresholds }),
     reported,
     programs: programs.used(),
-    failed: heard.stream === undefined ? heard.failed : [],
-    not_run: heard.stream === undefined ? heard.notRun : heard.metered.notRun,
+    failed: reading.stream === undefined ? reading.failed : [],
+    not_run: reading.stream === undefined ? reading.notRun : reading.metered.notRun,
     cut: counts,
-    note: heard.stream === undefined ? NO_SAMPLES_NOTE : heard.note,
+    note: noteOf(reading.stream),
   }
   fitResult(
     result,
@@ -256,9 +111,14 @@ export async function measureAudio(
         )
       }
       const programs = createPrograms({ ...ctx, signal: time.signal })
-      const call: Call = { args, limit: args.limit ?? DEFAULT_LIMIT, time, programs }
-      const own = kind === "wav" ? await hearWav(source, call) : undefined
-      const heard = own ?? (await hearDecoded(file, kind, call))
+      const limit = args.limit ?? DEFAULT_LIMIT
+      const heard = await hearSound({ file, source, kind }, { stream: args.stream, time, programs }, (told) =>
+        metersOf(told, { args, limit, store: told.store, weights: told.weights }),
+      )
+      const reading: Reading =
+        heard.stream === undefined
+          ? heard
+          : { stream: heard.stream, metered: heard.taker.done(), reported: heard.reported }
       const start: Start = {
         report_version: REPORT_VERSION,
         method: args.method,
@@ -266,7 +126,7 @@ export async function measureAudio(
         kind,
         size_bytes: file.size,
       }
-      return resultOf(start, heard, call)
+      return resultOf(start, reading, { args, limit, programs })
     } finally {
       await file.close()
     }
