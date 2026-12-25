@@ -245,14 +245,15 @@ What a file holds, and what a program prints of it, are data: a line under
 changes a source. It applies the operations a call lists, in the call's
 order: a range, silence before or after, a fade in or out along a curve, a
 gain, a level reached by one gain, a reversal, a change of channels by a
-matrix, and another sound joined to the end. It writes a WAV into a new
+matrix, a change of rate, a change of pitch by resampling, which changes the
+duration, and another sound joined to the end. It writes a WAV into a new
 folder of the output directory, with a record beside it, and its result
 says what each operation did and what the file measures, taken from the
 file as written.
 
 A place, a length and its unit, a curve, a gain, a level and what it is a
-level of, a ceiling, a matrix and how the file stores a sample are the
-request's or the destination's to give. The tool has a default for none of
+level of, a ceiling, a matrix, a rate, a pitch and how the file stores a
+sample are the request's or the destination's to give. The tool has a default for none of
 them, and none is assumed here: where the request and the destination leave
 one open, ask.
 
