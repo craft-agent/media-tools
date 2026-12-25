@@ -111,6 +111,8 @@ describe("the spec of the audio write", () => {
       "target",
       "max_true_peak",
       "matrix",
+      "sample_rate",
+      "semitones",
       "path",
       "stream",
       "gap",
@@ -148,6 +150,8 @@ describe("the spec of the audio write", () => {
       ["target", [-200, -16.25, -6.02, 0, 100], [-200.01, 100.01, -6.025, -1.005]],
       ["max_true_peak", [-200, -6.02, -1, 100], [-200.01, 100.01, -6.025, -1.005]],
       ["matrix", [...MATRICES], ["swap", "stereo"]],
+      ["sample_rate", [1, 44_100, 192_000], [0, 192_001, 44_100.5]],
+      ["semitones", [-96, -3.5, 0, 96], [-96.01, 96.01]],
       ["path", ["b.wav"], [""]],
       ["stream", [0, 3], [-1, 0.5]],
       ["gap", [0, 0.25], [-0.25]],
@@ -168,7 +172,7 @@ describe("the spec of the audio write", () => {
       "told from its bytes",
       "read by the package itself",
       "each on the sound the one before it left",
-      "in the `unit` it names",
+      "in the `unit` an operation names",
       "Nothing in an operation has a default but what changes nothing",
       "nothing is resampled, mixed down or normalized that the call does not list",
       "None is assumed, and none is taken from the source",
@@ -182,8 +186,16 @@ describe("the spec of the audio write", () => {
       expect([said, description.includes(said)]).toEqual([said, true])
     }
     for (const op of OPERATIONS) expect([op, description.includes(`\`${op}\``)]).toEqual([op, true])
-    for (const curve of CURVES) expect([curve, description.includes(`\`${curve}\``)]).toEqual([curve, true])
-    for (const matrix of MATRICES) expect([matrix, description.includes(`\`${matrix}\``)]).toEqual([matrix, true])
+  })
+
+  test("names every curve and every matrix in the field that takes it", () => {
+    const fields = audioCreateInput.shape.operations.unwrap().element.shape
+    for (const [field, names] of [
+      [fields.curve, CURVES],
+      [fields.matrix, MATRICES],
+    ] as const) {
+      for (const name of names) expect([name, field.description?.includes(`\`${name}\``)]).toEqual([name, true])
+    }
   })
 
   test("names in its description the limits a sound is held to, as they are", () => {

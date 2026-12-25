@@ -1,10 +1,12 @@
 import { ToolError, isToolError } from "../../errors"
 import { faded } from "../edit/fade"
 import { gained } from "../edit/gain"
+import { RESAMPLER } from "../edit/kernel"
 import { leveled } from "../edit/level"
 import { matrixed } from "../edit/matrices"
 import { appended, padded, ranged, reversed } from "../edit/moves"
-import { framesOf, meanSquareOf, type Sound } from "../edit/sound"
+import { pitched, rated } from "../edit/resample"
+import { framesOf, meanSquareOf, type Pause, type Sound } from "../edit/sound"
 import { layoutOfChannels } from "../layouts"
 import type { AudioRms } from "../schemas"
 import { rmsOfMean, secondsOf } from "../shaped"
@@ -28,7 +30,7 @@ export type ApplyHow = {
    */
   before?: (place: number) => void | Promise<void>
   /** Waited for between the pieces of an operation that goes through the sound more than once. */
-  pause?: () => void | Promise<void>
+  pause?: Pause
 }
 
 /** What one operation gave: the sound, and what it did, without the length it left. */
@@ -110,6 +112,14 @@ async function ranOn(
           rms_after: rmsOfSound(made),
         },
       }
+    }
+    case "rate":
+    case "pitch": {
+      const made =
+        operation.op === "rate"
+          ? await rated(sound, operation.sample_rate, pause)
+          : await pitched(sound, operation.semitones, pause)
+      return { sound: made, did: { ...operation, ...(made === sound ? {} : { resampler: RESAMPLER }) } }
     }
     case "append": {
       const { op, unit, gap } = operation
