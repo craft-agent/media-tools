@@ -3,7 +3,8 @@ import { ToolError, isAbortError } from "../../errors"
 import { ascii, holds, viewOf } from "../../file/bytes"
 import { MAX_READ_BYTES, span, type ByteSource } from "../../file/source"
 import { MAX_SAMPLE_MAGNITUDE, MAX_SAMPLE_RATE, MAX_SOUND_CHANNELS, refuseLongWritten } from "../limits"
-import { FULL_SCALE_16, FULL_SCALE_24, readWavHeader, readWavSamples } from "../wav"
+import type { TakeSamples } from "../sound"
+import { FULL_SCALE_16, FULL_SCALE_24, readWavHeader, readWavSamples, type WavHeader } from "../wav"
 import {
   CODING_IDENTIFIER,
   EXTENSION_START_BYTES,
@@ -16,8 +17,11 @@ import {
 } from "./format"
 import { throwIfStopped } from "./read"
 
+/** The bits of a whole number a WAV the package writes holds a sample in. */
+export const WRITTEN_BITS = [16, 24] as const
+
 /** How a WAV the package writes stores a sample: as a whole number of 16 or of 24 bits, or as 32-bit floating point. */
-export type WrittenStore = { numbers: "whole"; bits: 16 | 24 } | { numbers: "floating" }
+export type WrittenStore = { numbers: "whole"; bits: (typeof WRITTEN_BITS)[number] } | { numbers: "floating" }
 
 /** A sound as a WAV is written of it. */
 export type WavSound = {
@@ -71,6 +75,28 @@ class UnheldSample extends ToolError {
 }
 
 /**
+ * Gives what takes the samples of a WAV as they are read back, once, from the header the package's reader read of
+ * the bytes: what a tool measures of a file it wrote, it measures from what is read of it.
+ */
+export type HeardBack = (header: WavHeader) => TakeSamples
+
+/** What a taker of the samples read back threw, carried through the reading to be thrown as it is. */
+class TakerThrew extends Error {
+  constructor(readonly thrown: unknown) {
+    super("A taker of the samples read back threw.")
+  }
+}
+
+/** A call into a taker, whose failure is the taker's own and none of the reading back. */
+function taking<Given>(call: () => Given): Given {
+  try {
+    return call()
+  } catch (error) {
+    throw new TakerThrew(error)
+  }
+}
+
+/**
  * The whole number that stands for a sample where full scale is `scale`: the nearest one, a half going away from
  * zero, and the largest one for what comes to one more than it.
  */
@@ -103,7 +129,7 @@ function floatingOf(sample: number): number {
 }
 
 /** What the largest whole number of a store stands under: full scale. */
-function scaleOf(bits: 16 | 24): number {
+function scaleOf(bits: (typeof WRITTEN_BITS)[number]): number {
   return bits === 16 ? FULL_SCALE_16 : FULL_SCALE_24
 }
 
@@ -347,12 +373,16 @@ async function unheldDifference(
   return undefined
 }
 
-/** What some bytes give that is not the sound and the store they were written of. */
+/**
+ * What some bytes give that is not the sound and the store they were written of. Each piece of samples is handed to
+ * the taker `heard` gives once it was held to the sound, and none after a sample that is another.
+ */
 async function differenceFrom(
   source: ByteSource,
   sound: WavSound,
   store: WrittenStore,
   signal?: AbortSignal,
+  heard?: HeardBack,
 ): Promise<string | undefined> {
   const header = await readWavHeader(source, signal)
   if ("coding" in header) return `the coding of its samples, ${header.coding}, is one the package does not read`
@@ -374,6 +404,7 @@ async function differenceFrom(
   if (differs !== undefined) return differs
   const unheld = await unheldDifference(source, sound, store, header.dataStart)
   if (unheld !== undefined) return unheld
+  const take = heard === undefined ? undefined : taking(() => heard(header))
   let at = 0
   let wrong: number | undefined
   await readWavSamples(
@@ -384,6 +415,7 @@ async function differenceFrom(
         if (!Object.is(piece[index], storedOf(samples[at + index]!, store))) wrong = at + index
       }
       at += piece.length
+      if (take !== undefined && wrong === undefined) taking(() => take(piece))
     },
     signal,
   )
@@ -399,19 +431,23 @@ async function differenceFrom(
  * rate, the channels, their mask, the frames and every sample as the store holds it; and beyond what that reader
  * looks at, the lengths the file gives and its byte of padding. Bytes that read as anything else are the
  * package's mistake, and so are bytes the reader refuses. A call that was stopped, and a sample of the
- * sound that the store does not hold, are thrown as they are.
+ * sound that the store does not hold, are thrown as they are. With `heard`, each piece of samples the reader gives
+ * is handed on once it was held; what `heard` or its taker throws is thrown as it is, and is no failure of the
+ * reading back.
  */
 export async function heldToSound(
   source: ByteSource,
   sound: WavSound,
   store: WrittenStore,
   signal?: AbortSignal,
+  heard?: HeardBack,
 ): Promise<void> {
   let differs: string | undefined
   let refused: { cause: unknown } | undefined
   try {
-    differs = await differenceFrom(source, sound, store, signal)
+    differs = await differenceFrom(source, sound, store, signal, heard)
   } catch (error) {
+    if (error instanceof TakerThrew) throw error.thrown
     if (isAbortError(error) || error instanceof UnheldSample) throw error
     differs = "the package's reader does not read it"
     refused = { cause: error }
@@ -452,13 +488,19 @@ function contentOf(
  * of them is given. The bytes are made from the samples as they are asked for, so the samples must stay as they
  * are until the file is written: they are made a second time for the file, sample by sample by the same code and in
  * whole samples, as they were read back. A sound with a sample the store does not hold is a tool's mistake here: a
- * tool refuses it first.
+ * tool refuses it first. With `heard`, the samples read back are handed on as {@link heldToSound} hands them, so
+ * that a tool measures the file from what is read of it, in the one reading.
  */
-export async function writtenWav(sound: WavSound, store: WrittenStore, signal?: AbortSignal): Promise<WrittenWav> {
+export async function writtenWav(
+  sound: WavSound,
+  store: WrittenStore,
+  signal?: AbortSignal,
+  heard?: HeardBack,
+): Promise<WrittenWav> {
   throwIfStopped(signal)
   refuseUnwritable(sound, store)
   const source = sourceOfSound(sound, store)
-  await heldToSound(source, sound, store, signal)
+  await heldToSound(source, sound, store, signal, heard)
   const content = contentOf(source, headerOfSound(sound, store).length, frameBytesOf(sound, store), signal)
   return { size: source.size, frames: sound.samples.length / sound.channels, content }
 }

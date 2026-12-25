@@ -1,7 +1,7 @@
 import { ToolError } from "../../errors"
 import { MAX_SAMPLE_MAGNITUDE, refuseLongWritten } from "../../samples/limits"
 import type { ChannelName } from "../layouts"
-import { channelCount, framesOf, refuseLargeMade, type Sound } from "./sound"
+import { channelCount, framesOf, refuseLargeMade, roomFor, type Sound } from "./sound"
 
 /** The matrices a change of channels can go by. */
 export const MATRICES = ["mean", "copy", "bs775_stereo", "bs775_mono"] as const
@@ -127,7 +127,7 @@ export function matrixed(sound: Sound, matrix: Matrix): Sound {
   const frames = framesOf(sound)
   const channels = names.length
   refuseLongWritten(frames * channels)
-  const samples = new Float64Array(frames * channels)
+  const samples = roomFor(frames * channels)
   for (let frame = 0; frame < frames; frame++) {
     const to = frame * channels
     mix(sound.samples, frame * sound.channels, samples, to)

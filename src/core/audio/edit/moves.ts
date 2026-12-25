@@ -1,6 +1,6 @@
 import { ToolError } from "../../errors"
 import { refuseLongWritten } from "../../samples/limits"
-import { channelCount, framesOf, type Sound } from "./sound"
+import { channelCount, framesOf, roomFor, type Sound } from "./sound"
 
 /** Fails on a place or a length in a sound that is no whole number of 0 or more: a tool's mistake, not a call's. */
 function requireWhole(value: number): void {
@@ -41,7 +41,7 @@ export function padded(sound: Sound, silence: { before: number; after: number })
   if (before === 0 && after === 0) return sound
   const total = sound.samples.length + (before + after) * sound.channels
   refuseLongWritten(total)
-  const samples = new Float64Array(total)
+  const samples = roomFor(total)
   samples.set(sound.samples, before * sound.channels)
   return { ...sound, samples }
 }
@@ -81,7 +81,7 @@ export function appended(sound: Sound, next: Sound, gap: number): Sound {
   const after = sound.samples.length + gap * sound.channels
   const total = after + next.samples.length
   refuseLongWritten(total)
-  const samples = new Float64Array(total)
+  const samples = roomFor(total)
   samples.set(sound.samples)
   samples.set(next.samples, after)
   return { ...sound, samples }

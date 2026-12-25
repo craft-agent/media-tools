@@ -168,7 +168,7 @@ describe("the sound stream of a file", () => {
     const path = put(place, "clip.mp4")
     expect(await refusal(place, { path })).toMatchObject({
       code: "invalid_argument",
-      message: "The file holds 2 sound streams, at 1 and 2, and the call names none: `stream` says which to measure.",
+      message: "The file holds 2 sound streams, at 1 and 2, and the call names none: `stream` says which.",
       details: { streams: [1, 2] },
     })
     expect(decodings()).toEqual([])

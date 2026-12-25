@@ -40,6 +40,11 @@ export const AUDIO_KINDS = [
 /** One of {@link AUDIO_KINDS}. */
 export type AudioKind = (typeof AUDIO_KINDS)[number]
 
+/** Whether a kind of file holds a sound the audio tools take. */
+export function isSound(kind: Kind): kind is AudioKind {
+  return (AUDIO_KINDS as readonly Kind[]).includes(kind)
+}
+
 /** The lists of a result that `limit` caps, each by where it stands in a result. */
 export const CUT_LISTS = ["reported", "full_scale.list", "silence.inside.list"] as const
 

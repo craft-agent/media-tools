@@ -83,17 +83,17 @@ to a rule changes this file first, with its reason.
 A thrown error carries a `code` a caller can branch on, and a message that
 says what to do next.
 
-| Code               | When                                                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `not_found`        | the object does not exist, or the caller cannot see it                                                                        |
-| `forbidden`        | the caller lacks the permission the call needs                                                                                |
-| `invalid_argument` | the arguments cannot describe a valid call                                                                                    |
-| `stale`            | what the call relied on changed before it could finish                                                                        |
-| `unauthenticated`  | the service or program the tool calls is not logged in                                                                        |
-| `rate_limited`     | the service refused the call for its rate limit                                                                               |
-| `declined`         | the person declined a confirmation the tool asked for                                                                         |
-| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it |
-| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                            |
+| Code               | When                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not_found`        | the object does not exist, or the caller cannot see it                                                                                                                       |
+| `forbidden`        | the caller lacks the permission the call needs                                                                                                                               |
+| `invalid_argument` | the arguments cannot describe a valid call                                                                                                                                   |
+| `stale`            | what the call relied on changed before it could finish                                                                                                                       |
+| `unauthenticated`  | the service or program the tool calls is not logged in                                                                                                                       |
+| `rate_limited`     | the service refused the call for its rate limit                                                                                                                              |
+| `declined`         | the person declined a confirmation the tool asked for                                                                                                                        |
+| `upstream_error`   | the service or program the tool calls failed, and the message carries its text; or the system refused what a tool asked of it; or a call's time passed with nothing finished |
+| `internal_error`   | a bug in a tool or an entry point, such as a result off its schema                                                                                                           |
 
 A project adds a code to `src/core/errors.ts` and to this table together.
 
@@ -872,10 +872,12 @@ The terms mean one thing in every tool:
   and the method then says it.
 - **A time becomes a sample or a frame once, by a stated rule.** A position
   in a sound is a whole number of samples from its start, and a time in
-  seconds is turned into the nearest one, a tie going to the later. For a
-  frame, the result gives the time asked for and the time of the frame taken,
-  with how it was sought. A time rounded twice, in a tool and again in a
-  program, can move a cut by a frame.
+  seconds is turned into the nearest one, a tie going to the later. The
+  nearest is taken of the product of the time and the rate as a 64-bit
+  number, so a time whose product comes to a tie goes to the later too. For
+  a frame, the result gives the time asked for and the time of the frame
+  taken, with how it was sought. A time rounded twice, in a tool and again
+  in a program, can move a cut by a frame.
 - **A window of a sound is measured as a sound of its own.** A call gives
   its start and its end in seconds, each turned into a sample once, and the
   window holds the samples from the first up to the one before the second.
@@ -1050,10 +1052,14 @@ How a sound is changed:
 - **An operation takes the sound as the one before it left it.** A place and
   a length are in samples of the sound at that step, and one given in
   seconds is turned into samples once, there, at the rate the sound then
-  has. A sample stays a 64-bit number from one operation to the next:
-  nothing is rounded to a format before the file is written. An operation
-  that only moves samples (a range, silence, a reversal, a joining) keeps
-  each as it is.
+  has. An operation names the unit of the places and the lengths it gives,
+  seconds or samples, and none is assumed: in samples a place is exact, and
+  a time goes to the nearest sample as every time does. The result gives
+  each operation as it ran, with what each time came to in samples and the
+  length the sound has after it. A sample stays a 64-bit number from one
+  operation to the next: nothing is rounded to a format before the file is
+  written. An operation that only moves samples (a range, silence, a
+  reversal, a joining) keeps each as it is.
 - **A range keeps what the read's window measures, and silence is zeros.** A
   range holds the samples from its first up to the one before its second,
   given as two times or as two samples. One that gives no first starts at
@@ -1963,16 +1969,18 @@ How a header, the pixels and the samples are read:
   one: a tool that takes an option under either of two names names both, and
   a build that takes one of them holds it.
 - **A build is asked on every call that needs it, and nothing is kept between
-  calls.** A call asks a program for its version and for the lists it needs,
-  each once. A version is the word after the program's name on the first line
-  the build prints: at most 200 characters, with no `/` and no `\` among
-  them. A word that is none is no answer, so what a result names as a build's
-  version is what a record can name, and says nothing of where the build
-  lay. A question takes a few hundredths of a second, and an answer kept
-  longer would outlive a program a person replaced. A build is said to lack
-  only what a list it gave does not hold. A program that stops answering, or
-  prints in a list's place something that is none, is reported as one that
-  does not answer, never as a build without the item.
+  calls.** A run asks a program for its version and for the lists it needs,
+  each once, and so does a gate that needs a build, each time it runs: nothing
+  is handed from a gate to a run, and a person's answer can lie between the
+  two, in which a program can be replaced. A version is the word after the
+  program's name on the first line the build prints: at most 200 characters,
+  with no `/` and no `\` among them. A word that is none is no answer, so what
+  a result names as a build's version is what a record can name, and says
+  nothing of where the build lay. A question takes a few hundredths of a
+  second, and an answer kept longer would outlive a program a person replaced.
+  A build is said to lack only what a list it gave does not hold. A program
+  that stops answering, or prints in a list's place something that is none, is
+  reported as one that does not answer, never as a build without the item.
 - **A command of the command line, never a tool, says what was found**: each
   program, where it is, its version, and what its build lacks of what the
   tools need. It names the directories of `PATH` that were not searched for
@@ -2103,13 +2111,15 @@ decodes.
   can run slower than the video plays. A call that runs out of time returns
   what it finished and lists the rest in `not_run` with `time_limit`. A file
   it had not finished is not saved, since a file appears whole or not at all,
-  and a call that finished nothing fails, naming the limit. A hung program
-  neither holds a harness nor outlives its call. The time runs from before a
-  file is opened. It stops a program at once, and the package's own reading
-  of a file between two reads: a read the system has not answered cannot be
-  taken back, so a file on a store that hangs holds a call for as long as
-  the store does. A call that is cancelled gives no result, whatever time
-  it had left.
+  and a call that finished nothing fails, naming the limit: as
+  `upstream_error`, with the seconds it had under `timeout_seconds` in its
+  details, which is how a program that did not finish in its time fails. A
+  caller tells both by the one key. A hung program neither holds a harness
+  nor outlives its call. The time runs from before a file is opened. It
+  stops a program at once, and the package's own reading of a file between
+  two reads: a read the system has not answered cannot be taken back, so a
+  file on a store that hangs holds a call for as long as the store does. A
+  call that is cancelled gives no result, whatever time it had left.
 - **A question asked of a build has 15 seconds.** A build answers in a few
   hundredths of a second, so the bound only keeps a program that hangs from
   holding the call, and one that does not answer is reported as a program
@@ -2146,6 +2156,23 @@ decodes.
   samples of a write and to the channels, the rate and the magnitude of a
   read, and has at least one sample; a call that would pass one of these is
   refused, naming it. So every sound a tool writes is one its reads accept.
+  A tool holds such a sound whole, as 64-bit numbers: 3.2 GB at the most
+  samples of a write. An operation that scales or turns the samples changes
+  them where they stand. One that makes a new sound (silence added, a
+  joining, a change of channels) holds the sound it took beside the one it
+  makes, and a read through a decoder holds the pieces that arrived beside
+  the sound it puts them into. Measured at that count, in stereo at 48,000
+  samples a second, under Node.js and under Bun: a WAV made into a WAV, with
+  nothing listed or with a gain, two fades and a reversal, took 14 to 30
+  seconds and 3.2 to 3.7 GiB at its peak, the samples among them; with a
+  new sound made, or with its source read through a decoder, 15 to 25
+  seconds and 4.7 to 6.8 GiB; and with a sound that came through a decoder
+  joined to another, 18 to 24 seconds and 7.6 to 8.5 GiB, since the pieces
+  a decoder gave may not be let go yet when the room for the joined sound
+  is asked for. The count stands: an edit at the bound takes a tenth of a
+  call's time, and what it holds is said here. A runtime that gives no
+  memory for a sound fails the call as `upstream_error`, naming the samples
+  it was asked for: the system refused what the tool asked of it.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that

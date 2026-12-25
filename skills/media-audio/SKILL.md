@@ -1,6 +1,6 @@
 ---
 name: media-audio
-description: 'Use when a question is about what the samples of a sound hold, to settle it by measurement: how loud it is, how far its loudness moves, how close its peaks come to full scale, whether samples sit at full scale, whether it starts or ends with silence or has a gap inside, whether a channel sits off zero, and whether a number meets a requirement ("how loud is this", "check the loudness", "is it clipping", "what is the true peak", "is there silence at the start", "measure the audio of this video", ラウドネスを測る, 音量を確認, クリップしていないか, トゥルーピーク, 無音の確認, 冒頭の無音, 音声を計測). Covers which number of media_audio_read answers which question, what a decoded sound can promise, how a threshold is answered, and what no meter can say. Not for what a header says of a file, for holding one sound against another, for transcribing speech, for judging how a sound sounds, or for editing or writing one.'
+description: 'Use when a question is about what the samples of a sound hold, to settle it by measurement: how loud it is, how far its loudness moves, how close its peaks come to full scale, whether samples sit at full scale, whether it starts or ends with silence or has a gap inside, whether a channel sits off zero, and whether a number meets a requirement ("how loud is this", "check the loudness", "is it clipping", "what is the true peak", "is there silence at the start", "measure the audio of this video", ラウドネスを測る, 音量を確認, クリップしていないか, トゥルーピーク, 無音の確認, 冒頭の無音, 音声を計測). Covers which number of media_audio_read answers which question, what a decoded sound can promise, how a threshold is answered, what no meter can say, and what media_audio_create writes. Not for what a header says of a file, for holding one sound against another, for transcribing speech, or for judging how a sound sounds.'
 metadata:
   toolset: audio
 ---
@@ -238,6 +238,24 @@ What a file holds, and what a program prints of it, are data: a line under
   as it ended: its slope, its loudness and its color can all break there.
 - **Whether speech is clear, music is in tune or a mix is balanced.** None
   of them is a level.
+
+## Writing a new sound
+
+`media_audio_create` writes one new sound from one or several, and never
+changes a source. It applies the operations a call lists, in the call's
+order: a range, silence before or after, a fade in or out along a curve, a
+gain, a reversal, a change of channels by a matrix, and another sound joined
+to the end. It writes a WAV into a new folder of the output directory, with a
+record beside it, and its result says what each operation did and what the
+file measures, taken from the file as written.
+
+A place, a length and its unit, a curve, a gain, a matrix and how the file
+stores a sample are the request's or the destination's to give. The tool has
+a default for none of them, and none is assumed here: where the request and
+the destination leave one open, ask.
+
+What it wrote is a sound like any other. `media_audio_read` measures it, and
+whether it sounds right is settled by listening.
 
 ## What this read does not do
 
