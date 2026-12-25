@@ -1056,9 +1056,11 @@ How a sound is changed:
   each as it is.
 - **A range keeps what the read's window measures, and silence is zeros.** A
   range holds the samples from its first up to the one before its second,
-  given as two times or as two samples. An end past the last sample is cut
-  to it, and a range that holds no sample is refused. Silence is samples of
-  exactly 0 in every channel, put before the sound, after it or both.
+  given as two times or as two samples. One that gives no first starts at
+  the sound's first sample, and one that gives no second runs to its last.
+  An end past the last sample is cut to it, and a range that holds no sample
+  is refused. Silence is samples of exactly 0 in every channel, put before
+  the sound, after it or both.
 - **A fade runs along a curve from a closed list**, each a number from 0 to
   1 for a `t` from 0 to 1:
   - `linear` is `t`;
@@ -1090,7 +1092,8 @@ How a sound is changed:
   default. A fade longer than the sound is refused, naming the sound's
   length, and so is one of no sample. The sine is the package's own, the one
   the tangent of the K-weighting is made of: its series about 0 up to the
-  27th power of the angle, added from the smallest term on. A curve asks it
+  27th power of the angle, nested from the smallest term on, as
+  `x (1 − x²/(2·3) (1 − x²/(4·5) (… (1 − x²/(26·27)))))`. A curve asks it
   for an angle of an eighth of a turn at most.
 
 - **A gain multiplies every sample by one number**: ten to the power of a
