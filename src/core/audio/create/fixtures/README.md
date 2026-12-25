@@ -49,6 +49,10 @@ from the bytes it reads to the bytes it writes.
   round it apart, and no sample of a written file lies within a hundred
   times that difference of where it would be written as another whole
   number. With that, every byte is held here too.
+- A change of rate and a change of pitch go through the one filter the
+  conventions give, each step in 64-bit numbers and in the order written
+  there, as the [edit fixtures](../../edit/fixtures/README.md) work it out:
+  each sample is the number the package must have, so every byte is held.
 - A whole number is the sample times two to the power of its bits less one,
   by exact fractions, a half going away from zero, and one more than the
   largest value written as the largest. A sample of 32-bit floating point is
@@ -106,5 +110,10 @@ true peak, and its loudness where it is long enough to have one.
 | `level-under-a-ceiling`   | the loudness brought to −14 LUFS under a ceiling of −1 dBTP the gain stays clear of                                                                   |
 | `level-held-by-a-ceiling` | a loudness of −2 LUFS that a ceiling of −1 dBTP keeps out of reach: the gain stops at the ceiling, and the target is not reached                      |
 | `level-then-fade`         | a range too short for a loudness, its peak held by a ceiling under what the target takes, and a fade after it: the file reads under the level         |
+| `rate-up`                 | a sound brought from 44,100 to 48,000 samples a second, under full scale first, and a fade out of a hundredth of a second, counted at the new rate    |
+| `rate-down`               | floating point brought from 44,100 to 22,050 samples a second                                                                                         |
+| `rate-then-join`          | a sound of 8,000 samples a second brought to 44,100, its one channel made two, and a sound of that rate joined to it                                  |
+| `pitch-octave-down`       | a pitch an octave down: twice the samples at the same rate, written as 24 bits                                                                        |
+| `pitch-fifth-up`          | six named channels a fifth up, each through the filter alike, their names kept                                                                        |
 | `append-gap`              | a range of one sound and another joined to it after a gap in seconds, of 16 bits and of floating point, written as floating point                     |
 | `append`                  | a sound of 16 bits joined to one of floating point with no gap, reversed and written as 24 bits                                                       |

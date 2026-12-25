@@ -71,8 +71,8 @@ beforeEach(() => {
 afterEach(() => place.remove())
 
 describe("the audio write, against a second reading of the conventions", () => {
-  test("is held to 20 calls on 5 sources, 6 of them with a level", () => {
-    expect([CASES.length, Object.keys(kept.sources).length, LEVELED.length]).toEqual([20, 5, 6])
+  test("is held to 25 calls on 5 sources, 6 of them with a level", () => {
+    expect([CASES.length, Object.keys(kept.sources).length, LEVELED.length]).toEqual([25, 5, 6])
   })
 
   test.each(Object.entries(kept.sources))(
