@@ -92,7 +92,7 @@ describe("a source ffmpeg decodes", () => {
       { name: "ffprobe", version: "9.1" },
       { name: "ffmpeg", version: "9.1" },
     ])
-    expect(result.note).toBe(noteOf("floating", true))
+    expect(result.note).toBe(noteOf("floating", true, false))
     expect(await samplesAt(result.files[0]!.path)).toEqual(FIRST)
   })
 
@@ -101,7 +101,7 @@ describe("a source ffmpeg decodes", () => {
     const operations = [{ op: "append", path: putFlac(place) }]
     const result = await create(place, { path: put("first.wav", FIRST), operations })
     expect(result.sources.map(({ stream }) => stream.decoded_by)).toEqual(["package", "ffmpeg"])
-    expect(result.note).toBe(noteOf("floating", true))
+    expect(result.note).toBe(noteOf("floating", true, false))
     expect(await samplesAt(result.files[0]!.path)).toEqual([...FIRST, ...SECOND])
   })
 

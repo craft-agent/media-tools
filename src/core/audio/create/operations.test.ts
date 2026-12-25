@@ -22,6 +22,8 @@ describe("an operation that cannot be executed", () => {
     [{ op: "fade", unit: "samples", direction: "in", length: 1 }, "curve", "(fade) needs `curve`."],
     [{ op: "gain" }, "decibels", "(gain) needs `decibels`."],
     [{ op: "gain", unit: "samples" }, "decibels", "(gain) needs `decibels`."],
+    [{ op: "level" }, "measure", "(level) needs `measure`."],
+    [{ op: "level", measure: "peak" }, "target", "(level) needs `target`."],
     [{ op: "channels" }, "matrix", "(channels) needs `matrix`."],
     [{ op: "append" }, "path", "(append) needs `path`."],
     [{ op: "append", gap: 1 }, "path", "(append) needs `path`."],
@@ -88,12 +90,41 @@ describe("an operation that cannot be executed", () => {
       "gap",
       "(append) gives `gap` in samples, and 0.25 is no whole number.",
     ],
+    [
+      { op: "level", measure: "true_peak", target: -1, max_true_peak: -1 },
+      "max_true_peak",
+      "(level) takes no `max_true_peak` where its measure is `true_peak`: its target is that ceiling.",
+    ],
+    [
+      { op: "level", measure: "loudness", target: -70 },
+      "target",
+      "(level) gives -70 as the `target` of a loudness, which is over -70 LUFS, where the measure's gate lies, and at most 20.",
+    ],
+    [
+      { op: "level", measure: "loudness", target: -75 },
+      "target",
+      "(level) gives -75 as the `target` of a loudness, which is over -70 LUFS, where the measure's gate lies, and at most 20.",
+    ],
+    [
+      { op: "level", measure: "loudness", target: 20.01 },
+      "target",
+      "(level) gives 20.01 as the `target` of a loudness, which is over -70 LUFS, where the measure's gate lies, and at most 20.",
+    ],
   ])("is %j, refused for what its `%s` comes to beside the rest", (given, argument, said) => {
     expect(refused([{ op: "reverse" }, given])).toMatchObject({
       code: "invalid_argument",
       message: `Operation 2 ${said}`,
       details: { operation: 2, argument },
     })
+  })
+
+  test.each<[given: Given[number]]>([
+    [{ op: "level", measure: "loudness", target: -69.99 }],
+    [{ op: "level", measure: "loudness", target: 20 }],
+    [{ op: "level", measure: "peak", target: -200 }],
+    [{ op: "level", measure: "true_peak", target: 100 }],
+  ])("is not %j, whose target its measure takes", (given) => {
+    expect(operationsOf([given])).toHaveLength(1)
   })
 })
 
@@ -108,6 +139,9 @@ const VALUES = {
   length: 1,
   curve: "linear",
   decibels: 1,
+  measure: "peak",
+  target: -1,
+  max_true_peak: -1,
   matrix: "mean",
   path: "b.wav",
   stream: 0,
@@ -120,6 +154,7 @@ const TAKES: [given: Given[number], takes: (keyof typeof VALUES)[]][] = [
   [{ op: "pad", unit: "samples", before: 1 }, ["unit", "before", "after"]],
   [FADE, ["unit", "direction", "length", "curve"]],
   [{ op: "gain", decibels: 0 }, ["decibels"]],
+  [{ op: "level", measure: "peak", target: -1 }, ["measure", "target", "max_true_peak"]],
   [{ op: "reverse" }, []],
   [{ op: "channels", matrix: "mean" }, ["matrix"]],
   [{ op: "append", path: "b.wav" }, ["path", "stream", "gap", "unit"]],
@@ -155,6 +190,8 @@ describe("the operations of a call as they are executed", () => {
       { op: "channels", matrix: "copy" },
       { op: "append", path: "b.wav" },
       { gap: 0.25, unit: "seconds", stream: 0, path: "c.wav", op: "append" },
+      { target: -1, measure: "peak", op: "level" },
+      { max_true_peak: -1, target: -16, measure: "loudness", op: "level" },
     ])
     expect(operations).toStrictEqual([
       { op: "range", unit: "seconds", end: 3 },
@@ -167,6 +204,8 @@ describe("the operations of a call as they are executed", () => {
       { op: "channels", matrix: "copy" },
       { op: "append", path: "b.wav", gap: 0 },
       { op: "append", path: "c.wav", stream: 0, unit: "seconds", gap: 0.25 },
+      { op: "level", measure: "peak", target: -1 },
+      { op: "level", measure: "loudness", target: -16, max_true_peak: -1 },
     ])
     expect(Object.keys(operations[4]!)).toEqual(["op", "direction", "unit", "length", "curve"])
     expect(Object.keys(operations[9]!)).toEqual(["op", "path", "stream", "unit", "gap"])
