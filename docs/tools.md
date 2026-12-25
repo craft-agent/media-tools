@@ -225,12 +225,14 @@ subject, and what a decoded picture can and cannot promise.
 
 ## Audio (`audio`)
 
-On by default. Measures the samples of a sound. It saves no file, so it is
-registered under `read_only` too.
+On by default. Measures the samples of a sound, and writes a new sound from
+one or several. The read saves no file, so it is registered under `read_only`
+too; the write is not.
 
-| Tool               | What it does                                                                                                 | Class |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ | ----- |
-| `media_audio_read` | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence | read  |
+| Tool                 | What it does                                                                                                                                              | Class |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                              | read  |
+| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, reversed, with its channels changed or another sound joined, as a WAV | add   |
 
 `measure` reads every sample of one sound stream, at the stream's own rate
 and in its own channels, as numbers where full scale is 1: of a WAV, a FLAC,
@@ -349,10 +351,137 @@ Where the samples come from:
 
 No number says how a sound sounds.
 
+### Writing a new sound
+
+`media_audio_create` writes one new sound from one or several, and never
+changes a source. A source is one sound stream of a file, taken as the read
+above takes it: a PCM WAV's samples by the package itself, and every other
+sound's through `ffprobe` and `ffmpeg`, at the stream's own rate and in its
+own channels. Where a file holds more than one sound stream, `stream` names
+the one to take. `operations` lists what is done to the sound, in the order
+it is done, each on the sound the one before it left: at most 16, and with
+none the sound is written as it was read. No order is built in: a fade
+before a reversal and a reversal before a fade are two sounds.
+
+| Operation  | What it does                                                                          | Takes                                           |
+| ---------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `range`    | keeps the samples from a start up to the one before an end                            | `unit`, and `start`, `end` or both              |
+| `pad`      | puts silence before the sound, after it or both: samples of exactly 0                 | `unit`, and `before`, `after` or both           |
+| `fade`     | multiplies the first samples, or the last, by a curve                                 | `direction`, `unit`, `length`, `curve`          |
+| `gain`     | multiplies every sample by one number                                                 | `decibels`                                      |
+| `reverse`  | puts the samples in the opposite order, the channels of each where they are           | nothing                                         |
+| `channels` | changes the channels by a matrix                                                      | `matrix`                                        |
+| `append`   | joins the sound of another file to the end, after a gap of silence where one is given | `path`, and `stream`, and `gap` with its `unit` |
+
+- A place and a length are given in the operation's `unit`: `seconds`, or
+  `samples`, counted in one channel. It is required wherever an operation
+  gives one, and none is assumed. A time becomes the nearest sample at the
+  rate the sound has at that step, a tie going to the later, once. In
+  samples a place is exact, and it has to be a whole number.
+- A range holds the samples from `start` up to the one before `end`. One with
+  no `start` starts at the first sample, and one with no `end` runs to the
+  last. An end past the last sample is cut to it, which the result says with
+  `end_cut`, and a range that holds no sample is refused.
+- A fade runs `in` over the first samples of the sound or `out` over its
+  last, for a `length`, along a `curve`: `linear`, `quarter_sine` or
+  `half_cosine`. A sample takes the curve at its center, so none is
+  multiplied by exactly 0, and a fade out is a fade in run backward. Of one
+  length, a fade in and a fade out along `linear` or `half_cosine` add up to
+  1 at every sample, and along `quarter_sine` their squares do: the first two
+  keep the level where a sound is crossfaded into one like it, and the third
+  where the two are unlike. None is a default. A fade longer than the sound
+  is refused.
+- A gain of `decibels`, from −200 to 200, multiplies every sample by ten to
+  the power of a twentieth of it. Nothing is limited and nothing compressed,
+  so a gain leaves the dynamics as they were, and a sample it brings past
+  full scale stays past it.
+- A change of channels goes by a `matrix`. `mean` makes one channel of two,
+  half of their sum, and `copy` makes two of one. `bs775_stereo` and
+  `bs775_mono` make two channels or one of a left, a right, a centre and one
+  pair of surrounds, at the back or at the side, by the coefficients ITU-R
+  BS.775-4 prints, and leave a channel of low frequencies out, as its
+  equations do. A sound of other channels than the matrix takes is refused,
+  naming its own. A sum can pass full scale, and nothing is scaled to keep it
+  under: the operation gives the RMS level of the whole sound before and
+  after it.
+- An `append` reads another file and puts its sound after the last sample,
+  after a `gap` of silence where the call gives one. The two must have one
+  rate and one number of channels, or the call is refused, naming both:
+  nothing is resampled or mixed down that the call does not list. A channel
+  of the second follows the channel of the first in its place, and the sound
+  keeps the names the first gave.
+- Nothing in an operation has a default but what changes nothing: a `gap` is
+  none unless given, and a `pad` puts no silence on the side it does not
+  name. A field an operation does not use is refused, as is one it needs and
+  lacks.
+- The arithmetic is the package's own, on samples kept as 64-bit numbers from
+  one operation to the next: nothing is rounded to a format before the file
+  is written. From the same samples the same call gives the same samples on
+  every machine and under every runtime. A WAV's samples are the same
+  everywhere, and those `ffmpeg` decoded are that build's, as the read above
+  says of them. [The conventions](conventions.md#numbers) give each rule to
+  the sample.
+
+`format` says which type is written, and none is a default. `wav` is written
+by the package itself, with no program: a RIFF file with no time and no name
+in it, of whole numbers of 16 or of 24 bits (`stored` `whole`, with `bits`)
+or of 32-bit floating point (`stored` `floating`). How a sample is stored is
+required, and is never taken from the source. A whole number is the nearest
+to the sample, a half going away from zero, and no dither is added, which
+`dither` says. A sound with a sample past full scale is refused for whole
+numbers, naming how many there are and the peak, since such a file would cut
+them off without a word: a gain brings the sound under full scale, and
+floating point holds it as it is. The file is read back before it is kept,
+and held to every sample that went in.
+
+The file goes into a new folder, `<output_dir>/audio/<time>/`, as
+`<name>.wav`, with `audio` for the name where the call gives none, and with
+`record.json` beside it. A `name` is of lowercase letters, digits, `-` and
+`_`, from a letter or a digit on, and has at most 40 characters. A second
+call makes a second folder.
+
+- `sources` gives each sound the file was made from, the call's own first and
+  then the one each `append` joined: its path, its kind, its `stream` as the
+  read gives one, the samples it gave and what a program said of it. A file a
+  call reads twice stands there twice, and once in the record, which names
+  files and not their uses.
+- `operations` gives each operation as it ran, with the samples and the
+  seconds the sound holds after it. Beside what the call gave, a `range`
+  gives its `start_sample`, and its `end_sample` where it gives an end, a
+  `pad` its `before_samples` and `after_samples`, a `fade` its
+  `length_samples`, and an `append` its `gap_samples` and the `source` it
+  joined: what each time came to. A `channels` gives the channels it left,
+  the word of their layout, and `rms_before` and `rms_after`.
+- `files` gives of the one file its `kind`, told from its bytes, its
+  `stream`, and what the read above measures of a sound: `samples`, `peak`,
+  `true_peak`, `rms`, `loudness`, `loudness_range`, `channels`, `full_scale`
+  and `silence`, all taken from the file as it was read back. A loudness or a
+  range the sound does not give is under `not_run`, as the read lists it.
+  Silence here is samples of exactly 0: silence under a level, a window and a
+  threshold are for `media_audio_read` to answer of the file.
+
+A call that cannot run is refused before anyone is asked: operations or a
+format that cannot be executed, an output directory that does not qualify, a
+source that is not there or holds no sound, a WAV the package reads whose
+header gives no sample, more samples than a tool holds or no stream of the
+number the call asks for, and, for a source the package does not read itself,
+a program that is missing or whose build lacks what reading it needs. What an
+operation refuses of the sound it is given, such as a fade longer than the
+sound, is refused when the call runs. What fails the opening or the reading
+of a sound an `append` joins names the operation by its place, before the
+call runs and while it does. A WAV is made into a WAV with no program
+installed. A sound keeps to 8 channels, 192,000 samples a second and
+400,000,000 samples over its channels at every step, and a call whose 300
+seconds pass before its file is written fails and writes nothing. Where a
+program fails on a source, the call fails with what the program said under
+`details.reported`: excerpts, which are data.
+
 The skill is [`media-audio`](../skills/media-audio/SKILL.md), shown as
 `media-tools:media-audio` in Claude Code and `media-tools:audio` in Hermes. It
 says which number answers which question, what a decoded sound can and cannot
-promise, how a threshold is answered, and what no meter can say.
+promise, how a threshold is answered, and what no meter can say. Of a new
+sound it says what the write takes from the request and what it leaves to
+the ear.
 
 ## Grants (`grants`)
 
