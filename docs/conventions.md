@@ -1105,6 +1105,46 @@ How a sound is changed:
 - **A gain multiplies every sample by one number**: ten to the power of a
   twentieth of its decibels, by the exponential of the package's own. A gain
   of 0 dB is the number 1, and changes nothing.
+- **A level is reached by one gain, and by nothing else.** The operation
+  measures the sound, finds one gain, measures what the gain makes of the
+  sound and keeps that. Nothing is limited, compressed or moved over time,
+  so the dynamics stay as they were, and what one gain cannot do is not
+  done. The measure is the sample peak, the true peak or the integrated
+  loudness, as the read gives each, to two decimals.
+  - **The gain is the target less the measure before**: a whole number of
+    hundredths of a decibel, and one a gain takes, from −200 to 200, so a
+    gain of the decibels the result gives does the same again. A level that
+    takes more is refused.
+  - **A peak after it does not read past its target.** The sound is
+    measured as the gain leaves it before the gain is kept, and for as long
+    as the peak reads past the target, the gain is a hundredth less. The
+    last digits of the arithmetic decide it: a peak that lies on a
+    hundredth, as one at full scale does, comes to lie on a hundredth again,
+    and reads past it wherever its level computes a last digit over. No
+    number stands in for that measuring.
+  - **A ceiling on the true peak can stand beside a target of another
+    measure.** The gain is then at most the ceiling less the true peak
+    before, held the same way to a true peak that does not read past the
+    ceiling. Where that is less than the gain the target takes, it is the
+    one applied, and the result says that the ceiling held it.
+  - **The result gives the measure before, the gain and the measure after**,
+    and whether the measure after lies within a hundredth of the target,
+    which a peak never lies over. The loudness after is not always the
+    loudness before and the gain: a block under −70 LUFS is left out of the
+    measure, and a gain can bring one over that or under it, which the
+    measure after shows.
+  - **A sound that has no such measure is refused**, since no gain brings it
+    to a level: a sound of zeros has no peak's level, and a sound has no
+    loudness where the read gives none. A loudness is over −70 LUFS as a
+    target, since the measure leaves out every block under that: no sound
+    reads under it, and one brought to it could be left no block. A gain a
+    ceiling allows can do the same, and is refused where it would.
+  - **A level is of the sound as it is held at that step.** What comes
+    after is not in it: a later operation, and the rounding of each sample
+    into the file. To a whole number it moves a peak the more the lower the
+    peak lies, and to 32-bit floating point by a last digit, and either can
+    bring a peak that lay at its target a hundredth past it. The file as
+    written is measured on its own, and a result gives both.
 - **A reversal puts the frames in the opposite order**, and leaves the
   channels of each frame where they are.
 - **A change of channels goes by a matrix from a closed list**, each for the
@@ -2169,10 +2209,13 @@ decodes.
   seconds and 4.7 to 6.8 GiB; and with a sound that came through a decoder
   joined to another, 18 to 24 seconds and 7.6 to 8.5 GiB, since the pieces
   a decoder gave may not be let go yet when the room for the joined sound
-  is asked for. The count stands: an edit at the bound takes a tenth of a
-  call's time, and what it holds is said here. A runtime that gives no
-  memory for a sound fails the call as `upstream_error`, naming the samples
-  it was asked for: the system refused what the tool asked of it.
+  is asked for. A level goes through the sound twice to measure it, as it
+  is and as its gain would leave it, and a third time where a peak takes a
+  hundredth less: it took 26 to 57 seconds, and held 3.2 to 3.8 GiB, as a
+  gain does. The count stands: an edit at the bound takes a fifth of a
+  call's time at most, and what it holds is said here. A runtime that gives
+  no memory for a sound fails the call as `upstream_error`, naming the
+  samples it was asked for: the system refused what the tool asked of it.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that

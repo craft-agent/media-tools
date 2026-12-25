@@ -7,7 +7,15 @@ import { untilStarted } from "../../file/file.testing"
 import * as write from "../../samples/wav/write"
 import * as fade from "../edit/fade"
 import { fakeFfmpeg, fakeProbe, putFlac, putWav, soundSection, writes } from "../read.testing"
-import { folders, makeCreatePlace, refusal, type CreatePlace } from "./create.testing"
+import {
+  folders,
+  jumpingClock,
+  makeCreatePlace,
+  onceCalled,
+  outOfTime,
+  refusal,
+  type CreatePlace,
+} from "./create.testing"
 import { createAudio } from "./make"
 import type { AudioCreateInput } from "./schemas"
 
@@ -21,13 +29,6 @@ beforeEach(() => {
 afterEach(() => {
   mock.restore()
   place.remove()
-})
-
-/** What a call whose time passed before its file was written fails with. */
-const outOfTime = (seconds: number) => ({
-  code: "upstream_error",
-  message: `The call's time of ${seconds} seconds passed before the sound was written, so nothing was written.`,
-  details: { reason: "time_limit", timeout_seconds: seconds },
 })
 
 /** What a result says of an ffprobe that is nowhere. */
@@ -51,30 +52,15 @@ function putDecoded(run: string): string {
   return putFlac(place)
 }
 
-/** A jump of the clock, in milliseconds, past any time a call has. */
-const PAST_ANY_TIME_MS = 3_600_000
-
 /** Makes the next fade jump the clock of the call past any time a call has. */
 function passAtFade(): void {
   const real = fade.faded
-  const now = performance.now.bind(performance)
-  let skipped = 0
-  spyOn(performance, "now").mockImplementation(() => now() + skipped)
+  const clock = jumpingClock()
+  spyOn(performance, "now").mockImplementation(clock.now)
   spyOn(fade, "faded").mockImplementation((...args) => {
-    skipped = PAST_ANY_TIME_MS
+    clock.jump()
     return real(...args)
   })
-}
-
-/** Does `act` on the first turn of the loop that finds a spied function called, while a call is still running. */
-function onceCalled(spy: { mock: { calls: unknown[] } }, run: Promise<unknown>, act: () => void): void {
-  let settled = false
-  void run.finally(() => (settled = true))
-  const look = () => {
-    if (spy.mock.calls.length > 0) act()
-    else if (!settled) setImmediate(look)
-  }
-  setImmediate(look)
 }
 
 /** A length in samples no array of the call's own sound or of a program's run has. */

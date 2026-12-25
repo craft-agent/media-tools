@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { Buffer } from "node:buffer"
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { putBytes } from "../../file/file.testing"
 import { create, makeCreatePlace, type CreatePlace } from "./create.testing"
@@ -19,6 +20,12 @@ type KeptCase = {
   channels: number
   frames: number
   bytes: number
+  /** What each `level` among the operations must say of itself, by its place from 0. */
+  levels?: Record<string, Record<string, unknown>>
+  /** The SHA-256 of the file the call must write, where the file itself is not kept. */
+  sha256?: string
+  /** For a call with a `level`: what a read gives of the written file, the loudness where the sound has one. */
+  measured?: { peak: number; true_peak: number; loudness?: number }
 }
 
 /** Where the kept sources, calls and files are. */
@@ -37,6 +44,20 @@ function keptBytes(path: string): Buffer {
 /** Every call by its name. */
 const CASES = kept.cases.map((each) => [each.name, each] as const)
 
+/** The calls that bring the sound to a level. */
+const LEVELED = CASES.filter(([, each]) => each.levels !== undefined)
+
+/** What a level can say of itself beside what the call gave. */
+const SAID = [
+  "measure_before",
+  "decibels",
+  "measure_after",
+  "reached",
+  "limited_by",
+  "true_peak_before",
+  "true_peak_after",
+] as const
+
 /** The place a test runs in, with every kept source in its working directory and no program on its `PATH`. */
 let place: CreatePlace
 
@@ -50,8 +71,8 @@ beforeEach(() => {
 afterEach(() => place.remove())
 
 describe("the audio write, against a second reading of the conventions", () => {
-  test("is held to 14 calls on 4 sources", () => {
-    expect([CASES.length, Object.keys(kept.sources).length]).toEqual([14, 4])
+  test("is held to 20 calls on 5 sources, 6 of them with a level", () => {
+    expect([CASES.length, Object.keys(kept.sources).length, LEVELED.length]).toEqual([20, 5, 6])
   })
 
   test.each(Object.entries(kept.sources))(
@@ -63,7 +84,7 @@ describe("the audio write, against a second reading of the conventions", () => {
     },
   )
 
-  test.each(CASES)("writes the kept file, byte for byte: %s", async (_, each) => {
+  test.each(CASES)("writes the file the script worked out, byte for byte: %s", async (_, each) => {
     const result = await create(place, each.args)
     const file = result.files[0]!
     expect(result.operations.map(({ samples }) => samples)).toEqual(each.lengths)
@@ -73,9 +94,25 @@ describe("the audio write, against a second reading of the conventions", () => {
       each.frames,
       each.bytes,
     ])
-    expect(readFileSync(file.path).equals(keptBytes(`expected/${each.name}.wav`))).toBe(true)
+    const written = readFileSync(file.path)
+    if (each.sha256 === undefined) expect(written.equals(keptBytes(`expected/${each.name}.wav`))).toBe(true)
+    else expect(createHash("sha256").update(written).digest("hex")).toBe(each.sha256)
     expect(result.programs).toEqual([])
   })
+
+  test.each(LEVELED)(
+    "says of a level what the script worked out, and measures the file as it did: %s",
+    async (_, each) => {
+      const result = await create(place, each.args)
+      for (const [at, said] of Object.entries(each.levels!)) {
+        const ran: Record<string, unknown> = result.operations[Number(at)]!
+        expect(Object.fromEntries(SAID.filter((key) => key in ran).map((key) => [key, ran[key]]))).toEqual(said)
+      }
+      const file = result.files[0]!
+      const measured = { peak: file.peak?.level, true_peak: file.true_peak?.level, loudness: file.loudness?.integrated }
+      expect(measured).toEqual({ loudness: undefined, ...each.measured! })
+    },
+  )
 
   test("is held to two files of one length for the same operations in two orders", () => {
     const [one, other] = ["one-way", "other-way"].map((name) => {

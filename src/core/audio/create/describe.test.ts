@@ -12,6 +12,7 @@ const EVERY: AudioCreateInput["operations"] = [
   { op: "pad", unit: "seconds", before: 0.5 },
   { op: "fade", direction: "in", unit: "samples", length: 4800, curve: "half_cosine" },
   { op: "gain", decibels: -6 },
+  { op: "level", measure: "peak", target: -1 },
   { op: "reverse" },
   { op: "channels", matrix: "bs775_stereo" },
   { op: "append", path: "takes/b.wav", stream: 1 },
@@ -115,9 +116,28 @@ describe("what a person is shown of a call", () => {
     expect(factOf(CALL, "Operations")).toEqual({
       text: "{count}: {list}",
       values: {
-        count: 10,
-        list: "range (1.5 to 3 seconds), range (from 1.5 seconds), range (to 3 seconds), pad (0.5 seconds before, 0 seconds after), fade (in, 4800 samples, half_cosine), gain (-6 dB), reverse, channels (bs775_stereo), append, append (0.25 seconds of silence)",
+        count: 11,
+        list: "range (1.5 to 3 seconds), range (from 1.5 seconds), range (to 3 seconds), pad (0.5 seconds before, 0 seconds after), fade (in, 4800 samples, half_cosine), gain (-6 dB), level (peak to -1 dBFS), reverse, channels (bs775_stereo), append, append (0.25 seconds of silence)",
       },
+    })
+  })
+
+  test.each<[line: string, operation: NonNullable<AudioCreateInput["operations"]>[number]]>([
+    ["level (peak to -1 dBFS)", { op: "level", measure: "peak", target: -1 }],
+    ["level (true_peak to -1 dBTP)", { op: "level", measure: "true_peak", target: -1 }],
+    ["level (loudness to -16 LUFS)", { op: "level", measure: "loudness", target: -16 }],
+    [
+      "level (loudness to -16 LUFS, true peak at most -1 dBTP)",
+      { op: "level", measure: "loudness", target: -16, max_true_peak: -1 },
+    ],
+    [
+      "level (peak to -1 dBFS, true peak at most 0 dBTP)",
+      { op: "level", measure: "peak", target: -1, max_true_peak: 0 },
+    ],
+  ])("says of a level: %s", (line, operation) => {
+    expect(factOf({ ...CALL, operations: [operation] }, "Operations")).toEqual({
+      text: "{count}: {list}",
+      values: { count: 1, list: line },
     })
   })
 

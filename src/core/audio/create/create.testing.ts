@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+import { performance } from "node:perf_hooks"
 import { makeWritingPlace, namesIn } from "../../output/output.testing"
 import { contextOf, makePlace, type Place } from "../../programs/programs.testing"
 import { samplesOfWav } from "../../samples/samples.testing"
@@ -50,6 +51,39 @@ export function create(
 /** What the tool refuses or fails a call with. */
 export function refusal(place: CreatePlace, args: Record<string, unknown>, ctx?: ToolContext): Promise<unknown> {
   return create(place, args, ctx).catch((error: unknown) => error)
+}
+
+/** What a call whose time passed before its file was written fails with. */
+export const outOfTime = (seconds: number) => ({
+  code: "upstream_error",
+  message: `The call's time of ${seconds} seconds passed before the sound was written, so nothing was written.`,
+  details: { reason: "time_limit", timeout_seconds: seconds },
+})
+
+/** A jump of the clock, in milliseconds, past any time a call has. */
+const PAST_ANY_TIME_MS = 3_600_000
+
+/** A clock that runs as the real one does until it is made to jump past any time a call has. */
+export function jumpingClock(): { now: () => number; jump: () => void } {
+  const real = performance.now.bind(performance)
+  let skipped = 0
+  return {
+    now: () => real() + skipped,
+    jump: () => {
+      skipped = PAST_ANY_TIME_MS
+    },
+  }
+}
+
+/** Does `act` on the first turn of the loop that finds a spied function called, while a call is still running. */
+export function onceCalled(spy: { mock: { calls: unknown[] } }, run: Promise<unknown>, act: () => void): void {
+  let settled = false
+  void run.finally(() => (settled = true))
+  const look = () => {
+    if (spy.mock.calls.length > 0) act()
+    else if (!settled) setImmediate(look)
+  }
+  setImmediate(look)
 }
 
 /** The samples of a WAV file, as the package reads them. */

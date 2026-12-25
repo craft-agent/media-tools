@@ -60,7 +60,7 @@ describe("a WAV written from a WAV with no program", () => {
         expect.objectContaining({ what: "loudness", reason: "too_short" }),
         expect.objectContaining({ what: "loudness_range", reason: "too_short" }),
       ],
-      note: noteOf("floating", false),
+      note: noteOf("floating", false, false),
     })
   })
 
@@ -86,7 +86,7 @@ describe("a WAV written from a WAV with no program", () => {
     const sound = { rate: 8000, channels: 1, mask: 0, samples: Float64Array.from(SAMPLES) }
     const given = await bytesOfContent((await writtenWav(sound, store)).content)
     expect(Buffer.from(given).equals(readFileSync(file.path))).toBe(true)
-    expect(result.note).toBe(noteOf(store.numbers, false))
+    expect(result.note).toBe(noteOf(store.numbers, false, false))
     expect(folders(place)).toHaveLength(1)
     expect(namesIn(result.folder)).toEqual(["audio.wav", "record.json"])
   })
