@@ -30,6 +30,9 @@ export type ChannelName = (typeof CHANNEL_NAMES)[number]
 /** The weight BS.1770-5 gives a surround channel. */
 export const SURROUND_WEIGHT = 1.41
 
+/** The most channels of a sound that names no layout which are still weighed, each by 1. */
+const MAX_UNNAMED_CHANNELS = 2
+
 /** The channels a WAV's mask names, from its lowest bit: the first 18 of the names, a higher bit naming none. */
 const MASK_CHANNELS: readonly ChannelName[] = CHANNEL_NAMES.slice(0, 18)
 
@@ -134,4 +137,17 @@ export function weightsOf(names: readonly ChannelName[]): number[] {
     if (name === "BL" || name === "BR") return sides ? 1 : SURROUND_WEIGHT
     return 1
   })
+}
+
+/** The weights of a sound whose layout nothing names: 1 for each of one or two channels, and none for more. */
+export function unnamedWeights(channels: number): number[] | undefined {
+  return channels <= MAX_UNNAMED_CHANNELS ? new Array<number>(channels).fill(1) : undefined
+}
+
+/**
+ * The weight of each channel of a sound for the loudness, as a read weighs them: by the names where it names its
+ * channels, and as those of a stream that names none otherwise; none where they are not told apart.
+ */
+export function weightsOfSound(names: readonly ChannelName[] | undefined, channels: number): number[] | undefined {
+  return names === undefined ? unnamedWeights(channels) : weightsOf(names)
 }
