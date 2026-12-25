@@ -2,6 +2,7 @@ dist/
 pnpm-lock.yaml
 # The cases of fixtures a script wrote, kept as it wrote them.
 src/core/samples/fixtures/written/cases.json
+src/core/audio/edit/fixtures/cases.json
 # What a program printed, kept as it printed it.
 src/core/file/fixtures/ffprobe/
 src/core/pixels/fixtures/frames/ffprobe/
