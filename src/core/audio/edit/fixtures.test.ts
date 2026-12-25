@@ -6,6 +6,7 @@ import { faded } from "./fade"
 import { gained } from "./gain"
 import { matrixed, type Matrix } from "./matrices"
 import { appended, padded, ranged, reversed } from "./moves"
+import { pitched, rated } from "./resample"
 import { framesOf, meanSquareOf, type Sound } from "./sound"
 
 /** A sound of `fixtures/sounds/`, as `fixtures/cases.json` describes it. */
@@ -13,7 +14,7 @@ type KeptSound = { rate: number; channels: number; names?: ChannelName[]; frames
 
 /** An operation of a case, with its arguments in frames. */
 type KeptStep = {
-  op: "range" | "pad" | "fade" | "gain" | "reverse" | "matrix" | "append"
+  op: "range" | "pad" | "fade" | "gain" | "reverse" | "matrix" | "append" | "rate" | "pitch"
   args: Record<string, unknown>
 }
 
@@ -27,6 +28,8 @@ type KeptCase = {
   channels: number
   names?: ChannelName[]
   frames: number
+  /** The rate the sound is left at, where that is not its source's. */
+  rate?: number
   /** How far a sample may lie from the kept one, in parts in two to the power of 52 of it; 0 where it is that number. */
   within: number
   /** For a change of channels: the mean of the squares of the sound before it and after it. */
@@ -63,7 +66,7 @@ function keptSound(name: string): Sound {
 }
 
 /** What one operation gives of a sound. */
-function change(sound: Sound, { op, args }: KeptStep): Sound {
+function change(sound: Sound, { op, args }: KeptStep): Sound | Promise<Sound> {
   switch (op) {
     case "range":
       return ranged(sound, args as { start: number; end?: number })
@@ -79,13 +82,19 @@ function change(sound: Sound, { op, args }: KeptStep): Sound {
       return matrixed(sound, args.matrix as Matrix)
     case "append":
       return appended(sound, keptSound(args.next as string), args.gap as number)
+    case "rate":
+      return rated(sound, args.sample_rate as number)
+    case "pitch":
+      return pitched(sound, args.semitones as number)
   }
 }
 
 /** What a case gives of its sound: its operation, or each of its steps on what the one before it left. */
-function run({ op, source, args }: KeptCase): Sound {
+async function run({ op, source, args }: KeptCase): Promise<Sound> {
   const steps = op === "chain" ? (args.steps as KeptStep[]) : [{ op, args }]
-  return steps.reduce(change, keptSound(source))
+  let sound = keptSound(source)
+  for (const step of steps) sound = await change(sound, step)
+  return sound
 }
 
 /** The place of the first sample that is not the kept one, or not as near it as the case allows; -1 where each is. */
@@ -104,8 +113,8 @@ function firstApart(given: Float64Array, wanted: Float64Array, within: number): 
 const CASES = kept.cases.map((each) => [each.name, each] as const)
 
 describe("the operations on a sound, against a second reading of the conventions", () => {
-  test("are held to 79 cases of 10 sounds", () => {
-    expect([CASES.length, Object.keys(kept.sounds).length]).toEqual([79, 10])
+  test("are held to 98 cases of 13 sounds", () => {
+    expect([CASES.length, Object.keys(kept.sounds).length]).toEqual([98, 13])
     for (const [name, sound] of Object.entries(kept.sounds)) {
       expect([name, framesOf(keptSound(name))]).toEqual([name, sound.frames])
     }
@@ -124,11 +133,11 @@ describe("the operations on a sound, against a second reading of the conventions
     ])
   })
 
-  test.each(CASES)("give the kept sound: %s", (_, each) => {
-    const given = run(each)
+  test.each(CASES)("give the kept sound: %s", async (_, each) => {
+    const given = await run(each)
     const { rate } = kept.sounds[each.source]!
     expect([given.rate, given.channels, given.names, framesOf(given)]).toEqual([
-      rate,
+      each.rate ?? rate,
       each.channels,
       each.names,
       each.frames,
@@ -138,8 +147,8 @@ describe("the operations on a sound, against a second reading of the conventions
 
   test.each(CASES.filter(([, each]) => each.mean_squares !== undefined))(
     "give the mean of the squares before and after: %s",
-    (_, each) => {
-      const given = [meanSquareOf(keptSound(each.source)), meanSquareOf(run(each))]
+    async (_, each) => {
+      const given = [meanSquareOf(keptSound(each.source)), meanSquareOf(await run(each))]
       expect(given.map((value, index) => Object.is(value, each.mean_squares![index]))).toEqual([true, true])
     },
   )
