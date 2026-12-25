@@ -1,7 +1,8 @@
 # Call fixtures
 
 Small WAVs, calls of `media_audio_create` on them, and the WAV each call must
-give, byte for byte, for the tests of the tool (`../make.fixtures.test.ts`).
+give, byte for byte, for the tests of the tool (`../make.fixtures.test.ts`):
+the file itself, or its SHA-256 where a file of the same kind is kept already.
 None comes from a third party, and none was written by this package's code. A
 script laid each source out byte by byte, and worked out what every call
 gives of it from [`docs/conventions.md`](../../../../../docs/conventions.md):
@@ -28,10 +29,26 @@ from the bytes it reads to the bytes it writes.
   64-bit numbers add, multiply, divide and take a square root as JavaScript's
   do, so each sample is the number the package must have before it is
   written.
-- A gain of these calls is a whole power of ten alone, which is that power
+- A `gain` of these calls is a whole power of ten alone, which is that power
   itself. The package's number for any other gain can lie a few last digits
   from the power, which the edit fixtures hold with a tolerance; here every
   byte is held.
+- A `level` is reached by one gain: the target less the measure before, each
+  to two decimals, and under a ceiling at most the ceiling less the true peak
+  before. A sample peak is the largest magnitude. A true peak is the larger of
+  that and of what the 48 coefficients of ITU-R BS.1770-5, Annex 2, give
+  between the samples, in whole numbers. Both are exact, and their level is
+  taken with a logarithm of 60 decimal digits and rounded up. The loudness
+  takes the two filters of the K-weighting in their plain direct form, with
+  the platform's own logarithm and tangent, and the gates as the
+  Recommendation writes them. The gain's number is ten to the power of a
+  twentieth of its decibels, to 60 digits, as the nearest 64-bit number.
+- The package's number for such a gain can lie a few last digits from the
+  script's, so the script stops where that could show: no measure of these
+  calls lies within a millionth of a decibel of where two readings would
+  round it apart, and no sample of a written file lies within a hundred
+  times that difference of where it would be written as another whole
+  number. With that, every byte is held here too.
 - A whole number is the sample times two to the power of its bits less one,
   by exact fractions, a half going away from zero, and one more than the
   largest value written as the largest. A sample of 32-bit floating point is
@@ -46,12 +63,13 @@ from the bytes it reads to the bytes it writes.
 [sample fixtures](../../../samples/fixtures/README.md), taken of channel
 `c mod 8`:
 
-| Source | Channels                            | Frames | Samples a second | Its samples                                                          |
-| ------ | ----------------------------------- | ------ | ---------------- | -------------------------------------------------------------------- |
-| `two`  | 2, named none                       | 2,000  | 44,100           | whole numbers of 16 bits: the upper 16 bits of `v(c, n)`             |
-| `one`  | 1, named none                       | 400    | 8,000            | whole numbers of 16 bits: the upper 16 bits of `v(c, n)`             |
-| `six`  | `FL`, `FR`, `FC`, `LFE`, `BL`, `BR` | 300    | 48,000           | whole numbers of 24 bits: the upper 24 bits of `v(c, n)`             |
-| `pair` | 2, named none                       | 500    | 44,100           | 32-bit floating point: three quarters of `v(c + 2, n + 6) / 2³¹ − 1` |
+| Source  | Channels                            | Frames | Samples a second | Its samples                                                                         |
+| ------- | ----------------------------------- | ------ | ---------------- | ----------------------------------------------------------------------------------- |
+| `two`   | 2, named none                       | 2,000  | 44,100           | whole numbers of 16 bits: the upper 16 bits of `v(c, n)`                            |
+| `one`   | 1, named none                       | 400    | 8,000            | whole numbers of 16 bits: the upper 16 bits of `v(c, n)`                            |
+| `six`   | `FL`, `FR`, `FC`, `LFE`, `BL`, `BR` | 300    | 48,000           | whole numbers of 24 bits: the upper 24 bits of `v(c, n)`                            |
+| `pair`  | 2, named none                       | 500    | 44,100           | 32-bit floating point: three quarters of `v(c + 2, n + 6) / 2³¹ − 1`                |
+| `noise` | 1, named none                       | 4,000  | 8,000            | whole numbers of 16 bits at a quarter of full scale: the upper 14 bits of `v(c, n)` |
 
 ## What is kept
 
@@ -60,20 +78,33 @@ wrote it. A call has a `name`, its `args` as the tool takes them, with each
 file by its name in `sources/`, the `lengths` the sound has after each
 operation, in samples of one channel, and what the written file holds: its
 `rate`, its `channels`, its `frames` and its `bytes`. `expected/<name>.wav`
-is the file the call must write.
+is the file the call must write, and a call with a `sha256` has no such file:
+the file it must write is told by that hash. A call with a `level` has two
+things more: under `levels`, by the operation's place from 0, what the
+operation says of itself (the measure before and after, the gain, whether the
+target was reached, and with a ceiling the true peak before and after and
+whether the ceiling held the gain), and under `measured` what a read gives of
+the file as written, which rounds each sample once more: its sample peak, its
+true peak, and its loudness where it is long enough to have one.
 
-| Call                     | What it shows                                                                                                                                         |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as-read-24`             | 16 bits written as 24: the form that names its channels, with a mask of none                                                                          |
-| `as-read-floating`       | six named channels written as floating point, their mask kept                                                                                         |
-| `as-read-16-of-floating` | floating point written as 16 bits: each sample rounded once                                                                                           |
-| `odd-24`                 | a range of 33 samples of one channel written as 24 bits: an odd count of bytes, and the byte of padding after it                                      |
-| `one-way`, `other-way`   | a range, a fade in, a gain, a reversal and silence, in seconds, and the same five in another order: two files of one length                           |
-| `in-samples`             | a range, a fade out and silence before, in samples                                                                                                    |
-| `ties`                   | a range whose two times lie halfway between two samples, at 312.5 and at 387.5: each goes to the later                                                |
-| `fades`                  | a fade along a straight line over the whole sound and a fade out along a quarter of a sine, between a gain down and a gain up by a whole power of ten |
-| `stereo-of-six`          | `bs775_stereo` of six channels, whose sums pass full scale, brought under it by a gain and written as 24 bits: a left and a right, named              |
-| `mono-of-six`            | a range and `bs775_mono`, written as floating point: one channel, which the plain form is taken to name the centre                                    |
-| `mean-then-copy`         | two channels made one and that one made two                                                                                                           |
-| `append-gap`             | a range of one sound and another joined to it after a gap in seconds, of 16 bits and of floating point, written as floating point                     |
-| `append`                 | a sound of 16 bits joined to one of floating point with no gap, reversed and written as 24 bits                                                       |
+| Call                      | What it shows                                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as-read-24`              | 16 bits written as 24: the form that names its channels, with a mask of none                                                                          |
+| `as-read-floating`        | six named channels written as floating point, their mask kept                                                                                         |
+| `as-read-16-of-floating`  | floating point written as 16 bits: each sample rounded once                                                                                           |
+| `odd-24`                  | a range of 33 samples of one channel written as 24 bits: an odd count of bytes, and the byte of padding after it                                      |
+| `one-way`, `other-way`    | a range, a fade in, a gain, a reversal and silence, in seconds, and the same five in another order: two files of one length                           |
+| `in-samples`              | a range, a fade out and silence before, in samples                                                                                                    |
+| `ties`                    | a range whose two times lie halfway between two samples, at 312.5 and at 387.5: each goes to the later                                                |
+| `fades`                   | a fade along a straight line over the whole sound and a fade out along a quarter of a sine, between a gain down and a gain up by a whole power of ten |
+| `stereo-of-six`           | `bs775_stereo` of six channels, whose sums pass full scale, brought under it by a gain and written as 24 bits: a left and a right, named              |
+| `mono-of-six`             | a range and `bs775_mono`, written as floating point: one channel, which the plain form is taken to name the centre                                    |
+| `mean-then-copy`          | two channels made one and that one made two                                                                                                           |
+| `level-peak`              | the sample peak brought to −1 dBFS: the true peak of the file reads past full scale                                                                   |
+| `level-true-peak`         | the true peak brought to −1 dBTP                                                                                                                      |
+| `level-loudness`          | the loudness brought down to −23 LUFS                                                                                                                 |
+| `level-under-a-ceiling`   | the loudness brought to −14 LUFS under a ceiling of −1 dBTP the gain stays clear of                                                                   |
+| `level-held-by-a-ceiling` | a loudness of −2 LUFS that a ceiling of −1 dBTP keeps out of reach: the gain stops at the ceiling, and the target is not reached                      |
+| `level-then-fade`         | a range too short for a loudness, its peak held by a ceiling under what the target takes, and a fade after it: the file reads under the level         |
+| `append-gap`              | a range of one sound and another joined to it after a gap in seconds, of 16 bits and of floating point, written as floating point                     |
+| `append`                  | a sound of 16 bits joined to one of floating point with no gap, reversed and written as 24 bits                                                       |
