@@ -8,12 +8,17 @@ import { ranOutOfTime, type TimeLimit } from "../result"
 import { decodeSamples } from "../samples/decode"
 import type { Geometry, SampleStore, TakeSamples } from "../samples/sound"
 import { readWavHeader, readWavSamples, type WavHeader } from "../samples/wav"
-import { channelsOfLayout, channelsOfMask, layoutOfChannels, weightsOf, type ChannelName } from "./layouts"
+import {
+  channelsOfLayout,
+  channelsOfMask,
+  layoutOfChannels,
+  unnamedWeights,
+  weightsOf,
+  weightsOfSound,
+  type ChannelName,
+} from "./layouts"
 import type { AudioFailed, AudioKind, AudioNotRun, AudioStream } from "./schemas"
 import { pickStream, storeOf } from "./stream"
-
-/** The most channels of a sound that names no layout which are still weighed, each by 1. */
-const MAX_UNNAMED_CHANNELS = 2
 
 /** What a result says of streams ffprobe did not number as it lists them. */
 const NO_NUMBERS = "ffprobe numbered the streams of the file in no order that names one."
@@ -54,11 +59,6 @@ export type Heard<Taking extends Taker> = { reported: string[] } & (
   { stream: AudioStream; taker: Taking } | { stream?: undefined; failed: AudioFailed[]; notRun: AudioNotRun[] }
 )
 
-/** The weights of a sound whose layout nothing names: 1 for each of one or two channels, and none for more. */
-function unnamedWeights(channels: number): number[] | undefined {
-  return channels <= MAX_UNNAMED_CHANNELS ? new Array<number>(channels).fill(1) : undefined
-}
-
 /** What a result says of how a stream stores a sample, where the package knows. */
 function storedOf(store: SampleStore | undefined): Pick<AudioStream, "stored" | "bits"> {
   if (store === undefined) return {}
@@ -82,7 +82,7 @@ function unread(
 export function toldOfWav(header: WavHeader): { told: Told; stream: AudioStream } {
   const { rate, channels, store, mask, frames } = header
   const names: readonly ChannelName[] | undefined = mask === undefined ? undefined : channelsOfMask(mask, channels)
-  const weights = names === undefined ? unnamedWeights(channels) : weightsOf(names)
+  const weights = weightsOfSound(names, channels)
   const layout = names === undefined ? undefined : layoutOfChannels(names)
   const told: Told = {
     rate,

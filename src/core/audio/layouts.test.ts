@@ -6,7 +6,9 @@ import {
   channelsOfMask,
   layoutOfChannels,
   maskOfChannels,
+  unnamedWeights,
   weightsOf,
+  weightsOfSound,
   type ChannelName,
 } from "./layouts"
 
@@ -79,6 +81,17 @@ describe("the weights of the channels", () => {
     expect(weightsOf(["BL", "SL"])).toEqual([1, S])
     expect(weightsOf(["FL", "FR", "BL", "BR", "SR"])).toEqual([1, 1, 1, 1, S])
     expect(weightsOf(channelsOfMask(0x210, 2)!)).toEqual([1, S])
+  })
+
+  test("are 1 each for one or two channels that nothing names, and none for more", () => {
+    expect([1, 2, 3, 6, 8].map(unnamedWeights)).toEqual([[1], [1, 1], undefined, undefined, undefined])
+  })
+
+  test("of a sound go by its names where it names its channels, and as of channels nothing names otherwise", () => {
+    expect(weightsOfSound(["FL", "FR", "FC", "LFE", "BL", "BR"], 6)).toEqual([1, 1, 1, 0, S, S])
+    expect(weightsOfSound(["BL", "BR"], 2)).toEqual([S, S])
+    expect(weightsOfSound(undefined, 2)).toEqual([1, 1])
+    expect(weightsOfSound(undefined, 6)).toBeUndefined()
   })
 })
 
