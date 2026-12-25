@@ -24,5 +24,10 @@ src/core/audio/edit/fixtures/sounds/** binary
 src/core/audio/edit/fixtures/expected/** binary
 # What each operation must give of an edit fixture, written by the script that wrote the fixture.
 src/core/audio/edit/fixtures/cases.json linguist-generated
+# The sounds a call of the audio write is given and the sounds it must write: none of them is a line of text.
+src/core/audio/create/fixtures/sources/** binary
+src/core/audio/create/fixtures/expected/** binary
+# The calls of those, written by the script that wrote the fixtures.
+src/core/audio/create/fixtures/cases.json linguist-generated
 # What the audio read gives of a fixture, written by the script that wrote the fixture.
 src/core/audio/fixtures/expected/** linguist-generated
