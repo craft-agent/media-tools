@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import type { LoudnessMeasure } from "./loudness"
 import type { PlainMeasure } from "./plain"
-import { channelsOf, fullScaleOf, loudnessShaped, overallOf, peakOf, rmsOf, secondsOf, silenceOf } from "./shaped"
+import {
+  channelsOf,
+  fullScaleOf,
+  loudnessShaped,
+  overallOf,
+  peakOf,
+  rmsOf,
+  rmsOfMean,
+  secondsOf,
+  silenceOf,
+} from "./shaped"
 import type { TruePeak } from "./truepeak"
 
 /** Two channels of 4 frames: a square wave of a half on the left, and nothing on the right. */
@@ -62,6 +72,16 @@ describe("an RMS level", () => {
       rms: { absent },
     })
     expect(channelsOf(plain, truePeaks)[0]!.rms).toEqual({ absent })
+  })
+})
+
+test("an RMS level of a mean square says of one of 0 whether the samples are all 0", () => {
+  expect(rmsOfMean(0.25, false)).toEqual({ level: -6.02 })
+  expect(rmsOfMean(0, true)).toEqual({ absent: { level: "A mean square of 0 has no level." } })
+  expect(rmsOfMean(0, false)).toEqual({
+    absent: {
+      level: "The samples are so small that their squares are 0 as numbers, so their mean square has no level.",
+    },
   })
 })
 
