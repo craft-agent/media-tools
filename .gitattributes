@@ -19,5 +19,10 @@ src/core/samples/fixtures/written/*.f64 binary
 src/core/samples/fixtures/written/*.wav binary
 # The cases of those, written by the script that wrote the fixtures.
 src/core/samples/fixtures/written/cases.json linguist-generated
+# The sounds an operation is given and the sounds it must give, as raw 64-bit floats: none of them is a line of text.
+src/core/audio/edit/fixtures/sounds/** binary
+src/core/audio/edit/fixtures/expected/** binary
+# What each operation must give of an edit fixture, written by the script that wrote the fixture.
+src/core/audio/edit/fixtures/cases.json linguist-generated
 # What the audio read gives of a fixture, written by the script that wrote the fixture.
 src/core/audio/fixtures/expected/** linguist-generated
