@@ -39,10 +39,11 @@ describe("what the tools need of every build", () => {
         inputProtocols: ["file"],
         outputProtocols: ["pipe"],
         demuxers: DEMUXERS,
-        muxers: ["framecrc", "au"],
+        muxers: ["framecrc", "au", "rawvideo"],
         encoders: ["rawvideo", "pcm_s16le", "pcm_f64be"],
         filters: ["aresample"],
-        options: ["copyts", "autorotate", "enc_time_base", "fps_mode|vsync", "map_metadata"],
+        decodedCodecs: ["mjpeg", "gif", "webp"],
+        options: ["copyts", "autorotate", "enc_time_base", "fps_mode|vsync", "map_metadata", "auto_conversion_filters"],
       },
       { program: "rsvg-convert" },
     ])

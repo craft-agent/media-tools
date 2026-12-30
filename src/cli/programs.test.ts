@@ -31,7 +31,8 @@ function programs(argv: string[] = [], more: Partial<CliIo> = {}, directories: s
 
 /**
  * A fake of ffprobe or ffmpeg whose build holds all the tools need of it: it says a version, and lists the
- * protocols, the formats, the encoders, the filters and the options as a build of FFmpeg 8 lays them out.
+ * protocols, the formats, the encoders, the filters, the codecs and the options as a build of FFmpeg 8 lays them
+ * out.
  */
 function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): string {
   const need = NEEDS.find(({ program }) => program === name)!
@@ -62,6 +63,14 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
         .map((one) => ` .. ${one} A->A a filter\n`)
         .join(""),
   )
+  const codecs = "Codecs:\n D..... = Decoding supported\n .E.... = Encoding supported\n -------\n"
+  writeFileSync(
+    join(lists, "codecs"),
+    codecs +
+      needed(need, "decodedCodecs")
+        .map((one) => ` D.V... ${one.padEnd(20)} a codec\n`)
+        .join(""),
+  )
   const usage = `usage: ${name} [options] [[infile options] -i infile]... {[outfile options] outfile}...\n`
   writeFileSync(
     join(lists, "h"),
@@ -74,7 +83,7 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
   return fakeProgram(
     dir,
     name,
-    `case "$2" in -version|-protocols|-demuxers|-muxers|-encoders|-filters|-h) /bin/cat "${lists}/\${2#-}" ;; *) exit 1 ;; esac`,
+    `case "$2" in -version|-protocols|-demuxers|-muxers|-encoders|-filters|-codecs|-h) /bin/cat "${lists}/\${2#-}" ;; *) exit 1 ;; esac`,
   )
 }
 

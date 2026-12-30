@@ -17,6 +17,7 @@ import {
 } from "../result"
 import type { ToolContext } from "../tool"
 import { measureAlpha } from "./alpha"
+import { WHY_NOT, isImageKind } from "./kinds"
 import { colorLists, measureColors, type ColorMeasures } from "./measures"
 import { readImagePixels } from "./pixels"
 import {
@@ -24,7 +25,6 @@ import {
   IMAGE_KINDS,
   NO_PIXELS_NOTE,
   PACKAGE_NOTE,
-  type ImageKind,
   type ImagePixels,
   type ImageReadInput,
   type ImageReadOutput,
@@ -33,17 +33,6 @@ import { thresholdsOf } from "./thresholds"
 
 /** The note of a result, by what decoded the pixels it measured. */
 const NOTES: Readonly<Record<ImagePixels["decoded_by"], string>> = { package: PACKAGE_NOTE, ffmpeg: DECODER_NOTE }
-
-/** What the refusal of a kind adds, where why it is not measured is the kind's own. */
-const WHY_NOT: Readonly<Partial<Record<Kind, string>>> = {
-  ico: " An ICO holds a set of images, and the read measures a file that is one picture.",
-  svg: " An SVG has no pixels until it is drawn.",
-}
-
-/** Whether the read measures the pixels of a kind. */
-function isImageKind(kind: Kind): kind is ImageKind {
-  return (IMAGE_KINDS as readonly Kind[]).includes(kind)
-}
 
 /** The refusal of a file of a kind the read does not measure. */
 function unmeasured(kind: Kind): ToolError {

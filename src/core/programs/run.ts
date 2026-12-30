@@ -173,20 +173,29 @@ function draws(one: ProgramRun): one is DrawRun {
 type Laid = { need: Need; files: readonly JudgedFile[]; args: readonly string[] }
 
 /**
- * Lays a run out. For ffprobe and ffmpeg the need gains what the inputs need of the build, the protocol an input
- * is opened by and each demuxer an input names, and the arguments come from the same inputs.
+ * What a run of ffprobe or of ffmpeg needs of the build: what the run names, and for one with inputs the protocol
+ * an input is opened by and each demuxer an input names.
+ */
+export function needOf(need: ListedRun["need"], demuxers: readonly Demuxer[]): Need {
+  if (demuxers.length === 0) return need
+  return {
+    ...need,
+    inputProtocols: [...new Set([...(need.inputProtocols ?? []), INPUT_PROTOCOL])],
+    demuxers: [...new Set([...(need.demuxers ?? []), ...demuxers])],
+  }
+}
+
+/**
+ * Lays a run out. For ffprobe and ffmpeg the need gains what the inputs need of the build, as {@link needOf} has
+ * it, and the arguments come from the same inputs.
  */
 function lay(one: ProgramRun): Laid {
   if (draws(one)) return { need: one.need, files: [one.file], args: [...own(one.options), descriptorPath(0)] }
   const inputs = [...(one.inputs ?? [])]
-  const need: Need =
-    inputs.length === 0
-      ? one.need
-      : {
-          ...one.need,
-          inputProtocols: [...new Set([...(one.need.inputProtocols ?? []), INPUT_PROTOCOL])],
-          demuxers: [...new Set([...(one.need.demuxers ?? []), ...inputs.map(({ demuxer }) => demuxer)])],
-        }
+  const need = needOf(
+    one.need,
+    inputs.map(({ demuxer }) => demuxer),
+  )
   const args = [
     ...START[one.need.program],
     ...own(one.options),

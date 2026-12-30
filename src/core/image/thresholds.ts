@@ -45,6 +45,11 @@ function answer(name: ThresholdName, given: number, taken: Taken, of?: string): 
   }
 }
 
+/** The answer to a threshold on the bytes a file takes. */
+export function sizeAnswer(given: number, sizeBytes: number): ImageThreshold {
+  return answer("max_size_bytes", given, sizeBytes)
+}
+
 /** The least of a box's four margins. */
 const leastMargin = ({ margins: { left, top, right, bottom } }: ImageBox) => Math.min(left, top, right, bottom)
 
@@ -103,7 +108,7 @@ function contrastAnswers({ backdrops = [], min_contrast }: ImageReadInput, measu
 export function thresholdsOf(args: ImageReadInput, measured: Measured): ImageThreshold[] | undefined {
   const { max_size_bytes } = args
   const answers = [
-    ...(max_size_bytes === undefined ? [] : [answer("max_size_bytes", max_size_bytes, measured.size_bytes)]),
+    ...(max_size_bytes === undefined ? [] : [sizeAnswer(max_size_bytes, measured.size_bytes)]),
     ...boxAnswers(args, measured),
     ...keyColorAnswers(args, measured),
     ...paletteAnswers(args, measured),

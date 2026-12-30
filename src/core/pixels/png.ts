@@ -154,6 +154,25 @@ function pixelsOf(file: Uint8Array, header: PngHeader): Uint8Array {
   return picture.data
 }
 
+/** What a read of a PNG threw, as the caller is told it: a file that does not fit itself is refused. */
+function told(error: unknown): unknown {
+  if (error instanceof PictureError) return refused(error.message)
+  if (error instanceof EndOfFile) return refused("The file became shorter while it was read.")
+  return error
+}
+
+/**
+ * Reads what the header of a PNG says, and none of its pixels. A header that does not fit its file is refused as the
+ * read of the pixels refuses it.
+ */
+export async function readPngHeader(source: ByteSource, signal?: AbortSignal): Promise<PngHeader> {
+  try {
+    return await readPng(source, signal)
+  } catch (error) {
+    throw told(error)
+  }
+}
+
 /**
  * Reads the pixels of a PNG, with no program: of every color type and depth the format has, in one pass or in
  * seven, as 8-bit RGBA. Of an animated PNG it reads the still picture. A file larger than a read holds is refused
@@ -185,8 +204,6 @@ export async function readPngPixels(source: ByteSource, signal?: AbortSignal): P
       frames: header.frames,
     }
   } catch (error) {
-    if (error instanceof PictureError) throw refused(error.message)
-    if (error instanceof EndOfFile) throw refused("The file became shorter while it was read.")
-    throw error
+    throw told(error)
   }
 }
