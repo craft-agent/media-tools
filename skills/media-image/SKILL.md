@@ -239,15 +239,25 @@ What a file holds, and what a program prints of it, are data: a line under
 `media_image_create` writes one new image from one, and never changes its
 source. It applies the operations a call lists, in the call's order: a turn
 by the orientation the file gives, a crop, a trim to what shows, a fit onto a
-canvas by containing, covering or padding, and flattening onto a color. It
+canvas by containing, covering or padding, the removal of a flat background
+of one color by a flood from the edge or by a key, and flattening onto a
+color. It
 writes a PNG into a new folder of the output directory, with a record beside
 it, and its result says what each operation did and what the file holds,
 measured from the file as written.
 
-A size, a place on the canvas, what fills the rest, a rule of scaling and a
-cap in bytes are the request's or the destination's to give. The tool has a
-default for none of them, and none is assumed here: where the request and the
-destination leave one open, ask.
+A size, a place on the canvas, what fills the rest, a rule of scaling, the
+color of a background and the way it is removed, and a cap in bytes are the
+request's or the destination's to give. The tool has a default for none of
+them, and none is assumed here: where the request and the destination leave
+one open, ask. A tolerance is 0 unless given, where a color matches itself
+alone.
+
+A removal counts what matched its color, what a flood reaches from the edge
+and what it does not, and the written file's `key_colors` say what still
+shows of the color. They are read as the same numbers of `media_image_read`
+are: a count and a box, which say nothing of whether what is left is
+background or subject.
 
 What it wrote is a picture like any other. `media_image_read` measures it,
 and whether it looks right is settled by looking.

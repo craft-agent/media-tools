@@ -134,7 +134,7 @@ write is not.
 | Tool                 | What it does                                                                                                                                       | Class |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | `media_image_read`   | `measure`: what a picture's pixels count: its alpha, where its content sits, its colors, what is left of a key color, how far it is from a palette | read  |
-| `media_image_create` | writes a new image from one: turned, cropped, trimmed, fitted onto a canvas or flattened, as a PNG                                                 | add   |
+| `media_image_create` | writes a new image from one: turned, cropped, trimmed, fitted onto a canvas, cut out of a flat background or flattened, as a PNG                   | add   |
 
 `measure` reads every pixel of one PNG, JPEG, GIF or WebP as 8-bit RGBA, with
 alpha not multiplied in, and counts. An ICO holds a set of images and an SVG
@@ -237,6 +237,7 @@ built in: a trim before a fit and a fit before a trim are two pictures.
 | `crop`    | keeps a box, which must lie inside the picture at that step                                                    | `x`, `y`, `width`, `height`                                                      |
 | `trim`    | keeps the box around every pixel that is not fully transparent, or of at least an alpha                        | `alpha_at_least`, 1 unless given                                                 |
 | `fit`     | gives a canvas of a size, with the picture contained in it, covering it or padded into it                      | `mode`, `width`, `height`, `place`, and `fill` and `rule` where its mode uses it |
+| `remove`  | makes a flat background of one color fully transparent, by a flood from the picture's edge or by a key         | `color`, `by`, and `tolerance`, 0 unless given                                   |
 | `flatten` | lays every pixel over one opaque color                                                                         | `color`                                                                          |
 
 - A picture is written as stored unless the call lists `turn`. The
@@ -259,6 +260,18 @@ built in: a trim before a fit and a fit before a trim are two pictures.
   `catmull_rom` and `mitchell` are the two cubics in common use, the first
   the sharper. A field an operation does not use is refused, as is one it
   needs and lacks.
+- A `remove` takes the `color` of the background as `#rrggbb`. A pixel
+  matches it where it shows and no channel differs from it by more than the
+  `tolerance`. By `flood` the pixels that match and are reached from the
+  picture's edge are removed: the flood starts at every pixel of the edge and
+  goes from a pixel to the four beside it, through pixels that match and
+  through fully transparent ones, so a pocket of the color that the subject
+  encloses stays, and a second removal reaches what a first one uncovered. By
+  `key` every pixel that matches is removed, wherever it lies. A removed
+  pixel is fully transparent and holds no color. No edge is eaten into and
+  nothing is made partly transparent, so what is left of the color at an edge
+  is there to be counted. Neither way is a default, and the color is the
+  call's to give: none is taken from a corner of the picture.
 - The arithmetic is the package's own, on the stored values: no color
   profile and no gamma is applied, color is weighed by alpha where a picture
   is scaled, and a value is rounded once. From the same pixels the same call
@@ -282,10 +295,18 @@ call makes a second folder.
   after it. A `trim` gives the `box` it kept. A `fit` gives the size the
   picture was `scaled` to with `scale_x` and `scale_y`, where it lies (`x`,
   `y`), what was `filled` of the canvas on each side, and what of the picture
-  lies `outside` it on each side and was cut.
+  lies `outside` it on each side and was cut. A `remove` gives the pixels
+  that `matched`, those of them a flood `reached` from the edge and those it
+  did not (`unreached`, with `unreached_box` around them), whichever way it
+  removed by, and how many it `removed`: a key removes the first count and a
+  flood the second, so the third is how the two differ.
 - `files` gives of the one file its `kind`, told from its bytes, its size in
   pixels and in bytes, how it is `stored` and its `alpha` as the read counts
-  it, all taken from the file as written.
+  it, all taken from the file as written. Where the call removes a
+  background, `key_colors` gives what is left in the file of each color a
+  removal named, as the read counts a key color: the pixels that show and
+  match it, with the box around them and where the first are. At most 50
+  places are given of each, and `cut` counts the rest.
 - `max_size_bytes` is a cap the result answers under `thresholds`, with the
   file's size beside it. Nothing is cropped, scaled or dropped to meet it,
   and a file over the cap is written all the same.

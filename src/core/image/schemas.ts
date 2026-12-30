@@ -104,7 +104,10 @@ export const NO_PIXELS_NOTE =
 const colorGiven = z.string().regex(HEX_COLOR, "is no color written as #rrggbb")
 
 /** The most two colors may differ by in a channel and still match. */
-const tolerance = z.int().min(0).max(CHANNEL_MAX)
+export const tolerance = z.int().min(0).max(CHANNEL_MAX)
+
+/** The tolerance where a call gives none: a color matches itself alone. */
+export const EXACT_TOLERANCE = 0
 
 /** The arguments of the image read; no argument names where a file goes, and none is a program's option. */
 export const imageReadInput = z.strictObject({

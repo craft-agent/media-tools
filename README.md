@@ -58,8 +58,8 @@ Each media toolset comes with a skill that tells an agent how to use its tools.
 - **Image** (`image`): measures the pixels of a picture: how much of it is
   transparent, where its content sits, which colors it holds, what is left
   of a key color and how far it is from a palette. It also writes a new
-  image from one: turned, cropped, trimmed, fitted onto a canvas or
-  flattened. Its skill is `media-image`.
+  image from one: turned, cropped, trimmed, fitted onto a canvas, cut out of
+  a flat background or flattened. Its skill is `media-image`.
 - **Audio** (`audio`): measures the samples of a sound: its loudness and its
   range, its peaks and levels, its samples at full scale and its silence. Its
   skill is `media-audio`.

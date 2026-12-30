@@ -6,6 +6,7 @@ import type { Rgba } from "../../pixels/rgba"
 import type { Box } from "../box"
 import type { FitMapping, FitMode, Place } from "./fit"
 import { EditRefusal } from "./refusal"
+import type { RemovalCounts, RemovalWay } from "./remove"
 import type { ScaleRule, WeighingRule } from "./weights"
 
 /** A case that gives pixels: the name they are kept under, and their size. */
@@ -37,6 +38,13 @@ export type Cases = {
   crop: (Kept & { source: string; box: Box })[]
   trim: (Kept & { source: string; at_least: number; box: Box })[]
   flatten: (Kept & { source: string; color: string })[]
+  remove: (Kept & {
+    source: string
+    after?: string
+    color: string
+    tolerance: number
+    by: RemovalWay
+  } & RemovalCounts)[]
 }
 
 /** The bytes of a file whose path is given from this directory. */

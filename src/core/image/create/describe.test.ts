@@ -17,6 +17,7 @@ const EVERY: ImageCreateInput["operations"] = [
   { op: "fit", mode: "contain", ...CANVAS, fill: "transparent", rule: "catmull_rom" },
   { op: "fit", mode: "cover", ...CANVAS, rule: "box" },
   { op: "fit", mode: "pad", ...CANVAS, fill: "#FFFFFF" },
+  { op: "remove", color: "#10C840", by: "flood" },
   { op: "flatten", color: "#FFFFFF" },
 ]
 
@@ -53,8 +54,8 @@ describe("what a person is shown of a call", () => {
     expect(factOf(call, "Operations")).toEqual({
       text: "{count}: {list}",
       values: {
-        count: 7,
-        list: "turn, crop (2, 1, 5x4), trim (1), fit (contain, 512x512, middle, transparent, catmull_rom), fit (cover, 512x512, middle, box), fit (pad, 512x512, middle, #ffffff), flatten (#ffffff)",
+        count: 8,
+        list: "turn, crop (2, 1, 5x4), trim (1), fit (contain, 512x512, middle, transparent, catmull_rom), fit (cover, 512x512, middle, box), fit (pad, 512x512, middle, #ffffff), remove (#10c840, 0, flood), flatten (#ffffff)",
       },
     })
   })
