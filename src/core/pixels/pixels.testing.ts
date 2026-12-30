@@ -1,11 +1,12 @@
 import { Buffer } from "node:buffer"
-import { readdirSync, readFileSync } from "node:fs"
+import { readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { deflateSync } from "node:zlib"
 import { latin1 } from "../file/bytes"
 import { NEWEST, be, bytesOf, type RecordedBuild } from "../file/file.testing"
 import { PNG_SIGNATURE } from "../file/tell/signatures"
-import { fakeBuild } from "../programs/programs.testing"
+import { fakeBuild, printed } from "../programs/programs.testing"
 import { layoutOf, type FrameLayout, type FrameWords } from "./frame/layouts"
 import { chunksOf } from "./png/chunks"
 import { crc32 } from "./png/crc"
@@ -111,6 +112,28 @@ export type FakeFrame = {
 export function fakeFrame(bin: string, name: string, how: FakeFrame = {}): void {
   if (how.probe !== false) fakeBuild(bin, "ffprobe", NEWEST, how.probe ?? printing(frameProbePath(name, how.build)))
   if (how.decode !== false) fakeBuild(bin, "ffmpeg", NEWEST, how.decode ?? printing(framePlanesPath(name)))
+}
+
+/** What a fake of a build of ffmpeg is left without: one name of one of its lists, by the list's kept file. */
+export type Without = { list: "demuxers" | "muxers" | "encoders" | "codecs" | "filters" | "options"; name: string }
+
+/** Has the fake of the newest build of ffmpeg in `bin` give one of its lists without the lines that name `name`. */
+export function leaveOut(bin: string, { list, name }: Without): void {
+  const shortened = join(bin, `${list}.txt`)
+  const kept = printed(NEWEST, list)
+    .split("\n")
+    .filter((line) => !line.split(/\s+/).includes(name))
+  writeFileSync(shortened, kept.join("\n"))
+  const script = join(bin, "ffmpeg")
+  // The options of a program are what its long help names, and every other list has an argument of its own.
+  const asked = list === "options" ? "-h" : `-${list}`
+  const listing = `if [ "$2" = "${asked}" ]; then /bin/cat "${shortened}"; exit 0; fi`
+  writeFileSync(script, readFileSync(script, "utf8").replace("#!/bin/sh\n", `#!/bin/sh\n${listing}\n`))
+}
+
+/** The line of shell of a fake of ffmpeg that writes one file for a run that encodes, and another for any other. */
+export function encodeOrDecode(encoded: string, decoded: string): string {
+  return `case "$*" in *"-c:v libwebp"*|*"-c:v mjpeg"*) ${encoded} ;; *) ${decoded} ;; esac`
 }
 
 /** A PNG of 8-bit RGBA that holds these pixels, each row with no filter. */

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { delimiter, join } from "node:path"
 import { fakeBuild, fakeProgram, makePlace, type Place } from "../core/programs/programs.testing"
-import { needed } from "../core/programs/needs"
-import { NEEDS } from "../core/programs/report"
+import { needed, type NeedKind } from "../core/programs/needs"
+import { NEEDS, NEEDS_OF_SOME } from "../core/programs/report"
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE, type CliIo } from "./cli"
 import { PROFILE, cli } from "./testing"
 
@@ -30,12 +30,13 @@ function programs(argv: string[] = [], more: Partial<CliIo> = {}, directories: s
 }
 
 /**
- * A fake of ffprobe or ffmpeg whose build holds all the tools need of it: it says a version, and lists the
- * protocols, the formats, the encoders, the filters, the codecs and the options as a build of FFmpeg 8 lays them
- * out.
+ * A fake of ffprobe or ffmpeg whose build holds all the tools need of it, and what one kind of call alone needs,
+ * less the names `without` holds: it says a version, and lists the protocols, the formats, the encoders, the
+ * filters, the codecs and the options as a build of FFmpeg 8 lays them out.
  */
-function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): string {
-  const need = NEEDS.find(({ program }) => program === name)!
+function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1", without: string[] = []): string {
+  const all = [...NEEDS, ...NEEDS_OF_SOME.map((some) => some.need)].filter(({ program }) => program === name)
+  const build = (kind: NeedKind) => all.flatMap((one) => needed(one, kind)).filter((item) => !without.includes(item))
   const lists = join(dir, `${name}-lists`)
   mkdirSync(lists, { recursive: true })
   writeFileSync(join(lists, "version"), `${name} version ${version} Copyright (c) the FFmpeg developers\n`)
@@ -45,13 +46,13 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
   )
   const formats = "Formats:\n D.. = Demuxing supported\n .E. = Muxing supported\n ..d = Is a device\n ---\n"
   const format = (flags: string) => (one: string) => ` ${flags} ${one.padEnd(15)} a format\n`
-  writeFileSync(join(lists, "demuxers"), formats + needed(need, "demuxers").map(format("D  ")).join(""))
-  writeFileSync(join(lists, "muxers"), formats + needed(need, "muxers").map(format(" E ")).join(""))
+  writeFileSync(join(lists, "demuxers"), formats + build("demuxers").map(format("D  ")).join(""))
+  writeFileSync(join(lists, "muxers"), formats + build("muxers").map(format(" E ")).join(""))
   const encoders = "Encoders:\n V..... = Video\n A..... = Audio\n ------\n"
   writeFileSync(
     join(lists, "encoders"),
     encoders +
-      needed(need, "encoders")
+      build("encoders")
         .map((one) => ` V....D ${one} a codec\n`)
         .join(""),
   )
@@ -59,7 +60,7 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
   writeFileSync(
     join(lists, "filters"),
     filters +
-      needed(need, "filters")
+      build("filters")
         .map((one) => ` .. ${one} A->A a filter\n`)
         .join(""),
   )
@@ -67,7 +68,7 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
   writeFileSync(
     join(lists, "codecs"),
     codecs +
-      needed(need, "decodedCodecs")
+      build("decodedCodecs")
         .map((one) => ` D.V... ${one.padEnd(20)} a codec\n`)
         .join(""),
   )
@@ -75,7 +76,7 @@ function wholeBuild(dir: string, name: "ffprobe" | "ffmpeg", version = "9.1"): s
   writeFileSync(
     join(lists, "h"),
     usage +
-      needed(need, "options")
+      build("options")
         // Of an option that goes by two names this build has the first.
         .map((one) => `-${one.split("|")[0]}[:<stream_spec>]  an option\n`)
         .join(""),
@@ -124,6 +125,30 @@ describe("programs", () => {
     expect(run.stdout.split("\n")[0]).toBe(
       `ffprobe: 7.1.6-0+deb13u1, at ${ffprobe}. Its build lacks demuxer mp3, demuxer ogg, demuxer apng, demuxer jpeg_pipe, demuxer gif, demuxer webp_pipe, demuxer ico.`,
     )
+  })
+
+  test.each<[said: string, version: string, without: string[], after: string, code: number]>([
+    [
+      "that a build writes no WebP, and ends with 0",
+      "8.1.2",
+      ["libwebp"],
+      "It writes no WebP: its build lacks encoder libwebp.",
+      EXIT_OK,
+    ],
+    [
+      "that a build writes no WebP after what it lacks, and ends with 1",
+      "7.1.6",
+      ["ico", "libwebp"],
+      "Its build lacks demuxer ico. It writes no WebP: its build lacks encoder libwebp.",
+      EXIT_FAILED,
+    ],
+  ])("says %s", async (_, version, without, after, code) => {
+    wholeBuild(place.bin, "ffprobe")
+    const ffmpeg = wholeBuild(place.bin, "ffmpeg", version, without)
+    rsvg(place.bin)
+    const run = await programs()
+    expect(run.stdout.split("\n")[1]).toBe(`ffmpeg: ${version}, at ${ffmpeg}. ${after}`)
+    expect(run).toMatchObject({ code, stderr: "" })
   })
 
   test("says which file is started when a program was found by a link, and when a setting named it", async () => {

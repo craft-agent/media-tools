@@ -17,19 +17,27 @@ function* piecesOf(bytes: Uint8Array): Generator<Uint8Array> {
 }
 
 /**
- * The runtime's `zlib` at its strongest level. The rows are handed to it piece by piece and compressed off the
- * runtime's loop: those of a large picture take it tens of seconds, and a call that is cancelled, or whose time
+ * The runtime's `zlib` at a level. The rows are handed to it piece by piece and compressed off the runtime's loop:
+ * those of a large picture take its strongest level tens of seconds, and a call that is cancelled, or whose time
  * has passed, stops it between two pieces and waits for none of the rest.
  */
-export const strongest: Compress = async (rows, signal) => {
-  const parts: Uint8Array[] = []
-  await pipeline(
-    piecesOf(rows),
-    createDeflate({ level: constants.Z_BEST_COMPRESSION }),
-    async (compressed: AsyncIterable<Uint8Array>) => {
-      for await (const part of compressed) parts.push(part)
-    },
-    { signal },
-  )
-  return Buffer.concat(parts)
+function atLevel(level: number): Compress {
+  return async (rows, signal) => {
+    const parts: Uint8Array[] = []
+    await pipeline(
+      piecesOf(rows),
+      createDeflate({ level }),
+      async (compressed: AsyncIterable<Uint8Array>) => {
+        for await (const part of compressed) parts.push(part)
+      },
+      { signal },
+    )
+    return Buffer.concat(parts)
+  }
 }
+
+/** The runtime's `zlib` at its strongest level, for a file that is kept. */
+export const strongest: Compress = atLevel(constants.Z_BEST_COMPRESSION)
+
+/** The runtime's `zlib` at its level of best speed, for a file that nobody keeps. */
+export const fastest: Compress = atLevel(constants.Z_BEST_SPEED)

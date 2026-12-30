@@ -31,7 +31,7 @@ const report = (needs?: readonly Need[], directories?: string[]) =>
   reportPrograms(createPrograms(contextOf(place, directories)), needs)
 
 describe("what the tools need of every build", () => {
-  test("is to read each kind of file as a local file, and of ffmpeg to give what it decodes", () => {
+  test("is to read each kind of file as a local file, and of ffmpeg to give what it decodes and writes", () => {
     expect(NEEDS).toEqual([
       { program: "ffprobe", inputProtocols: ["file"], demuxers: DEMUXERS },
       {
@@ -39,11 +39,19 @@ describe("what the tools need of every build", () => {
         inputProtocols: ["file"],
         outputProtocols: ["pipe"],
         demuxers: DEMUXERS,
-        muxers: ["framecrc", "au", "rawvideo"],
-        encoders: ["rawvideo", "pcm_s16le", "pcm_f64be"],
-        filters: ["aresample"],
-        decodedCodecs: ["mjpeg", "gif", "webp"],
-        options: ["copyts", "autorotate", "enc_time_base", "fps_mode|vsync", "map_metadata", "auto_conversion_filters"],
+        muxers: ["framecrc", "au", "rawvideo", "webp", "mjpeg"],
+        encoders: ["rawvideo", "pcm_s16le", "pcm_f64be", "mjpeg"],
+        filters: ["aresample", "scale"],
+        decodedCodecs: ["mjpeg", "gif", "webp", "png"],
+        options: [
+          "copyts",
+          "autorotate",
+          "enc_time_base",
+          "fps_mode|vsync",
+          "map_metadata",
+          "auto_conversion_filters",
+          "bitexact",
+        ],
       },
       { program: "rsvg-convert" },
     ])
@@ -83,6 +91,7 @@ describe("what a person is told of the programs", () => {
         name: program.name,
         missing: "path",
         lacks: [],
+        lacksOfSome: [],
         trouble: `${program.name} is in no directory of PATH that is searched. A person installs it, or names it with the ${program.name.replace("-", "_")}_path setting.`,
       })
     }
@@ -96,11 +105,55 @@ describe("what a person is told of the programs", () => {
       ok: true,
       unsearched: [],
       programs: [
-        { name: "ffprobe", found: { path: ffprobe, file: ffprobe, from: "path" }, version: VERSION, lacks: [] },
-        { name: "ffmpeg", found: { path: ffmpeg, file: ffmpeg, from: "path" }, version: VERSION, lacks: [] },
-        { name: "rsvg-convert", found: { path: rsvg, file: rsvg, from: "path" }, version: "2.60.0", lacks: [] },
+        {
+          name: "ffprobe",
+          found: { path: ffprobe, file: ffprobe, from: "path" },
+          version: VERSION,
+          lacks: [],
+          lacksOfSome: [],
+        },
+        {
+          name: "ffmpeg",
+          found: { path: ffmpeg, file: ffmpeg, from: "path" },
+          version: VERSION,
+          lacks: [],
+          lacksOfSome: [],
+        },
+        {
+          name: "rsvg-convert",
+          found: { path: rsvg, file: rsvg, from: "path" },
+          version: "2.60.0",
+          lacks: [],
+          lacksOfSome: [],
+        },
       ],
     })
+  })
+
+  test("is that a build writes no WebP, where it lacks the encoder, which is no lack", async () => {
+    fakeBuild(place.bin, "ffmpeg", "ffmpeg-8.1.2")
+    const told = await report([{ program: "ffmpeg", outputProtocols: ["pipe"], muxers: ["mjpeg"] }])
+    expect(told.ok).toBe(true)
+    expect(told.programs[0]).toMatchObject({
+      lacks: [],
+      lacksOfSome: [{ lacks: ["encoder libwebp"], without: "It writes no WebP" }],
+    })
+    expect(told.programs[0]!.trouble).toBeUndefined()
+  })
+
+  test("is nothing of a WebP where a build has the encoder", async () => {
+    fakeBuild(place.bin, "ffmpeg", "ffmpeg-9.1")
+    const [ffmpeg] = (await report([{ program: "ffmpeg", muxers: ["webp"] }])).programs
+    expect(ffmpeg).toMatchObject({ lacks: [], lacksOfSome: [] })
+  })
+
+  test("is nothing of a WebP of a program that does not answer, whatever it does answer", async () => {
+    const lists = 'echo "Encoders:"; echo " ------"'
+    const script = `case "$2" in -version) echo "ffmpeg version 9.9.9 Copyright" ;; -encoders) ${lists} ;; *) exit 1 ;; esac`
+    fakeProgram(place.bin, "ffmpeg", script)
+    const [ffmpeg] = (await report([{ program: "ffmpeg", outputProtocols: ["pipe"] }])).programs
+    expect(ffmpeg).toMatchObject({ version: "9.9.9", lacksOfSome: [] })
+    expect(ffmpeg!.trouble).toStartWith("ffmpeg was found and did not answer.")
   })
 
   test("is what a build lacks of what the tools need, by name", async () => {
@@ -130,11 +183,17 @@ describe("what a person is told of the programs", () => {
     const programs = (options: Record<string, string>) =>
       reportPrograms(createPrograms(contextOf(place, [], options)), [{ program: "rsvg-convert" }])
     expect((await programs({ rsvg_convert_path: named })).programs).toEqual([
-      { name: "rsvg-convert", found: { path: named, file: named, from: "setting" }, version: "2.60.0", lacks: [] },
+      {
+        name: "rsvg-convert",
+        found: { path: named, file: named, from: "setting" },
+        version: "2.60.0",
+        lacks: [],
+        lacksOfSome: [],
+      },
     ])
     const trouble = "The rsvg_convert_path setting names no program that can be run."
     expect((await programs({ rsvg_convert_path: join(place.root, "absent") })).programs).toEqual([
-      { name: "rsvg-convert", missing: "setting", lacks: [], trouble },
+      { name: "rsvg-convert", missing: "setting", lacks: [], lacksOfSome: [], trouble },
     ])
   })
 

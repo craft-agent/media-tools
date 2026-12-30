@@ -209,7 +209,11 @@ function checkCommand(work) {
   if (PROGRAMS.some((name) => lines.some((line) => line.startsWith(`${name}: not found.`)))) {
     throw new NotRun("a program was not found; see the lines above.")
   }
-  check("programs ends with 0 when every program is found and lacks nothing", said.status === 0, said.stderr)
+  check(
+    "programs ends with 0 when every program is found and lacks nothing every call needs",
+    said.status === 0,
+    said.stderr,
+  )
   for (const name of PROGRAMS) {
     const line = lines.find((one) => one.startsWith(`${name}: `)) ?? ""
     const told = line.slice(`${name}: `.length)

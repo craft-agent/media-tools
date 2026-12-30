@@ -9,8 +9,10 @@ Encoders:
  .....D = Supports direct rendering method 1
  ------
  V....D libx264              libx264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 (codec h264)
+ VFS..D mjpeg                MJPEG (Motion JPEG)
  VF...D png                  PNG (Portable Network Graphics) image
  VF...D rawvideo             raw video
+ V....D libwebp              libwebp WebP image (codec webp)
  A....D aac                  AAC (Advanced Audio Coding)
  A....D pcm_f64be            PCM 64-bit floating point big-endian
  A....D pcm_s16le            PCM signed 16-bit little-endian

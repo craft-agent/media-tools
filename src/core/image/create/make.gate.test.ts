@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { Buffer } from "node:buffer"
-import { readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
 import { deflateSync } from "node:zlib"
 import { gateRefusal } from "../../../entry/gate"
 import { NEWEST, be, bytesOf, fixture, putBytes } from "../../file/file.testing"
 import * as judged from "../../judged"
-import { chunk, fakeFrame, framePicture, png } from "../../pixels/pixels.testing"
-import { fakeBuild, printed, runsOf } from "../../programs/programs.testing"
+import { chunk, fakeFrame, framePicture, leaveOut, png, type Without } from "../../pixels/pixels.testing"
+import { fakeBuild, runsOf } from "../../programs/programs.testing"
 import type { ToolContext } from "../../tool"
 import { imageCreate } from "../create"
 import { folders, makeCreatePlace, putSource, refusal, type CreatePlace } from "./create.testing"
@@ -41,15 +39,9 @@ function putSized(width: number, height: number): string {
 }
 
 /** A fake of ffmpeg one of whose lists holds no line that names `what`. */
-function fakeWithout(list: "muxers" | "codecs", what: string): void {
-  const script = fakeBuild(place.bin, "ffmpeg", NEWEST)
-  const shortened = join(place.bin, `${list}.txt`)
-  const kept = printed(NEWEST, list)
-    .split("\n")
-    .filter((line) => !line.includes(what))
-  writeFileSync(shortened, kept.join("\n"))
-  const listing = `if [ "$2" = "-${list}" ]; then /bin/cat "${shortened}"; exit 0; fi`
-  writeFileSync(script, readFileSync(script, "utf8").replace("#!/bin/sh\n", `#!/bin/sh\n${listing}\n`))
+function fakeWithout(list: Without["list"], what: string): void {
+  fakeBuild(place.bin, "ffmpeg", NEWEST)
+  leaveOut(place.bin, { list, name: what })
 }
 
 /** What a call is refused with whose build of ffmpeg lacks what is named. */

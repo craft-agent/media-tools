@@ -11,6 +11,7 @@ import {
   messagesOf,
   programNotRun,
   ranOutOfTime,
+  reportedDetails,
   startTimeLimit,
   type Cut,
 } from "./result"
@@ -65,6 +66,24 @@ describe("the limit of a list", () => {
     expect(capped([1, 2, 3, 4, 5], 2, "streams", counts)).toEqual([1, 2])
     expect(capped([1, 2], 2, "images", counts)).toEqual([1, 2])
     expect(counts).toEqual({ streams: 3 })
+  })
+})
+
+describe("what an error carries of the lines a program said", () => {
+  /** This many lines, each with its number. */
+  const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index}`)
+
+  test("is nothing where the program said nothing", () => {
+    expect(reportedDetails([])).toEqual({})
+  })
+
+  test("is every line, with nothing counted, where they are within the limit of a list", () => {
+    expect(reportedDetails(lines(2))).toStrictEqual({ reported: ["line 0", "line 1"] })
+    expect(reportedDetails(lines(50))).toStrictEqual({ reported: lines(50) })
+  })
+
+  test("is the first lines of a list, with those left out counted", () => {
+    expect(reportedDetails(lines(60))).toStrictEqual({ reported: lines(50), cut: { reported: 10 } })
   })
 })
 

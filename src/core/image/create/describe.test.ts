@@ -21,6 +21,55 @@ const EVERY: ImageCreateInput["operations"] = [
   { op: "flatten", color: "#FFFFFF" },
 ]
 
+/** The cap a range of the calls is searched under. */
+const CAP = { max_size_bytes: 1_000 }
+
+/** Each way a file ffmpeg writes is asked for, with what a person is shown of its format and the Japanese of it. */
+const ENCODINGS: [
+  text: string,
+  japanese: string,
+  args: Omit<ImageCreateInput, "path">,
+  values: Record<string, string | number>,
+][] = [
+  ["{format}, without loss", "{format}、ロスレス", { format: "webp", lossless: true }, { format: "webp" }],
+  [
+    "{format}, quality {quality}",
+    "{format}、品質 {quality}",
+    { format: "webp", quality: 80 },
+    { format: "webp", quality: 80 },
+  ],
+  [
+    "{format}, quality {from} to {to} under the cap",
+    "{format}、上限内で品質 {from}〜{to}",
+    { format: "webp", quality_min: 40, quality_max: 90, ...CAP },
+    { format: "webp", from: 40, to: 90 },
+  ],
+  [
+    "{format}, quantizer {quantizer}, color at full resolution",
+    "{format}、量子化スケール {quantizer}、色差はフル解像度",
+    { format: "jpeg", quantizer: 3, chroma: "full" },
+    { format: "jpeg", quantizer: 3 },
+  ],
+  [
+    "{format}, quantizer {quantizer}, color at half resolution",
+    "{format}、量子化スケール {quantizer}、色差は半分の解像度",
+    { format: "jpeg", quantizer: 3, chroma: "half" },
+    { format: "jpeg", quantizer: 3 },
+  ],
+  [
+    "{format}, quantizer {from} to {to} under the cap, color at full resolution",
+    "{format}、上限内で量子化スケール {from}〜{to}、色差はフル解像度",
+    { format: "jpeg", quantizer_min: 2, quantizer_max: 31, chroma: "full", ...CAP },
+    { format: "jpeg", from: 2, to: 31 },
+  ],
+  [
+    "{format}, quantizer {from} to {to} under the cap, color at half resolution",
+    "{format}、上限内で量子化スケール {from}〜{to}、色差は半分の解像度",
+    { format: "jpeg", quantizer_min: 2, quantizer_max: 31, chroma: "half", ...CAP },
+    { format: "jpeg", from: 2, to: 31 },
+  ],
+]
+
 /** The working directory of the calls. */
 const CTX = { cwd: "/work" }
 
@@ -80,6 +129,16 @@ describe("what a person is shown of a call", () => {
       values: { count: 2, list: "trim, crop" },
     })
   })
+
+  test.each(ENCODINGS)("says of the format what the call asks of the encoder: %s", (text, _, args, values) => {
+    expect(factOf({ path: "a.png", ...args }, "Format")).toEqual({ text, values })
+  })
+
+  test("is the format alone where the encoding cannot be executed", () => {
+    expect(factOf({ ...call, format: "webp" }, "Format")).toBe("webp")
+    expect(factOf({ ...call, format: "jpeg", quantizer: 5 }, "Format")).toBe("jpeg")
+    expect(factOf({ ...call, quality: 5 }, "Format")).toBe("png")
+  })
 })
 
 describe("the words of the image write", () => {
@@ -96,6 +155,10 @@ describe("the words of the image write", () => {
       }),
     ]
     expect(english.filter((word) => ALL_TRANSLATIONS.ja![word] === undefined)).toEqual([])
+  })
+
+  test.each(ENCODINGS)("have their Japanese for the format: %s", (text, japanese) => {
+    expect(ALL_TRANSLATIONS.ja![text]).toBe(japanese)
   })
 
   test("are merged into the package's, beside the shared facts", () => {

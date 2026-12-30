@@ -241,17 +241,18 @@ source. It applies the operations a call lists, in the call's order: a turn
 by the orientation the file gives, a crop, a trim to what shows, a fit onto a
 canvas by containing, covering or padding, the removal of a flat background
 of one color by a flood from the edge or by a key, and flattening onto a
-color. It
-writes a PNG into a new folder of the output directory, with a record beside
-it, and its result says what each operation did and what the file holds,
-measured from the file as written.
+color. It writes a PNG itself, and a WebP or a JPEG through `ffmpeg`, into a
+new folder of the output directory, with a record beside it, and its result
+says what each operation did and what the file holds, measured from the file
+as written.
 
 A size, a place on the canvas, what fills the rest, a rule of scaling, the
-color of a background and the way it is removed, and a cap in bytes are the
-request's or the destination's to give. The tool has a default for none of
-them, and none is assumed here: where the request and the destination leave
-one open, ask. A tolerance is 0 unless given, where a color matches itself
-alone.
+color of a background and the way it is removed, a format with what its
+encoder takes (a WebP's quality, or a JPEG's quantizer, where less is finer,
+and the resolution of its color), and a cap in bytes are the request's or the
+destination's to give. The tool has a default for none of them, and none is
+assumed here: where the request and the destination leave one open, ask. A
+tolerance is 0 unless given, where a color matches itself alone.
 
 A removal counts what matched its color, what a flood reaches from the edge
 and what it does not, and the written file's `key_colors` say what still

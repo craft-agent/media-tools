@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer"
 import { constants, deflateSync, inflateSync } from "node:zlib"
 import { isAbortError } from "../../errors"
 import { failure } from "../../output/output.testing"
-import { strongest } from "./compress"
+import { fastest, strongest } from "./compress"
 
 /** The most bytes the compressor is handed at a time. */
 const PIECE_BYTES = 1_048_576
@@ -64,5 +64,16 @@ describe("the compression of a PNG's rows", () => {
 
   test("gives a call that was cancelled before it its cancellation", async () => {
     expect(isAbortError(await failure(strongest(new Uint8Array(3), AbortSignal.abort())))).toBe(true)
+  })
+
+  test("is at the level of best speed for a file nobody keeps, of the same rows", async () => {
+    const rows = new Uint8Array(100_000).map((_, index) => (index * index) >> 7)
+    const [quick, small] = [await fastest(rows), await strongest(rows)]
+    expect(Buffer.compare(inflateSync(quick), rows)).toBe(0)
+    expect(Buffer.compare(inflateSync(small), rows)).toBe(0)
+    // A stream's first two bytes name its level: those of best speed, and of none, which would not shorten rows.
+    expect([...quick.subarray(0, 2)]).toEqual([0x78, 0x01])
+    expect([...small.subarray(0, 2)]).toEqual([0x78, 0xda])
+    expect(quick.length).toBeLessThan(rows.length)
   })
 })

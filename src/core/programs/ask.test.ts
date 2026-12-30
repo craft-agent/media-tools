@@ -162,8 +162,8 @@ describe("the lists a build is asked for", () => {
       const asked = await askNames(program, list, basics)
       return "answer" in asked ? [...asked.answer].sort() : asked.noAnswer
     }
-    expect(await names("muxers")).toEqual(["matroska", "mp4", "rawvideo", "wav", "webp"])
-    expect(await names("encoders")).toEqual(["aac", "libx264", "pcm_s16le", "png"])
+    expect(await names("muxers")).toEqual(["matroska", "mjpeg", "mp4", "rawvideo", "wav", "webp"])
+    expect(await names("encoders")).toEqual(["aac", "libx264", "mjpeg", "pcm_s16le", "png"])
     expect(await names("filters")).toEqual(["amix", "anullsrc", "aresample", "overlay", "scale"])
     expect(runsOf(place.bin, "ffprobe")).toEqual([
       "-hide_banner -muxers",

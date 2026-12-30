@@ -22,19 +22,26 @@ import { CWD_FLAG, EXIT_FAILED, EXIT_OK, EXIT_USAGE, takeFlag } from "./command"
 /** How the command is written, as the usage of the command line names it. */
 export const PROGRAMS_USAGE = `programs [${CWD_FLAG} <dir>]`
 
+/** What a build lacks, as a sentence of a program's line. */
+const lacking = (lacks: readonly string[]) => `lacks ${lacks.join(", ")}.`
+
 /**
- * The line of one program: its version and where it is, or what is wrong with it. A path is shown with its hidden
- * characters marked, so that no name ends the line or reads as another line.
+ * The line of one program: its version and where it is, or what is wrong with it, then what its build does not do.
+ * A path is shown with its hidden characters marked, so that no name ends the line or reads as another line.
  */
-function programLine({ name, found, version, lacks, trouble }: ProgramReport): string {
+function programLine({ name, found, version, lacks, lacksOfSome, trouble }: ProgramReport): string {
   if (!found) return `${name}: not found. ${trouble}`
   const named = found.from === "setting" ? ` (the ${PROGRAM_SETTINGS[name]} setting)` : ""
   // A program found by a link is started as the file the link leads to.
   const file = found.file === found.path ? "" : ` -> ${visible(found.file)}`
   const where = `${visible(found.path)}${file}${named}`
   if (version === undefined) return `${name}: no answer, at ${where}. ${trouble}`
-  if (lacks.length > 0) return `${name}: ${version}, at ${where}. Its build lacks ${lacks.join(", ")}.`
-  return `${name}: ${version}, at ${where}${trouble === undefined ? "" : `. ${trouble}`}`
+  const wrong = lacks.length > 0 ? `Its build ${lacking(lacks)}` : trouble
+  const said = [
+    ...(wrong === undefined ? [] : [wrong]),
+    ...lacksOfSome.map((some) => `${some.without}: its build ${lacking(some.lacks)}`),
+  ]
+  return `${name}: ${version}, at ${where}${said.length === 0 ? "" : `. ${said.join(" ")}`}`
 }
 
 /**
@@ -85,9 +92,9 @@ function lookFrom(named: string | undefined, io: CliIo): string {
  * call in `--cwd <dir>` would (the directory the command was started in when left out), asks its build what the
  * tools need of it, and prints a line for each, on standard output. It takes the settings that name a program, as
  * flags or variables, and reads no other setting. It ends with `EXIT_OK` when every program is found, answers and
- * has a build that lacks nothing, with `EXIT_FAILED` otherwise, and with `EXIT_USAGE` and a line on standard error
- * for a mistake in the command line. It runs nothing but each program's own version and listing commands, and
- * installs nothing.
+ * has a build that lacks nothing every call needs, with `EXIT_FAILED` otherwise, and with `EXIT_USAGE` and a line
+ * on standard error for a mistake in the command line. It runs nothing but each program's own version and listing
+ * commands, and installs nothing.
  */
 export async function runProgramsCommand(argv: string[], io: CliIo): Promise<number> {
   const fail = (code: number, message: string) => {

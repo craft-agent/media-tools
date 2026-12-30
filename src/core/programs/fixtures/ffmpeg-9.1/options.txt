@@ -29,6 +29,9 @@ Per-file options (input and output):
 -f <fmt>            force container format (auto-detected otherwise)
 -t <duration>       stop transcoding after specified duration
 
+Advanced per-file options (input and output):
+-bitexact           bitexact mode
+
 Advanced per-file options (output-only):
 -map <[-]input_file_id[:stream_specifier][,sync_file_id[:stream_specifier]]>  set input stream mapping
 -map_metadata[:<spec>] <outfile[,metadata]:infile[,metadata]>  set metadata information of outfile from infile

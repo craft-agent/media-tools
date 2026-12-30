@@ -101,12 +101,12 @@ describe("a source that is no image", () => {
 })
 
 describe("a frame that does not decode", () => {
-  test("fails the call with the reason, and leaves no folder", async () => {
-    const path = putFrame(place, "jpeg-420.jpg", { decode: "exit 1" })
+  test("fails the call with the reason and what ffmpeg said, and leaves no folder", async () => {
+    const path = putFrame(place, "jpeg-420.jpg", { decode: 'echo "no frame here" >&2; exit 1' })
     expect(await refusal(place, { path })).toMatchObject({
       code: "upstream_error",
       message: "The picture's pixels could not be read, so nothing was written. ffmpeg ended with exit 1.",
-      details: { reason: "program_failed", program: "ffmpeg" },
+      details: { reason: "program_failed", program: "ffmpeg", reported: ["no frame here"] },
     })
     expect(folders(place)).toEqual([])
   })
