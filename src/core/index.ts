@@ -1,4 +1,12 @@
-export { ToolError, isAbortError, isToolError, type ErrorCode, type ErrorDetails, type JsonValue } from "./errors"
+export {
+  ToolError,
+  isAbortError,
+  isRefusal,
+  isToolError,
+  type ErrorCode,
+  type ErrorDetails,
+  type JsonValue,
+} from "./errors"
 export { abortError, exec, type ExecOptions, type ExecResult } from "./exec"
 export { exitFailure, run, type RunOptions } from "./runner"
 export type { ToolRuntime } from "./runtime"
@@ -39,6 +47,7 @@ export {
   inputJsonSchema,
   invoke,
   outputJsonSchema,
+  parseArguments,
   selectTools,
   toolMeta,
   type BoundSpec,
@@ -73,8 +82,11 @@ export {
   callDescription,
   cut,
   cutDescription,
+  describedCall,
   omittedBy,
+  undescribed,
   wholeCallDescription,
+  type DescribedCall,
 } from "./describe"
 export { PIN_PATTERN, pinOf } from "./pin"
 export { sizeFact } from "./facts"
