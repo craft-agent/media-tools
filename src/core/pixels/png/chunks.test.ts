@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { bytesOf } from "../../file/file.testing"
 import { PictureError } from "../../file/picture/error"
 import { chunk, png } from "../pixels.testing"
-import { chunksOf } from "./chunks"
+import { chunksOf, fileOf } from "./chunks"
 
 /** The chunks of a file to its end: of each, the type the walk tells and the bytes of its data. */
 function read(file: Uint8Array): [string | undefined, number[]][] {
@@ -72,5 +72,36 @@ describe("the chunks of a PNG", () => {
   test("are refused where the file ends before the chunk a PNG ends with", () => {
     expect(wrongWith(png([]))).toBe("The file ends before the chunk a PNG ends with.")
     expect(wrongWith(png([chunk("IDAT", bytesOf(1))]))).toBe("The file ends before the chunk a PNG ends with.")
+  })
+})
+
+describe("a file of chunks", () => {
+  test("is the eight bytes a PNG starts with and then each chunk, with its length and its checksum", () => {
+    expect(fileOf([{ type: "IEND", data: new Uint8Array(0) }])).toEqual(
+      bytesOf(0x89, "PNG\r\n", 0x1a, "\n", 0, 0, 0, 0, "IEND", 0xae, 0x42, 0x60, 0x82),
+    )
+  })
+
+  test("is walked back to the types and the data of its chunks", () => {
+    const file = fileOf([
+      { type: "PLTE", data: bytesOf("abc") },
+      { type: "IDAT", data: bytesOf("de") },
+      { type: "IEND", data: new Uint8Array(0) },
+    ])
+    expect(read(file)).toEqual([
+      ["PLTE", [0x61, 0x62, 0x63]],
+      ["IDAT", [0x64, 0x65]],
+      ["IEND", []],
+    ])
+  })
+
+  test("holds a copy of a chunk's data", () => {
+    const data = bytesOf(1, 2, 3)
+    const file = fileOf([
+      { type: "IDAT", data },
+      { type: "IEND", data: new Uint8Array(0) },
+    ])
+    data.fill(9)
+    expect(read(file)[0]).toEqual(["IDAT", [1, 2, 3]])
   })
 })

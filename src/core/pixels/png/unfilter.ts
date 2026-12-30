@@ -2,11 +2,24 @@ import { unfit } from "../../file/picture/error"
 import { FILTER_BYTES } from "./passes"
 
 /** The filters a row of a PNG can have, by the byte before it. */
-const NONE = 0
-const SUB = 1
-const UP = 2
-const AVERAGE = 3
-const PAETH = 4
+export const NONE = 0
+export const SUB = 1
+export const UP = 2
+export const AVERAGE = 3
+export const PAETH = 4
+
+/**
+ * Paeth's neighbor of a byte: of the one to its left, the one above it and the one to its upper left, that which
+ * lies nearest to `left + up - upperLeft`, taken in that order.
+ */
+export function paethNeighbor(left: number, up: number, upperLeft: number): number {
+  const fromLeft = up - upperLeft
+  const fromUp = left - upperLeft
+  const toLeft = Math.abs(fromLeft)
+  const toUp = Math.abs(fromUp)
+  const toUpperLeft = Math.abs(fromLeft + fromUp)
+  return toLeft <= toUp && toLeft <= toUpperLeft ? left : toUp <= toUpperLeft ? up : upperLeft
+}
 
 /** Adds to each byte of a row the one `step` to its left. */
 function addLeft(data: Uint8Array, start: number, end: number, step: number): void {
@@ -31,22 +44,11 @@ function addAverage(data: Uint8Array, start: number, end: number, step: number, 
   }
 }
 
-/**
- * Adds to each byte of a row the one of its left, upper and upper left neighbors that lies nearest to
- * `left + up - upperLeft`, taken in that order. A first pixel has no neighbor but the one above it.
- */
+/** Adds to each byte of a row Paeth's neighbor of it. A first pixel has no neighbor but the one above it. */
 function addPaeth(data: Uint8Array, start: number, end: number, step: number, stride: number): void {
   for (let index = start; index < start + step; index++) data[index] += data[index - stride]
   for (let index = start + step; index < end; index++) {
-    const left = data[index - step]
-    const up = data[index - stride]
-    const upperLeft = data[index - stride - step]
-    const fromLeft = up - upperLeft
-    const fromUp = left - upperLeft
-    const toLeft = Math.abs(fromLeft)
-    const toUp = Math.abs(fromUp)
-    const toUpperLeft = Math.abs(fromLeft + fromUp)
-    data[index] += toLeft <= toUp && toLeft <= toUpperLeft ? left : toUp <= toUpperLeft ? up : upperLeft
+    data[index] += paethNeighbor(data[index - step], data[index - stride], data[index - stride - step])
   }
 }
 

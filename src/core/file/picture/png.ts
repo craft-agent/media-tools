@@ -31,7 +31,7 @@ const CHUNK_START_BYTES = 8
 const CHECKSUM_BYTES = 4
 
 /** The bytes the data of each chunk that is read takes: the header, the animation's and a frame's control. */
-const HEADER_BYTES = 13
+export const HEADER_BYTES = 13
 const ANIMATION_BYTES = 8
 const CONTROL_BYTES = 26
 
@@ -40,6 +40,9 @@ const MAX_SIDE = 2_147_483_647
 
 /** The bytes one color of a palette takes. */
 export const PALETTE_COLOR_BYTES = 3
+
+/** The most colors a palette holds. */
+export const PNG_PALETTE_COLORS = 256
 
 /** The samples a PNG's pixel takes, by how it stores one. */
 export const PNG_SAMPLES: Readonly<Record<PngColor, number>> = { gray: 1, rgb: 3, palette: 1, gray_alpha: 2, rgba: 4 }
@@ -55,6 +58,11 @@ const COLOR_TYPES: Readonly<Record<number, { color: PngColor; bits: readonly num
   4: { color: "gray_alpha", bits: [8, 16] },
   6: { color: "rgba", bits: [8, 16] },
 }
+
+/** The number a header gives each way of storing a pixel: its color type. */
+export const PNG_COLOR_TYPE: Readonly<Record<PngColor, number>> = Object.fromEntries(
+  Object.entries(COLOR_TYPES).map(([type, { color }]) => [color, Number(type)]),
+) as Record<PngColor, number>
 
 /** The parts of a second a frame's delay counts in where its control chunk names none. */
 const DEFAULT_DELAY_PARTS = 100

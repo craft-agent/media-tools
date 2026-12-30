@@ -6,6 +6,7 @@ import { PictureError, unfit } from "../file/picture/error"
 import {
   marksTransparency,
   PALETTE_COLOR_BYTES,
+  PNG_PALETTE_COLORS,
   PNG_SAMPLES,
   readPng,
   type PngColor,
@@ -32,9 +33,6 @@ export type PngPixels = Rgba & {
 
 /** The bits of a sample that is read by its upper byte. */
 const UPPER_BYTE_BITS = 16
-
-/** The most colors a palette holds. */
-const MAX_PALETTE_COLORS = 256
 
 /** What is wrong with picture data that `zlib` refuses, by the code of its error. */
 const INFLATE_FAILURES: Readonly<Record<string, string>> = {
@@ -95,7 +93,7 @@ function contentsOf(file: Uint8Array, color: PngColor) {
     } else if (data !== undefined) ended = true
     else if (chunk.type === "PLTE" && color === "palette") {
       const whole = length % PALETTE_COLOR_BYTES === 0
-      if (!whole || length < PALETTE_COLOR_BYTES || length > MAX_PALETTE_COLORS * PALETTE_COLOR_BYTES) {
+      if (!whole || length < PALETTE_COLOR_BYTES || length > PNG_PALETTE_COLORS * PALETTE_COLOR_BYTES) {
         throw unfit("Its palette is not from 1 to 256 colors of three bytes each.")
       }
       if (palette !== undefined) throw unfit("It holds more than one palette.")

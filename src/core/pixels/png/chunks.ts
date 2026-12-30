@@ -8,6 +8,9 @@ const TYPES = ["IHDR", "PLTE", "tRNS", "IDAT", "IEND"] as const
 
 export type PngChunkType = (typeof TYPES)[number]
 
+/** A chunk of a PNG: its type and its data. */
+export type PngChunk = { type: PngChunkType; data: Uint8Array }
+
 /** Each of those types by the number its four bytes make: a type is told by that number, so none is made a text. */
 const TYPE_OF: ReadonlyMap<number, PngChunkType> = new Map(
   TYPES.map((type) => [viewOf(ascii(type)).getUint32(0), type]),
@@ -78,4 +81,28 @@ export function chunksOf(file: Uint8Array): ChunkWalk {
     },
   }
   return walk
+}
+
+/**
+ * The file of these chunks in their order: the eight bytes a PNG starts with, then each chunk with its length and
+ * its type before its data and its checksum after.
+ */
+export function fileOf(chunks: readonly PngChunk[]): Uint8Array {
+  const length = chunks.reduce(
+    (sum, { data }) => sum + START_BYTES + data.length + CHECKSUM_BYTES,
+    PNG_SIGNATURE.length,
+  )
+  const file = new Uint8Array(length)
+  const view = viewOf(file)
+  file.set(PNG_SIGNATURE)
+  let at = PNG_SIGNATURE.length
+  for (const { type, data } of chunks) {
+    const end = at + START_BYTES + data.length
+    view.setUint32(at, data.length)
+    file.set(ascii(type), at + LENGTH_BYTES)
+    file.set(data, at + START_BYTES)
+    view.setUint32(end, crc32(file, at + LENGTH_BYTES, end))
+    at = end + CHECKSUM_BYTES
+  }
+  return file
 }

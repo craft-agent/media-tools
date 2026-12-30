@@ -24,6 +24,12 @@ export function expected(name: string): Uint8Array {
   return bytesAt(`./fixtures/expected/${name}.rgba`)
 }
 
+/** A fixture's picture as a reader must give it: of the size its name ends with, and 9 by 7 where it names none. */
+export function fixturePicture(name: string): Rgba {
+  const [, width, height] = /-(\d+)x(\d+)\.png$/.exec(name) ?? [undefined, "9", "7"]
+  return { width: Number(width), height: Number(height), data: expected(name) }
+}
+
 /** The words ffprobe gives for a frame of each layout the package reads, by the layout's name. */
 export const FRAME_WORDS: Readonly<Record<string, FrameWords>> = {
   gray: { layout: "gray" },
