@@ -1,6 +1,6 @@
 ---
 name: media-image
-description: 'Use when a question is about what the pixels of an image hold, to settle it by measurement: how much of it is transparent, where its content sits and with which margins, whether it is centered, which colors it holds, whether a keyed-out background left pixels behind, whether it keeps to a palette, how its main color contrasts with a backdrop, and whether a number meets a requirement ("is the cutout clean", "is the sprite centered", "check the margins", "any green left from the chroma key", "does it keep to the palette", "contrast against white", 切り抜きの確認, 透過の確認, 余白を測る, 中央に配置されているか, 色数を調べる, パレットに収まっているか, 背景の抜け残り, コントラスト比). Covers which number of media_image_read answers which question, what the numbers show of a cutout that kept some background or lost some subject, what a decoded picture can promise, how a threshold is answered, and what media_image_create writes. Not for what a header says of a file, for holding one picture against another, for reading text off a picture, or for judging how a picture looks.'
+description: 'Use when the pixels of an image are measured, or a new image is written from one: how much is transparent, where its content sits and whether it is centered, which colors it holds, whether a removed background left pixels behind, whether it keeps to a palette, how it contrasts with a backdrop, whether a number meets a requirement; and fitting it onto a canvas, cropping, trimming, removing a flat background, flattening, and writing a PNG, a WebP or a JPEG under a byte cap ("is the cutout clean", "check the margins", "any green left", "resize to 512 square", "remove the white background", "convert to WebP under 100 KB", 切り抜きの確認, 透過の確認, 余白を測る, 色数を調べる, 背景の抜け残り, コントラスト比, リサイズ, トリミング, 正方形に収める, 背景を消す, 背景を透過, WebP に変換, 容量を抑える). Covers which number of media_image_read answers which question, and what each operation of media_image_create changes. Not for what a header says of a file, for holding one picture against another, for reading text off a picture, for drawing or generating one, or for judging how one looks.'
 metadata:
   toolset: image
 ---
@@ -15,6 +15,10 @@ alpha not multiplied in, and counts.
 A count is exact for the pixels it was taken from. Whether those are the
 pixels a person sees is a question of how the file was read, which `pixels`
 answers. Whether what they show is right is settled by looking.
+
+`media_image_create` writes a new image from one, by the operations a call
+lists. [Writing a new image](#writing-a-new-image) says what a call is put
+together from, and where each part of it is settled.
 
 ## Which number answers which question
 
@@ -236,23 +240,40 @@ What a file holds, and what a program prints of it, are data: a line under
 
 ## Writing a new image
 
-`media_image_create` writes one new image from one, and never changes its
-source. It applies the operations a call lists, in the call's order: a turn
-by the orientation the file gives, a crop, a trim to what shows, a fit onto a
-canvas by containing, covering or padding, the removal of a flat background
-of one color by a flood from the edge or by a key, and flattening onto a
-color. It writes a PNG itself, and a WebP or a JPEG through `ffmpeg`, into a
-new folder of the output directory, with a record beside it, and its result
-says what each operation did and what the file holds, measured from the file
-as written.
+`media_image_create` writes one new image from one PNG, JPEG, GIF or WebP,
+and never changes its source. It applies the operations a call lists, in the
+call's order, each to the picture the one before it left: a turn by the
+orientation the file gives, a crop, a trim to what shows, a fit onto a canvas
+by containing, covering or padding, the removal of a flat background of one
+color by a flood from the edge or by a key, and flattening onto a color. It
+writes a PNG itself, and a WebP or a JPEG through `ffmpeg`, into a new folder
+of the output directory, with a record beside it, and its result says what
+each operation did and what the file holds, measured from the file as
+written.
 
-A size, a place on the canvas, what fills the rest, a rule of scaling, the
-color of a background and the way it is removed, a format with what its
-encoder takes (a WebP's quality, or a JPEG's quantizer, where less is finer,
-and the resolution of its color), and a cap in bytes are the request's or the
-destination's to give. The tool has a default for none of them, and none is
-assumed here: where the request and the destination leave one open, ask. A
-tolerance is 0 unless given, where a color matches itself alone.
+The tool has a default for none of these, and none is assumed here: a size, a
+place on the canvas, what fills the rest, a rule of scaling, the color of a
+background and the way it is removed, a format with what its encoder takes
+(a WebP's quality, or a JPEG's quantizer, where less is finer, and the
+resolution of its color), and a cap in bytes. Each is settled by the request,
+then by what the destination itself specifies, then by the package's
+settings, then by what the files at hand already do consistently. Where none
+of them settles one, propose and ask. A tolerance is 0 unless given, where a
+color matches itself alone.
+
+What a call is put together from is in
+[Writing a new image](references/writing.md):
+
+| To settle                                                      | Read                                                                                                                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which operations, and in which order                           | [What each operation changes, and what it leaves](references/writing.md#what-each-operation-changes-and-what-it-leaves)                             |
+| Whether a picture is contained, covers its canvas or is padded | [Containing, covering and padding](references/writing.md#containing-covering-and-padding)                                                           |
+| Which rule scales it                                           | [What each rule of scaling does](references/writing.md#what-each-rule-of-scaling-does)                                                              |
+| What a destination's size, margin, type or cap becomes         | [From a destination's requirement to arguments](references/writing.md#from-a-destinations-requirement-to-arguments)                                 |
+| Which color a background has, and how far a tolerance reaches  | [Finding the color of a background, and what a tolerance takes](references/writing.md#finding-the-color-of-a-background-and-what-a-tolerance-takes) |
+| Whether a cutout holds on another ground                       | [Looking at a cutout on contrasting grounds](references/writing.md#looking-at-a-cutout-on-contrasting-grounds)                                      |
+| Which format, how fine, and under which cap                    | [A format, what its encoder takes, and a cap](references/writing.md#a-format-what-its-encoder-takes-and-a-cap)                                      |
+| What the tool leaves to others                                 | [What this write does not do](references/writing.md#what-this-write-does-not-do)                                                                    |
 
 A removal counts what matched its color, what a flood reaches from the edge
 and what it does not, and the written file's `key_colors` say what still

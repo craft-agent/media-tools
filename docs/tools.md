@@ -363,7 +363,12 @@ The skill is [`media-image`](../skills/media-image/SKILL.md), shown as
 `media-tools:media-image` in Claude Code and `media-tools:image` in Hermes. It
 says which number answers which question, what the numbers can and cannot
 show of a cutout that kept a part of its background or lost a part of its
-subject, and what a decoded picture can and cannot promise.
+subject, and what a decoded picture can and cannot promise. Of a new image
+it says what each operation changes and what it leaves, how containing,
+covering and padding differ and what each rule of scaling does, what a
+destination's requirement becomes as arguments and which requirements the
+arguments cannot say, how the color of a background is found and what a
+wider tolerance takes, and how a cutout is looked at on contrasting grounds.
 
 ## Audio (`audio`)
 
