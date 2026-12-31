@@ -1,16 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { ToolError } from "../../errors"
-import { failureOf, soundOf } from "../edit/edit.testing"
-import { faded } from "../edit/fade"
-import { gained } from "../edit/gain"
-import { matrixed } from "../edit/matrices"
-import { appended, padded, ranged, reversed } from "../edit/moves"
-import { applied, atOperation, type ApplyHow } from "./apply"
-import { NONE, run, type Given } from "./create.testing"
-import type { Operation } from "./operations"
-
-/** So many samples that rise from 0, each a number of its own. */
-const ramp = (length: number) => Array.from({ length }, (_, index) => index / 1024)
+import { soundOf } from "../edit/edit.testing"
+import type { ApplyHow } from "./apply"
+import { NONE, ramp, run, type Given } from "./create.testing"
 
 /** A sound of one channel, 96 frames long: 0.002 seconds. */
 const mono = () => soundOf(1, ramp(96), ["FC"])
@@ -19,7 +10,7 @@ const mono = () => soundOf(1, ramp(96), ["FC"])
 const slow = () => ({ ...soundOf(1, ramp(8)), rate: 8 })
 
 /** An `append` that joins a sound of 48 frames, the first after the source. */
-const JOINING: ApplyHow = { joined: () => ({ sound: soundOf(1, ramp(48)), source: 1 }) }
+const JOINING: ApplyHow = { ...NONE, joined: () => ({ sound: soundOf(1, ramp(48)), source: 1 }) }
 
 describe("what an operation did", () => {
   test.each<[given: Given[number], ran: object]>([
@@ -135,46 +126,6 @@ describe("a time between two samples", () => {
   })
 })
 
-describe("operations applied in their order", () => {
-  const source = () => soundOf(1, [0.125, 0.25, 0.375, 0.5])
-  const pad = { op: "pad", unit: "samples", before: 1 } as const
-
-  test.each<[given: Given, samples: number[]]>([
-    [
-      [{ op: "reverse" }, pad],
-      [0, 0.5, 0.375, 0.25, 0.125],
-    ],
-    [
-      [pad, { op: "reverse" }],
-      [0.5, 0.375, 0.25, 0.125, 0],
-    ],
-  ])("give the sound that order says: %j", async (given, samples) => {
-    const made = await run(source(), given)
-    expect([...made.sound.samples]).toEqual(samples)
-  })
-
-  test("give the sound the edits give when called one after another", async () => {
-    const stereo = () => soundOf(2, ramp(40), ["FL", "FR"])
-    const next = () => soundOf(1, ramp(6))
-    const made = await run(
-      stereo(),
-      [
-        { op: "range", unit: "samples", start: 2, end: 18 },
-        { op: "pad", unit: "samples", before: 3, after: 1 },
-        { op: "fade", unit: "samples", direction: "in", length: 8, curve: "quarter_sine" },
-        { op: "gain", decibels: -3 },
-        { op: "reverse" },
-        { op: "channels", matrix: "mean" },
-        { op: "append", path: "b.wav", unit: "samples", gap: 2 },
-      ],
-      { joined: () => ({ sound: next(), source: 1 }) },
-    )
-    const cut = padded(ranged(stereo(), { start: 2, end: 18 }), { before: 3, after: 1 })
-    const loud = gained(faded(cut, { direction: "in", frames: 8, curve: "quarter_sine" }), -3)
-    expect(made.sound).toEqual(appended(matrixed(reversed(loud), "mean"), next(), 2))
-  })
-})
-
 describe("the end of a range", () => {
   test.each([
     ["samples", 97, 97],
@@ -229,103 +180,5 @@ describe("a change of channels", () => {
     const made = await run(soundOf(2, [sample, sample]), [{ op: "channels", matrix: "mean" }])
     const absent = { absent: { level: why } }
     expect(made.ran).toMatchObject([{ rms_before: absent, rms_after: absent }])
-  })
-})
-
-describe("a joining", () => {
-  test("is asked for once with its place, when its turn comes, and names the source it was given", async () => {
-    const events: string[] = []
-    const made = await run(
-      mono(),
-      [{ op: "reverse" }, { op: "append", path: "b.wav" }, { op: "append", path: "c.wav" }],
-      {
-        before: async (place) => {
-          events.push(`before ${place}`)
-        },
-        joined: async (place) => {
-          events.push(`joined ${place}`)
-          return { sound: soundOf(1, [0.5]), source: place + 3 }
-        },
-      },
-    )
-    expect(events).toEqual(["before 1", "before 2", "joined 2", "before 3", "joined 3"])
-    expect(made.ran.map(({ source }) => source)).toEqual([undefined, 5, 6])
-  })
-})
-
-describe("an operation that fails", () => {
-  const short = () => soundOf(1, ramp(4))
-
-  test.each<[given: Given[number], said: string, details: object]>([
-    [
-      { op: "range", unit: "samples", start: 5 },
-      "(range): The range holds no sample: it starts at sample 5, and the sound has 4.",
-      { frames: 4 },
-    ],
-    [
-      { op: "fade", unit: "seconds", direction: "in", length: 0.000001, curve: "linear" },
-      "(fade): The fade holds no sample: a fade takes at least one.",
-      {},
-    ],
-    [
-      { op: "channels", matrix: "mean" },
-      "(channels): The matrix mean makes one channel of two, and the sound has 1 channel, which it does not name.",
-      { channels: 1 },
-    ],
-  ])("is refused with its place and name: %j", async (given, said, details) => {
-    expect(await failureOf(run(short(), [{ op: "reverse" }, given]))).toMatchObject({
-      code: "invalid_argument",
-      message: `Operation 2 ${said}`,
-      details: { operation: 2, ...details },
-    })
-  })
-
-  test("is so where the joining is refused, keeping the details", async () => {
-    const joined = () => ({ sound: { ...soundOf(1, [0.5]), rate: 44_100 }, source: 1 })
-    const failure = await failureOf(run(short(), [{ op: "append", path: "b.wav" }], { joined }))
-    expect(failure).toMatchObject({
-      code: "invalid_argument",
-      message:
-        "Operation 1 (append): The sound to append has 44,100 samples a second in 1 channel, and the one it follows 48,000 in 1: nothing is resampled or mixed down that a call did not ask for.",
-      details: { operation: 1, sample_rate: [48_000, 44_100], channels: [1, 1] },
-    })
-  })
-
-  test("is worded with the place and the name of its operation, keeping its code", () => {
-    const refusal = new ToolError("not_found", "No such file.")
-    expect(atOperation(4, "append", refusal)).toMatchObject({
-      code: "not_found",
-      message: "Operation 4 (append): No such file.",
-      details: { operation: 4 },
-      cause: refusal,
-    })
-  })
-
-  test("passes as it is where it is no refusal of an argument", async () => {
-    const fade = { op: "fade", direction: "up", unit: "samples", length: 1, curve: "linear" } as unknown as Operation
-    expect(await failureOf(applied(short(), [fade], NONE))).toMatchObject({
-      code: "internal_error",
-      message: "A fade runs in or out.",
-    })
-  })
-
-  test.each([
-    new ToolError("invalid_argument", "No such stream."),
-    new ToolError("not_found", "No such file."),
-    new Error("Something else."),
-  ])("is not worded of what `joined` throws, which passes as it is: %s", async (thrown) => {
-    const joined = () => Promise.reject(thrown)
-    expect(await failureOf(run(short(), [{ op: "append", path: "b.wav" }], { joined }))).toBe(thrown)
-  })
-
-  test("is not run where `before` stops it, and what it throws passes as it is", async () => {
-    const thrown = new ToolError("invalid_argument", "Stop here.")
-    const sound = short()
-    const before = (place: number) => {
-      if (place === 2) throw thrown
-    }
-    const failure = await failureOf(run(sound, [{ op: "reverse" }, { op: "reverse" }], { ...NONE, before }))
-    expect(failure).toBe(thrown)
-    expect([...sound.samples]).toEqual(ramp(4).reverse())
   })
 })

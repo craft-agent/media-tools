@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { failureOf, soundOf } from "../edit/edit.testing"
-import { NONE, run, type Given } from "./create.testing"
-
-/** A sound of one channel, 96 frames long: 0.002 seconds. */
-const mono = () => soundOf(1, new Float64Array(96).fill(0.25), ["FC"])
+import { NONE, mono, run, type Given } from "./create.testing"
 
 describe("what a resampling did", () => {
   const resampler = "kaiser_sinc_64"
