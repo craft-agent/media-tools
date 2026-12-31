@@ -50,6 +50,11 @@ export function channelCount(channels: number): string {
   return `${channels.toLocaleString("en-US")} ${channels === 1 ? "channel" : "channels"}`
 }
 
+/** A number of samples as a message writes it. */
+export function sampleCount(samples: number): string {
+  return `${samples.toLocaleString("en-US")} ${samples === 1 ? "sample" : "samples"}`
+}
+
 /**
  * Refuses a sample an operation made that is past the magnitude a sound holds, or no number, naming the frame and
  * the channel of the result it would stand at.
