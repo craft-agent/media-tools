@@ -4,13 +4,17 @@ import type { TakeSamples } from "../samples/sound"
 /** The samples that are measured, as places counted from the sound's first sample: from `start` on, and before `end` where one is given. */
 export type Window = { start: number; end?: number }
 
+/** The nearest whole number to a number, a tie going to the later. */
+export function nearest(x: number): number {
+  const before = Math.floor(x)
+  // What lies past the whole number before is a number of its own, exactly. Adding a half first and flooring would
+  // bring the largest number under a half up to the next whole number.
+  return x - before >= 0.5 ? before + 1 : before
+}
+
 /** The nearest sample to a time at a rate, a tie going to the later. */
 export function sampleAt(seconds: number, rate: number): number {
-  const samples = seconds * rate
-  const before = Math.floor(samples)
-  // What lies past the sample before is a number of its own, exactly. Adding a half first and flooring would
-  // bring the largest number under a half up to the next sample.
-  return samples - before >= 0.5 ? before + 1 : before
+  return nearest(seconds * rate)
 }
 
 /** The window a call's times ask for at a rate: each time turned into the nearest sample once, a tie going to the later. A window that holds no sample is refused. */
