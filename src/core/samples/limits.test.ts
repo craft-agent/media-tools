@@ -4,9 +4,11 @@ import {
   MAX_SAMPLE_RATE,
   MAX_SOUND_CHANNELS,
   MAX_SOUND_SAMPLES,
+  MAX_WRITTEN_SAMPLES,
   refuseLargeSample,
   refuseLargeStream,
   refuseLongSound,
+  refuseLongWritten,
 } from "./limits"
 
 /** What each limit refuses with. */
@@ -24,6 +26,11 @@ const length = {
   code: "invalid_argument",
   message: "The sound holds more than 2,000,000,000 samples over its channels, the most a read holds.",
   details: { limit_samples: 2_000_000_000 },
+}
+const written = {
+  code: "invalid_argument",
+  message: "The sound holds more than 400,000,000 samples over its channels, the most a tool writes.",
+  details: { limit_samples: 400_000_000 },
 }
 
 /** What a call throws. */
@@ -69,5 +76,12 @@ describe("the limit of a sound's samples", () => {
   test("lets a sound at it pass, and refuses one sample more", () => {
     expect(() => refuseLongSound(MAX_SOUND_SAMPLES)).not.toThrow()
     expect(thrownBy(() => refuseLongSound(2_000_000_001))).toMatchObject(length)
+  })
+})
+
+describe("the limit of a written sound's samples", () => {
+  test("lets a sound at it pass, and refuses one sample more", () => {
+    expect(() => refuseLongWritten(MAX_WRITTEN_SAMPLES)).not.toThrow()
+    expect(thrownBy(() => refuseLongWritten(400_000_001))).toMatchObject(written)
   })
 })

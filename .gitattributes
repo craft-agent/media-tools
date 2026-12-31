@@ -14,5 +14,10 @@ src/core/pixels/fixtures/frames/expected/** binary
 src/core/image/fixtures/expected/** linguist-generated
 # The samples a reader must give of a fixture, as raw 64-bit floats: none of them is a line of text.
 src/core/samples/fixtures/expected/** binary
+# The sounds a writer is given and the WAVs it must give of them: none of them is a line of text.
+src/core/samples/fixtures/written/*.f64 binary
+src/core/samples/fixtures/written/*.wav binary
+# The cases of those, written by the script that wrote the fixtures.
+src/core/samples/fixtures/written/cases.json linguist-generated
 # What the audio read gives of a fixture, written by the script that wrote the fixture.
 src/core/audio/fixtures/expected/** linguist-generated
