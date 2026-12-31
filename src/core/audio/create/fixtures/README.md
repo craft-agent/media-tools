@@ -53,6 +53,9 @@ from the bytes it reads to the bytes it writes.
   conventions give, each step in 64-bit numbers and in the order written
   there, as the [edit fixtures](../../edit/fixtures/README.md) work it out:
   each sample is the number the package must have, so every byte is held.
+- A change of speed and a loop are those of the conventions, as the edit
+  fixtures work them out, with the seams of a loop: where each starts, where
+  it ends, and the largest step across it.
 - A whole number is the sample times two to the power of its bits less one,
   by exact fractions, a half going away from zero, and one more than the
   largest value written as the largest. A sample of 32-bit floating point is
@@ -89,7 +92,9 @@ operation says of itself (the measure before and after, the gain, whether the
 target was reached, and with a ceiling the true peak before and after and
 whether the ceiling held the gain), and under `measured` what a read gives of
 the file as written, which rounds each sample once more: its sample peak, its
-true peak, and its loudness where it is long enough to have one.
+true peak, and its loudness where it is long enough to have one. A call with
+a `loop` has, under `seams`, by the operation's place from 0, the seams the
+operation gives: how many, the largest step across any, and each of them.
 
 | Call                      | What it shows                                                                                                                                         |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -115,5 +120,10 @@ true peak, and its loudness where it is long enough to have one.
 | `rate-then-join`          | a sound of 8,000 samples a second brought to 44,100, its one channel made two, and a sound of that rate joined to it                                  |
 | `pitch-octave-down`       | a pitch an octave down: twice the samples at the same rate, written as 24 bits                                                                        |
 | `pitch-fifth-up`          | six named channels a fifth up, each through the filter alike, their names kept                                                                        |
+| `speed-faster`            | a sound one and a half times as fast at the same pitch, written as 16 bits                                                                            |
+| `speed-slower-pair`       | two channels at three quarters of the speed, moved alike                                                                                              |
+| `loop-crossfade`          | a sound looped to a fifth of a second, each repetition crossfaded over a hundredth of a second along `half_cosine`: four seams                        |
+| `loop-plain`              | a loop with no crossfade, written as 24 bits: a seam wherever the sound starts again                                                                  |
+| `loop-then-speed`         | a range looped with a crossfade along a straight line, then made faster                                                                               |
 | `append-gap`              | a range of one sound and another joined to it after a gap in seconds, of 16 bits and of floating point, written as floating point                     |
 | `append`                  | a sound of 16 bits joined to one of floating point with no gap, reversed and written as 24 bits                                                       |
