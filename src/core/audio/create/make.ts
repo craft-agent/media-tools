@@ -33,6 +33,7 @@ import {
   DEFAULT_NAME,
   EXTENSIONS,
   FILE_FULL_SCALE,
+  OPERATIONS_SEAMS,
   SOURCES_REPORTED,
   noteOf,
   type AudioCreateInput,
@@ -122,10 +123,11 @@ async function writeSound(recording: Recording, opened: OpenedSound[], call: Cal
     return { sound: await take(source), source }
   }
 
-  const { sound, ran } = await applied(await take(0), operations, {
+  const { sound, ran, left } = await applied(await take(0), operations, {
     joined,
     before: () => goOnAfterTurn(time),
     pause: () => goOnAfterTurn(time),
+    limit: DEFAULT_LIMIT,
   })
   goOn(time)
   if (encoding.stored === "whole") refuseCutOff(sound.samples, encoding.bits)
@@ -155,6 +157,7 @@ async function writeSound(recording: Recording, opened: OpenedSound[], call: Cal
   }))
   const runs = metered.left["full_scale.list"]
   if (runs !== undefined) counts[FILE_FULL_SCALE] = runs
+  if (left > 0) counts[OPERATIONS_SEAMS] = left
   const result: AudioCreateOutput = {
     report_version: REPORT_VERSION,
     sources,
@@ -176,6 +179,7 @@ async function writeSound(recording: Recording, opened: OpenedSound[], call: Cal
     [
       ...sources.map(({ reported }) => ({ name: SOURCES_REPORTED, entries: reported, excerpts: true as const })),
       { name: FILE_FULL_SCALE, entries: facts.full_scale.list },
+      ...ran.flatMap(({ seams }) => (seams === undefined ? [] : [{ name: OPERATIONS_SEAMS, entries: seams.list }])),
     ],
     counts,
   )

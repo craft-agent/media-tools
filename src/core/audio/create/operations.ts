@@ -28,6 +28,8 @@ export type Operation =
   | { op: "channels"; matrix: Matrix }
   | { op: "rate"; sample_rate: number }
   | { op: "pitch"; semitones: number }
+  | { op: "speed"; factor: number }
+  | { op: "loop"; unit: Unit; length: number; crossfade: number; curve?: Curve }
   | { op: "append"; path: string; stream?: number; unit?: Unit; gap: number }
 
 /** An operation as a call gives it. */
@@ -50,6 +52,8 @@ const FIELDS = [
   "matrix",
   "sample_rate",
   "semitones",
+  "factor",
+  "crossfade",
   "path",
   "stream",
   "gap",
@@ -69,11 +73,13 @@ const TAKEN: Readonly<Record<GivenOperation["op"], { needs: readonly Field[]; ma
   channels: { needs: ["matrix"] },
   rate: { needs: ["sample_rate"] },
   pitch: { needs: ["semitones"] },
+  speed: { needs: ["factor"] },
+  loop: { needs: ["unit", "length"], may: ["crossfade", "curve"] },
   append: { needs: ["path"], may: ["unit", "stream", "gap"] },
 }
 
 /** The fields that are a place or a length, which `unit` says the unit of. */
-const MEASURES = ["start", "end", "before", "after", "length", "gap"] as const satisfies readonly Field[]
+const MEASURES = ["start", "end", "before", "after", "length", "crossfade", "gap"] as const satisfies readonly Field[]
 
 /** The refusal of an operation that cannot be executed, by its place in the call, counted from 1, and its field. */
 function refused(place: number, op: Operation["op"], argument: Field, said: string): ToolError {
@@ -94,7 +100,16 @@ function refuseFields(given: GivenOperation, place: number): void {
 
 /** Refuses an operation whose kind takes the fields it gives, where they do not fit one another. */
 function refuseValues(given: GivenOperation, place: number): void {
-  const { op, unit, start, end, before, after, gap, measure, target, max_true_peak } = given
+  const { op, unit, start, end, before, after, gap, measure, target, max_true_peak, crossfade, curve } = given
+  if (op === "loop") {
+    const crossfaded = crossfade !== undefined && crossfade > 0
+    if (crossfaded && curve === undefined) {
+      throw refused(place, op, "curve", "needs `curve` where it gives a `crossfade`.")
+    }
+    if (!crossfaded && curve !== undefined) {
+      throw refused(place, op, "curve", "takes no `curve` where it gives no `crossfade`.")
+    }
+  }
   if (op === "level") {
     if (measure === "true_peak" && max_true_peak !== undefined) {
       const said = "takes no `max_true_peak` where its measure is `true_peak`: its target is that ceiling."
@@ -136,7 +151,7 @@ function refuseValues(given: GivenOperation, place: number): void {
 /** An operation as it is executed, of one that gives the fields its kind takes. */
 function executed(given: GivenOperation): Operation {
   const { op, unit, start, end, before, after, direction, length, curve, decibels, matrix, path, stream, gap } = given
-  const { measure, target, max_true_peak, sample_rate, semitones } = given
+  const { measure, target, max_true_peak, sample_rate, semitones, factor, crossfade } = given
   switch (op) {
     case "range":
       return { op, unit: unit!, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }) }
@@ -156,6 +171,16 @@ function executed(given: GivenOperation): Operation {
       return { op, sample_rate: sample_rate! }
     case "pitch":
       return { op, semitones: semitones! }
+    case "speed":
+      return { op, factor: factor! }
+    case "loop":
+      return {
+        op,
+        unit: unit!,
+        length: length!,
+        crossfade: crossfade ?? 0,
+        ...(curve === undefined ? {} : { curve }),
+      }
     case "append":
       return {
         op,

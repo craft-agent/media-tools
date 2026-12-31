@@ -229,10 +229,10 @@ On by default. Measures the samples of a sound, and writes a new sound from
 one or several. The read saves no file, so it is registered under `read_only`
 too; the write is not.
 
-| Tool                 | What it does                                                                                                                                                                                         | Class |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                                                                         | read  |
-| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, brought to a level, reversed, with its channels, its rate or its pitch changed or another sound joined, as a WAV | add   |
+| Tool                 | What it does                                                                                                                                                                                                                             | Class |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                                                                                                             | read  |
+| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, brought to a level, reversed, with its channels, its rate, its pitch or its speed changed, looped to a length or with another sound joined, as a WAV | add   |
 
 `measure` reads every sample of one sound stream, at the stream's own rate
 and in its own channels, as numbers where full scale is 1: of a WAV, a FLAC,
@@ -374,6 +374,8 @@ before a reversal and a reversal before a fade are two sounds.
 | `channels` | changes the channels by a matrix                                                      | `matrix`                                               |
 | `rate`     | brings the sound to another sample rate: its pitch and its duration stay              | `sample_rate`                                          |
 | `pitch`    | moves the pitch by resampling: the rate stays, and the duration changes               | `semitones`                                            |
+| `speed`    | makes the sound go faster or slower at the same pitch                                 | `factor`                                               |
+| `loop`     | repeats the sound to a length, crossfaded at each repetition where a call says so     | `unit`, `length`, and `crossfade` with its `curve`     |
 | `append`   | joins the sound of another file to the end, after a gap of silence where one is given | `path`, and `stream`, and `gap` with its `unit`        |
 
 - A place and a length are given in the operation's `unit`: `seconds`, or
@@ -464,6 +466,46 @@ before a reversal and a reversal before a fade are two sounds.
   - A rate the sound already has, and a pitch moved by 0, change nothing,
     and the operation then names no `resampler`. A change that lowers the
     rate, or raises the pitch, by a factor of more than 256 is refused.
+- A `speed` makes the sound go `factor` times as fast, from 0.5 to 2, and
+  keeps its pitch: the duration is divided by the factor. The method is
+  WSOLA, which a result names under `method`: the result is made of frames
+  of the sound, 50 ms each, taken where each fits the one before it and
+  crossfaded over 25 ms. It moves every channel alike. The result holds the
+  nearest whole number of samples to the sound's over the factor. Its last
+  frames can lie up to 25 ms past where the factor puts them, and so past
+  the sound's end: the result can end in a short silence. A sound shorter
+  than 25 ms is not changed in speed: its own samples come out, cut short
+  for a faster speed, and followed by silence, or by a part of them again,
+  for a slower one.
+  - It is the change of duration that keeps the pitch, where a `pitch`
+    changes both. A `pitch` and a `speed` of the same step, one after the
+    other, change the pitch and leave the duration: 12 semitones up and a
+    `speed` of 0.5.
+  - It fits one voice or one instrument best. A sharp attack can come out
+    twice or go missing, and several voices at once can warble, since one
+    place has to fit them all. [The conventions](conventions.md#numbers)
+    say how a frame's place is found, and what was measured of it.
+  - Finding the places is most of the work, and it grows with the rate: a
+    second of the result takes over three times the work at 96,000 samples a
+    second that it takes at 48,000, and thirteen times at 192,000. A sound of
+    one channel near the most samples a tool writes can take more than a
+    call has there, and the call then writes nothing.
+    [The limits](conventions.md#limits) say what was measured.
+- A `loop` repeats the sound until `length` is reached and cuts the last
+  repetition there. With a `crossfade`, each repetition comes in along the
+  `curve` over the end of the one before, which goes out along the same
+  curve: half of the sound at most, and one sample at least. With none, the
+  repetitions follow one another as they are, and the call names no curve.
+  - `linear` and `half_cosine` keep the level where the end of the sound is
+    like its start, and `quarter_sine` where the two are unlike.
+  - The operation gives its `seams`: how many there are, the largest step
+    from one sample to the next across any of them, and of each where it
+    starts, where it ends and its own largest step. A large step is a break
+    in the wave, which can be heard as a click. What is large depends on the
+    sound, whose own steps no tool here gives: the seams of two ways of
+    looping one sound can be held against each other. A small step does not
+    show that the loop is seamless: the level, the pitch and the color can
+    still break there.
 - An `append` reads another file and puts its sound after the last sample,
   after a `gap` of silence where the call gives one. The two must have one
   rate and one number of channels, or the call is refused, naming both:
@@ -516,7 +558,8 @@ call makes a second folder.
   `limited_by` where the ceiling held the gain. A `channels` gives the
   channels it left, the word of their layout, and `rms_before` and
   `rms_after`. A `rate` and a `pitch` give the `resampler` the samples went
-  through.
+  through, a `speed` its `method`, and a `loop` its `length_samples`, its
+  `crossfade_samples`, its `period_samples` and its `seams`.
 - `files` gives of the one file its `kind`, told from its bytes, its
   `stream`, and what the read above measures of a sound: `samples`, `peak`,
   `true_peak`, `rms`, `loudness`, `loudness_range`, `channels`, `full_scale`

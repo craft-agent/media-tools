@@ -796,9 +796,9 @@ and every entry point checks them the same way.
 - **A number is the package's own computation.** A program decodes and
   encodes; the package reads the pixels and the samples, measures them
   itself, and does itself the edits that are arithmetic: cropping, fitting,
-  compositing, fading, gain, summing and resampling. A number read from what a program
-  prints moves with the program's version and build, and two programs do not
-  mean the same thing by one word.
+  compositing, fading, gain, summing, resampling and a change of speed. A
+  number read from what a program prints moves with the program's version
+  and build, and two programs do not mean the same thing by one word.
 - **The package computes with the operations whose results the language
   fixes**: `+`, `-`, `*`, `/`, `Math.sqrt`, comparison, and `Math.floor` and
   its like, each of which gives the one result IEEE 754 defines. Where it
@@ -1336,6 +1336,96 @@ How a sound is changed:
     once does in the true peak, and no gain is taken to keep a result under
     full scale: a sound at full scale can come out past it, and what was
     written is measured.
+
+- **A change of speed keeps the pitch by WSOLA**, waveform similarity
+  overlap-add, as Driedger and Müller give it in "A Review of Time-Scale
+  Modification of Music Signals" (2016). The result is made of frames of the
+  sound, each taken where it fits the one before it, and laid over one
+  another. A result names the method: `wsola`.
+  - **The frame, the hop and the tolerance.** The result moves on by a hop
+    of 25 ms, as the nearest sample at the sound's rate and one sample at
+    least, and a frame is two hops. The place of a frame may lie up to a hop
+    from where the factor puts it. These are the review's "common choice", a
+    frame of 50 ms and a tolerance of 25 ms, taken from the lowest frequency
+    a person hears: a frame holds a whole period of 20 Hz, and the tolerance
+    half of one. A nearest whole number is taken as a time's nearest sample
+    is, a tie going to the later.
+  - **Where a frame is taken.** The middle of frame `m` of the result,
+    counted from 0, stands `m` hops from the result's first sample, and a
+    frame reaches a hop to each side of its middle. In the sound, the
+    middle of frame 0 is the first sample. The middle of each later frame is
+    its nominal place, the nearest sample to `m` hops times the factor, and
+    an offset of up to a hop either way. The offset is the one at which the
+    frame is most like the one that follows the frame before it in the
+    sound, whose middle stands a hop past that frame's: the largest
+    cross-correlation of the two over the two hops of a frame, the sum of
+    the products of their samples, added from the first on. It is taken on
+    the sum of the channels, added in their order, so every channel moves
+    alike. Of places as good, the one nearest the nominal is taken, and of
+    two as near the earlier.
+  - **The search goes in two passes.** Every place at every sample is
+    (2 hops + 1) × 2 hops products a frame, 230 million for a second of the
+    result at 48,000 samples a second, which a sound of an hour does not
+    have the time for. The first pass is on sums of neighbouring samples, as
+    many in a sum as the nearest whole number to the rate over 6,000, and
+    one at least. The sums stand one after another from the sound's first
+    sample, each added from its first sample on. Of the frame the places
+    are held against, the pass takes the sums that lie wholly inside it,
+    and holds them against the sums at every place a whole number of sums
+    from them that the tolerance holds, the products added from the first
+    on. Of its places that are no smaller than the place before and the
+    place after, where there is one, the 8 largest are kept, of equals the
+    one the last choice would take. The second pass takes every place fewer
+    than one sum's samples from a kept one, at every sample, and the place
+    of the frame that follows the frame before, where the tolerance holds
+    it. There the sound goes on as it is, which is often what fits best,
+    and the sums of the first pass can lose that place, since a hiss comes
+    to little in them. Under 9,000 samples a second a sum is one sample,
+    and the search is of every place.
+  - **Each hop of the result is a crossfade** from the frame before to the
+    frame after, along `half_cosine` at the whole samples of the hop: the
+    Hann window of a period of two hops, whose two halves add up to 1. With
+    `a` the sample of the frame before, `b` that of the frame after and `w`
+    the curve, the new sample is `a + w (b − a)`, so where the two frames
+    agree the sound is as it was. What lies outside the sound is 0, and the
+    result holds the nearest whole number of samples to the sound's over
+    the factor, and one at least. A frame can lie up to a hop past its
+    nominal place, so the last frames of a result can reach past the sound,
+    and the result then ends in silence. A factor of 1 changes nothing.
+  - **What was measured of the search**, against one of every place, frame
+    by frame as the tool goes, at 16,000, 44,100, 48,000 and 96,000 samples
+    a second and at factors of 0.75 and 1.5. A frame has a place that fits
+    where its largest cross-correlation is 0.7 and more of the square root
+    of the product of the two frames' sums of squares. On three sentences of
+    speech from a synthesizer, 7, 9 and 14 seconds long, the search found
+    the same place in 99.6% of the 7,573 frames that have one. In 6 of them
+    its place lay more than 5% under the largest cross-correlation, the
+    farthest 79%: five frames of a hiss and one near silence, whose place of
+    going on had just left the tolerance. On 4 seconds each of a voice-like
+    tone, a chord and strokes of noise it found the same place in 99.8% of
+    3,703 frames, and none lay more than 0.7% under. It takes 15 million
+    products for a second of the result at 48,000 samples a second. A sound
+    with nothing under some 3,000 Hz is what it finds worst, since the first
+    pass does not see it. The method itself is known to double or skip a
+    transient and to warble under several voices at once, which the review
+    names: it fits one voice at a time best.
+- **A loop repeats the sound to a length.** A repetition starts every period,
+  which is the sound's length less the crossfade's, and the last one is cut at
+  the length. Over a crossfade, the first samples of a repetition come in
+  along the curve the call names while the last samples of the one before go
+  out along the same curve run backward, each sample at its center as a fade
+  takes it: the sample of the one before times its weight, plus the sample of
+  the new one times its own. The first repetition starts as the sound does. A
+  crossfade is half of the sound at most, so that no sample is under two of
+  them, and one that comes to no sample is refused, as a fade of none is. With
+  none given, the repetitions follow one another as they are and no curve is
+  named. A seam is where a repetition starts: it runs to the end of its
+  crossfade, or to the length where that comes first, and a result gives, of
+  each, where it starts, where it ends and the largest step from one sample to
+  the next across it, from the sample before it to the sample after it, over
+  every channel. A long list of seams is cut as every list is, with the count
+  of them and the largest step of all. A small step does not show that a loop
+  is seamless.
 
 - **Joining puts one sound after another.** The sound a call appends follows
   the last sample of the one it has, after a gap of silence that is none
@@ -2381,12 +2471,28 @@ decodes.
   gain does. A change of rate or of pitch makes a new sound too, each
   sample of it as two sums over 128 samples of the sound or more: with the
   most samples a tool writes on one side of it, it took 53 to 73 seconds,
-  and held 4.7 to 7.4 GiB. The count stands: a call with one operation at
-  the bound takes a quarter of its time at most, and what it holds is said
-  here. A call that lists several such operations can pass its time, and
-  then writes nothing. A runtime that gives no memory for a sound fails the
-  call as `upstream_error`, naming the samples it was asked for: the system
-  refused what the tool asked of it.
+  and held 4.7 to 7.4 GiB. A loop makes a new sound of its first two
+  repetitions and copies on from them: it took 19 to 24 seconds and held 4.7
+  to 6.8 GiB. A change of speed makes a new sound, holds the sum of the
+  channels beside both where there is more than one, and looks for the place
+  of each frame, which is most of its work: 15 million products for a second
+  of the result at 48,000 samples a second, 51 million at 96,000 and 196
+  million at 192,000. With the most samples a tool writes on one side of it,
+  in stereo at 48,000 samples a second, it took 38 to 71 seconds and held 5.5
+  to 8.1 GiB. One channel has twice the frames to place in as many samples:
+  it took 118 to 119 seconds at 48,000 samples a second, 246 to 270 at 8,000,
+  where every place is looked at, and 306 to 323 at 192,000, which is more
+  than a call has, and held 4.7 to 5.7 GiB. The count stands: a call with one
+  operation at the bound takes a quarter of its time at most, but for a change
+  of speed. Its search is by the frame, so it takes longer the fewer channels
+  share the samples and the more places a frame has to look at, which is at
+  high rates and under 9,000 samples a second: within a quarter of a call's
+  time in stereo at 48,000 samples a second, two fifths of it in one channel
+  there, nine tenths at 8,000 and more than all of it at 192,000. What a call
+  holds is said here. A call that passes its time writes nothing, as one that
+  lists several such operations can. A runtime that gives no memory for a
+  sound fails the call as `upstream_error`, naming the samples it was asked
+  for: the system refused what the tool asked of it.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that

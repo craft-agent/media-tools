@@ -1,20 +1,24 @@
 import { describe, expect, test } from "bun:test"
+import { Buffer } from "node:buffer"
 import { readFileSync } from "node:fs"
+import { sha256 } from "../../output/output.testing"
 import type { ChannelName } from "../layouts"
 import type { Curve } from "./curves"
 import { faded } from "./fade"
 import { gained } from "./gain"
+import { looped, type Loop, type Seam } from "./loop"
 import { matrixed, type Matrix } from "./matrices"
 import { appended, padded, ranged, reversed } from "./moves"
 import { pitched, rated } from "./resample"
 import { framesOf, meanSquareOf, type Sound } from "./sound"
+import { sped } from "./speed"
 
 /** A sound of `fixtures/sounds/`, as `fixtures/cases.json` describes it. */
 type KeptSound = { rate: number; channels: number; names?: ChannelName[]; frames: number }
 
 /** An operation of a case, with its arguments in frames. */
 type KeptStep = {
-  op: "range" | "pad" | "fade" | "gain" | "reverse" | "matrix" | "append" | "rate" | "pitch"
+  op: "range" | "pad" | "fade" | "gain" | "reverse" | "matrix" | "append" | "rate" | "pitch" | "speed" | "loop"
   args: Record<string, unknown>
 }
 
@@ -34,6 +38,10 @@ type KeptCase = {
   within: number
   /** For a change of channels: the mean of the squares of the sound before it and after it. */
   mean_squares?: [number, number]
+  /** The SHA-256 of the result's samples as they would be kept, where they are not. */
+  sha256?: string
+  /** For a loop: how many seams it has, the largest step across any, and each of them. */
+  seams?: { count: number; largest_step?: number; list: Seam[] }
 }
 
 /** One part in two to the power of 52. */
@@ -86,6 +94,10 @@ function change(sound: Sound, { op, args }: KeptStep): Sound | Promise<Sound> {
       return rated(sound, args.sample_rate as number)
     case "pitch":
       return pitched(sound, args.semitones as number)
+    case "speed":
+      return sped(sound, args.factor as number)
+    case "loop":
+      return looped(sound, args as Loop, Infinity).sound
   }
 }
 
@@ -109,12 +121,19 @@ function firstApart(given: Float64Array, wanted: Float64Array, within: number): 
   return -1
 }
 
+/** The SHA-256 of samples as a file of them holds them: 64-bit floats with the smallest byte first. */
+function hashOf(samples: Float64Array): string {
+  const bytes = Buffer.alloc(samples.length * SAMPLE_BYTES)
+  samples.forEach((sample, index) => bytes.writeDoubleLE(sample, index * SAMPLE_BYTES))
+  return sha256(bytes)
+}
+
 /** Every case by its name. */
 const CASES = kept.cases.map((each) => [each.name, each] as const)
 
 describe("the operations on a sound, against a second reading of the conventions", () => {
-  test("are held to 98 cases of 13 sounds", () => {
-    expect([CASES.length, Object.keys(kept.sounds).length]).toEqual([98, 13])
+  test("are held to 126 cases of 23 sounds", () => {
+    expect([CASES.length, Object.keys(kept.sounds).length]).toEqual([126, 23])
     for (const [name, sound] of Object.entries(kept.sounds)) {
       expect([name, framesOf(keptSound(name))]).toEqual([name, sound.frames])
     }
@@ -142,7 +161,14 @@ describe("the operations on a sound, against a second reading of the conventions
       each.names,
       each.frames,
     ])
-    expect(firstApart(given.samples, keptFloats(`expected/${each.name}.f64`), each.within)).toBe(-1)
+    if (each.sha256 === undefined) {
+      expect(firstApart(given.samples, keptFloats(`expected/${each.name}.f64`), each.within)).toBe(-1)
+    } else expect(hashOf(given.samples)).toBe(each.sha256)
+  })
+
+  test.each(CASES.filter(([, each]) => each.seams !== undefined))("give the seams of a loop: %s", (_, each) => {
+    const { seams, largest_step, list } = looped(keptSound(each.source), each.args as Loop, Infinity)
+    expect({ count: seams, ...(largest_step === undefined ? {} : { largest_step }), list }).toStrictEqual(each.seams!)
   })
 
   test.each(CASES.filter(([, each]) => each.mean_squares !== undefined))(

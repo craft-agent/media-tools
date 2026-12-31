@@ -1,16 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { thrownBy } from "../edit/edit.testing"
+import { FADE, refused, type Given } from "./create.testing"
 import { operationsOf } from "./operations"
-import type { AudioCreateInput } from "./schemas"
-
-/** The operations as a call lists them. */
-type Given = NonNullable<AudioCreateInput["operations"]>
-
-/** What `operationsOf` refuses operations with. */
-const refused = (given: Given) => thrownBy(() => operationsOf(given))
-
-/** A fade with every field it needs. */
-const FADE = { op: "fade", unit: "samples", direction: "in", length: 4, curve: "linear" } as const
 
 describe("an operation that cannot be executed", () => {
   test.each<[given: Given[number], argument: string, said: string]>([
@@ -27,6 +17,9 @@ describe("an operation that cannot be executed", () => {
     [{ op: "channels" }, "matrix", "(channels) needs `matrix`."],
     [{ op: "rate" }, "sample_rate", "(rate) needs `sample_rate`."],
     [{ op: "pitch" }, "semitones", "(pitch) needs `semitones`."],
+    [{ op: "speed" }, "factor", "(speed) needs `factor`."],
+    [{ op: "loop" }, "unit", "(loop) needs `unit`."],
+    [{ op: "loop", unit: "samples" }, "length", "(loop) needs `length`."],
     [{ op: "append" }, "path", "(append) needs `path`."],
     [{ op: "append", gap: 1 }, "path", "(append) needs `path`."],
     [{ op: "reverse", unit: "samples" }, "unit", "(reverse) takes no `unit`."],
@@ -88,6 +81,31 @@ describe("an operation that cannot be executed", () => {
     ],
     [{ ...FADE, length: 4.5 }, "length", "(fade) gives `length` in samples, and 4.5 is no whole number."],
     [
+      { op: "loop", unit: "samples", length: 8, crossfade: 2 },
+      "curve",
+      "(loop) needs `curve` where it gives a `crossfade`.",
+    ],
+    [
+      { op: "loop", unit: "samples", length: 8, curve: "linear" },
+      "curve",
+      "(loop) takes no `curve` where it gives no `crossfade`.",
+    ],
+    [
+      { op: "loop", unit: "seconds", length: 8, crossfade: 0, curve: "linear" },
+      "curve",
+      "(loop) takes no `curve` where it gives no `crossfade`.",
+    ],
+    [
+      { op: "loop", unit: "samples", length: 4.5 },
+      "length",
+      "(loop) gives `length` in samples, and 4.5 is no whole number.",
+    ],
+    [
+      { op: "loop", unit: "samples", length: 8, crossfade: 1.5, curve: "linear" },
+      "crossfade",
+      "(loop) gives `crossfade` in samples, and 1.5 is no whole number.",
+    ],
+    [
       { op: "append", path: "b.wav", unit: "samples", gap: 0.25 },
       "gap",
       "(append) gives `gap` in samples, and 0.25 is no whole number.",
@@ -130,59 +148,6 @@ describe("an operation that cannot be executed", () => {
   })
 })
 
-/** Each field of an operation beside its name, with a value the schema takes for it. */
-const VALUES = {
-  unit: "samples",
-  start: 1,
-  end: 2,
-  before: 1,
-  after: 1,
-  direction: "in",
-  length: 1,
-  curve: "linear",
-  decibels: 1,
-  measure: "peak",
-  target: -1,
-  max_true_peak: -1,
-  matrix: "mean",
-  sample_rate: 44_100,
-  semitones: 1,
-  path: "b.wav",
-  stream: 0,
-  gap: 1,
-} as const
-
-/** The fields each operation takes, as the spec of the tool says, with one of its kind that can be executed. */
-const TAKES: [given: Given[number], takes: (keyof typeof VALUES)[]][] = [
-  [{ op: "range", unit: "samples", start: 1 }, ["unit", "start", "end"]],
-  [{ op: "pad", unit: "samples", before: 1 }, ["unit", "before", "after"]],
-  [FADE, ["unit", "direction", "length", "curve"]],
-  [{ op: "gain", decibels: 0 }, ["decibels"]],
-  [{ op: "level", measure: "peak", target: -1 }, ["measure", "target", "max_true_peak"]],
-  [{ op: "reverse" }, []],
-  [{ op: "channels", matrix: "mean" }, ["matrix"]],
-  [{ op: "rate", sample_rate: 44_100 }, ["sample_rate"]],
-  [{ op: "pitch", semitones: -3.5 }, ["semitones"]],
-  [{ op: "append", path: "b.wav" }, ["path", "stream", "gap", "unit"]],
-]
-
-/** Every field an operation does not take, beside an operation of its kind. */
-const NOT_TAKEN = TAKES.flatMap(([given, takes]) =>
-  (Object.keys(VALUES) as (keyof typeof VALUES)[])
-    .filter((field) => !takes.includes(field))
-    .map((field) => [given.op, field, { ...given, [field]: VALUES[field] }] as const),
-)
-
-describe("a field an operation does not take", () => {
-  test.each(NOT_TAKEN)("is refused: `%s` with `%s`", (op, field, given) => {
-    expect(refused([given])).toMatchObject({
-      code: "invalid_argument",
-      message: `Operation 1 (${op}) takes no \`${field}\`.`,
-      details: { operation: 1, argument: field },
-    })
-  })
-})
-
 describe("the operations of a call as they are executed", () => {
   test("have what a call left out filled in, and no key without a value, in one order", () => {
     const operations = operationsOf([
@@ -217,6 +182,15 @@ describe("the operations of a call as they are executed", () => {
       { op: "rate", sample_rate: 44_100 },
       { op: "pitch", semitones: 0 },
     ])
+    const [speed, loop, crossfaded] = operationsOf([
+      { factor: 1, op: "speed" },
+      { length: 2, unit: "seconds", op: "loop" },
+      { curve: "linear", crossfade: 0.5, length: 2, unit: "seconds", op: "loop" },
+    ])
+    expect(speed).toStrictEqual({ op: "speed", factor: 1 })
+    expect(loop).toStrictEqual({ op: "loop", unit: "seconds", length: 2, crossfade: 0 })
+    expect(crossfaded).toStrictEqual({ op: "loop", unit: "seconds", length: 2, crossfade: 0.5, curve: "linear" })
+    expect(Object.keys(crossfaded!)).toEqual(["op", "unit", "length", "crossfade", "curve"])
     expect(Object.keys(operations[4]!)).toEqual(["op", "direction", "unit", "length", "curve"])
     expect(Object.keys(operations[9]!)).toEqual(["op", "path", "stream", "unit", "gap"])
     expect(operationsOf(undefined)).toEqual([])

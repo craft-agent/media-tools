@@ -26,6 +26,8 @@ type KeptCase = {
   sha256?: string
   /** For a call with a `level`: what a read gives of the written file, the loudness where the sound has one. */
   measured?: { peak: number; true_peak: number; loudness?: number }
+  /** What each `loop` among the operations must give as its seams, by its place from 0. */
+  seams?: Record<string, Record<string, unknown>>
 }
 
 /** Where the kept sources, calls and files are. */
@@ -46,6 +48,9 @@ const CASES = kept.cases.map((each) => [each.name, each] as const)
 
 /** The calls that bring the sound to a level. */
 const LEVELED = CASES.filter(([, each]) => each.levels !== undefined)
+
+/** The calls that loop the sound. */
+const LOOPED = CASES.filter(([, each]) => each.seams !== undefined)
 
 /** What a level can say of itself beside what the call gave. */
 const SAID = [
@@ -71,8 +76,8 @@ beforeEach(() => {
 afterEach(() => place.remove())
 
 describe("the audio write, against a second reading of the conventions", () => {
-  test("is held to 25 calls on 5 sources, 6 of them with a level", () => {
-    expect([CASES.length, Object.keys(kept.sources).length, LEVELED.length]).toEqual([25, 5, 6])
+  test("is held to 30 calls on 5 sources, 6 of them with a level and 3 with a loop", () => {
+    expect([CASES.length, Object.keys(kept.sources).length, LEVELED.length, LOOPED.length]).toEqual([30, 5, 6, 3])
   })
 
   test.each(Object.entries(kept.sources))(
@@ -113,6 +118,13 @@ describe("the audio write, against a second reading of the conventions", () => {
       expect(measured).toEqual({ loudness: undefined, ...each.measured! })
     },
   )
+
+  test.each(LOOPED)("gives the seams of a loop as the script worked them out: %s", async (_, each) => {
+    const result = await create(place, each.args)
+    for (const [at, seams] of Object.entries(each.seams!)) {
+      expect(result.operations[Number(at)]!.seams).toStrictEqual(seams as never)
+    }
+  })
 
   test("is held to two files of one length for the same operations in two orders", () => {
     const [one, other] = ["one-way", "other-way"].map((name) => {
