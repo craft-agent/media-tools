@@ -3,10 +3,11 @@ import { join } from "node:path"
 import { performance } from "node:perf_hooks"
 import { makeWritingPlace, namesIn } from "../../output/output.testing"
 import { contextOf, makePlace, type Place } from "../../programs/programs.testing"
+import { DEFAULT_LIMIT } from "../../result"
 import { samplesOfWav } from "../../samples/samples.testing"
 import { invoke, type ToolContext } from "../../tool"
 import { audioCreate } from "../create"
-import { soundOf } from "../edit/edit.testing"
+import { soundOf, thrownBy } from "../edit/edit.testing"
 import type { Sound } from "../edit/sound"
 import { applied, type ApplyHow } from "./apply"
 import { operationsOf } from "./operations"
@@ -15,11 +16,15 @@ import type { AudioCreateInput, AudioCreateOutput } from "./schemas"
 /** The operations as a call lists them. */
 export type Given = NonNullable<AudioCreateInput["operations"]>
 
-/** How the tests of `applied` have it run where a test says nothing else: no sound to join. */
+/**
+ * How the tests of `applied` have it run where a test says nothing else: no sound to join, and as many seams listed
+ * as a result lists where a call gives no cap.
+ */
 export const NONE: ApplyHow = {
   joined: () => {
     throw new Error("Nothing is joined here.")
   },
+  limit: DEFAULT_LIMIT,
 }
 
 /** A sound of one channel, 96 frames long: 0.002 seconds. */
@@ -27,6 +32,12 @@ export const mono = () => soundOf(1, new Float64Array(96).fill(0.25), ["FC"])
 
 /** So many samples that rise from 0, each a number of its own. */
 export const ramp = (length: number) => Array.from({ length }, (_, index) => index / 1024)
+
+/** A fade with every field it needs. */
+export const FADE = { op: "fade", unit: "samples", direction: "in", length: 4, curve: "linear" } as const
+
+/** What `operationsOf` refuses operations with. */
+export const refused = (given: Given) => thrownBy(() => operationsOf(given))
 
 /** A call's operations applied to a sound. */
 export const run = (sound: Sound, given: Given, how: Partial<ApplyHow> = {}) =>

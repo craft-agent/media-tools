@@ -38,6 +38,13 @@ function valuesOf(operation: Operation): string[] {
       return [`to ${operation.sample_rate} samples a second`]
     case "pitch":
       return [`${operation.semitones} semitones`]
+    case "speed":
+      return [`${operation.factor} times`]
+    case "loop": {
+      const { length, crossfade, curve, unit } = operation
+      const to = `to ${length} ${unit}`
+      return curve === undefined ? [to] : [to, `crossfade ${crossfade} ${unit}`, curve]
+    }
     case "append":
       return operation.unit === undefined ? [] : [`${operation.gap} ${operation.unit} of silence`]
   }

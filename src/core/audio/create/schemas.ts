@@ -10,6 +10,7 @@ import { MAX_STEP, RESAMPLER } from "../edit/kernel"
 import { LEVEL_MEASURES } from "../edit/level"
 import { MATRICES } from "../edit/matrices"
 import { MAX_SEMITONES } from "../edit/resample"
+import { MAX_SPEED, MIN_SPEED, SPEED_METHOD } from "../edit/speed"
 import { ABSOLUTE_GATE } from "../loudness"
 import { AUDIO_KINDS, MAX_SECONDS, audioReadOutput } from "../schemas"
 
@@ -36,6 +37,8 @@ export const OPERATIONS = [
   "channels",
   "rate",
   "pitch",
+  "speed",
+  "loop",
   "append",
 ] as const
 
@@ -67,6 +70,9 @@ export const SOURCES_REPORTED = "sources.reported"
 
 /** The name `cut` counts the runs at full scale of the file by. */
 export const FILE_FULL_SCALE = "files.full_scale.list"
+
+/** The name `cut` counts the seams of the loops by. */
+export const OPERATIONS_SEAMS = "operations.seams.list"
 
 /** A name a call gives the file: lowercase letters, digits, `-` and `_`, from a letter or a digit on. */
 const NAME = /^[a-z0-9][a-z0-9_-]{0,39}$/
@@ -119,7 +125,7 @@ const operation = z.strictObject({
   op: z
     .enum(OPERATIONS)
     .describe(
-      "What is done: `range` keeps a part of the sound, `pad` puts silence before it, after it or both, `fade` fades it in or out, `gain` multiplies every sample by one number, `level` brings the sound to a level by one gain, `reverse` puts its samples in the opposite order, `channels` changes its channels by a matrix, `rate` brings it to another sample rate, `pitch` moves its pitch by resampling, and `append` joins another sound to its end.",
+      "What is done: `range` keeps a part of the sound, `pad` puts silence before it, after it or both, `fade` fades it in or out, `gain` multiplies every sample by one number, `level` brings the sound to a level by one gain, `reverse` puts its samples in the opposite order, `channels` changes its channels by a matrix, `rate` brings it to another sample rate, `pitch` moves its pitch by resampling, `speed` makes it go faster or slower at the same pitch, `loop` repeats it to a length, and `append` joins another sound to its end.",
     ),
   unit: z
     .enum(UNITS)
@@ -166,12 +172,14 @@ const operation = z.strictObject({
     .gt(0)
     .max(MAX_SECONDS)
     .optional()
-    .describe("For `fade`, required: how long the fade is. One longer than the sound is refused."),
+    .describe(
+      "For `fade`, required: how long the fade is. One longer than the sound is refused. For `loop`, required: how long the result is: the sound is repeated until it is reached, and the last repetition is cut there.",
+    ),
   curve: z
     .enum(CURVES)
     .optional()
     .describe(
-      "For `fade`, required: the curve the level moves along, a number from 0 to 1 for a `t` from 0 to 1: `linear` is `t`, `quarter_sine` is `sin(πt/2)`, and `half_cosine` is `(1 − cos(πt))/2`. A sample takes the curve at its center, so none is multiplied by exactly 0, and a fade out is a fade in run backward. None is assumed.",
+      "For `fade`, required: the curve the level moves along, a number from 0 to 1 for a `t` from 0 to 1: `linear` is `t`, `quarter_sine` is `sin(πt/2)`, and `half_cosine` is `(1 − cos(πt))/2`. A sample takes the curve at its center, so none is multiplied by exactly 0, and a fade out is a fade in run backward. None is assumed. For `loop`, required with a `crossfade`: the curve each repetition comes in along, over the one before going out along the same curve run backward.",
     ),
   decibels: z
     .number()
@@ -226,6 +234,22 @@ const operation = z.strictObject({
     .optional()
     .describe(
       `For \`pitch\`, required: by how many semitones the pitch moves, from -${MAX_SEMITONES} to ${MAX_SEMITONES}, by resampling through the same filter. The rate stays, and the duration is divided by two to the power of a twelfth of it: 12 halves it, and -12 doubles it. The filter can bring a sample past full scale, and nothing is scaled to keep it under.`,
+    ),
+  factor: z
+    .number()
+    .min(MIN_SPEED)
+    .max(MAX_SPEED)
+    .optional()
+    .describe(
+      `For \`speed\`, required: how many times as fast the sound goes, from ${MIN_SPEED} to ${MAX_SPEED}. Its duration is divided by it, and its pitch stays; 1 changes nothing.`,
+    ),
+  crossfade: z
+    .number()
+    .min(0)
+    .max(MAX_SECONDS)
+    .optional()
+    .describe(
+      "For `loop`: how long each repetition is crossfaded into the next, in the operation's `unit`: half of the sound at most. None where it is not given, and then the repetitions follow one another as they are.",
     ),
   path: z
     .string()
@@ -359,9 +383,16 @@ const ranOperation = z.strictObject({
     .optional()
     .describe("For `pad`: the samples of silence it put before the sound and after it, in each channel."),
   direction: z.enum(DIRECTIONS).optional().describe("For `fade`: in or out."),
-  length: z.number().optional().describe("For `fade`: as the call gave it."),
-  length_samples: z.int().min(1).optional().describe("For `fade`: the samples it faded, in each channel."),
-  curve: z.enum(CURVES).optional().describe("For `fade`: its curve."),
+  length: z.number().optional().describe("For `fade` and `loop`: as the call gave it."),
+  length_samples: z
+    .int()
+    .min(1)
+    .optional()
+    .describe("For `fade`: the samples it faded, in each channel. For `loop`: the samples of the result."),
+  curve: z
+    .enum(CURVES)
+    .optional()
+    .describe("For `fade`: its curve. For `loop`: the curve of its crossfades, where it has one."),
   measure: z.enum(LEVEL_MEASURES).optional().describe("For `level`: the measure."),
   target: z.number().optional().describe("For `level`: the target."),
   max_true_peak: z.number().optional().describe("For `level`: the ceiling the call gave."),
@@ -414,6 +445,49 @@ const ranOperation = z.strictObject({
     .describe(
       "For `rate` and `pitch`: the filter the samples went through; absent where the sound had the rate already, or the pitch moved by 0, and nothing was changed.",
     ),
+  factor: z.number().optional().describe("For `speed`: the factor."),
+  method: z
+    .literal(SPEED_METHOD)
+    .optional()
+    .describe(
+      "For `speed`: how the speed was changed, where it was: `wsola`, waveform similarity overlap-add. Absent where the factor is 1 and nothing was changed.",
+    ),
+  crossfade: z.number().optional().describe("For `loop`: as the call gave it, and 0 where it gave none."),
+  crossfade_samples: z.int().min(0).optional().describe("For `loop`: the samples of each crossfade, in each channel."),
+  period_samples: z
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      "For `loop`: the samples from the start of one repetition to the start of the next: the sound's less the crossfade's.",
+    ),
+  seams: z
+    .strictObject({
+      count: z
+        .int()
+        .min(0)
+        .describe("How many seams the result has: one where each repetition after the first starts."),
+      largest_step: z.number().min(0).optional().describe("The largest step of any seam; absent where there is none."),
+      list: z.array(
+        z.strictObject({
+          start_sample: z.int().min(0).describe("The first sample of the seam: where a repetition starts."),
+          end_sample: z
+            .int()
+            .min(0)
+            .describe("The sample its crossfade ends before; the seam's first where there is no crossfade."),
+          largest_step: z
+            .number()
+            .min(0)
+            .describe(
+              "The largest magnitude of the difference of two neighbouring samples from the one before the seam to the one after it, over every channel, where full scale is 1.",
+            ),
+        }),
+      ),
+    })
+    .optional()
+    .describe(
+      "For `loop`: the seams of the result, from the first on. A long list is cut, and `cut` counts what was left out. A small step does not show that a loop is seamless.",
+    ),
   source: z
     .int()
     .min(0)
@@ -456,10 +530,11 @@ const cut = z
   .strictObject({
     [SOURCES_REPORTED]: z.int().min(1).optional(),
     [FILE_FULL_SCALE]: z.int().min(1).optional(),
+    [OPERATIONS_SEAMS]: z.int().min(1).optional(),
   })
   .optional()
   .describe(
-    `Present only when something was left out: how many entries of \`${SOURCES_REPORTED}\`, over every source, and of \`${FILE_FULL_SCALE}\`, past ${DEFAULT_LIMIT} or to keep the result within ${MAX_RESULT_BYTES.toLocaleString("en-US")} bytes.`,
+    `Present only when something was left out: how many entries of \`${SOURCES_REPORTED}\`, over every source, of \`${FILE_FULL_SCALE}\`, and of \`${OPERATIONS_SEAMS}\`, over every loop, past ${DEFAULT_LIMIT} or to keep the result within ${MAX_RESULT_BYTES.toLocaleString("en-US")} bytes.`,
   )
 
 /** The result of the audio write. */

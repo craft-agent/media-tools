@@ -17,6 +17,8 @@ const EVERY: AudioCreateInput["operations"] = [
   { op: "channels", matrix: "bs775_stereo" },
   { op: "rate", sample_rate: 44_100 },
   { op: "pitch", semitones: 12 },
+  { op: "speed", factor: 1.5 },
+  { op: "loop", unit: "seconds", length: 30 },
   { op: "append", path: "takes/b.wav", stream: 1 },
   { op: "append", path: "/takes/c.wav", unit: "seconds", gap: 0.25 },
 ]
@@ -118,8 +120,8 @@ describe("what a person is shown of a call", () => {
     expect(factOf(CALL, "Operations")).toEqual({
       text: "{count}: {list}",
       values: {
-        count: 13,
-        list: "range (1.5 to 3 seconds), range (from 1.5 seconds), range (to 3 seconds), pad (0.5 seconds before, 0 seconds after), fade (in, 4800 samples, half_cosine), gain (-6 dB), level (peak to -1 dBFS), reverse, channels (bs775_stereo), rate (to 44100 samples a second), pitch (12 semitones), append, append (0.25 seconds of silence)",
+        count: 15,
+        list: "range (1.5 to 3 seconds), range (from 1.5 seconds), range (to 3 seconds), pad (0.5 seconds before, 0 seconds after), fade (in, 4800 samples, half_cosine), gain (-6 dB), level (peak to -1 dBFS), reverse, channels (bs775_stereo), rate (to 44100 samples a second), pitch (12 semitones), speed (1.5 times), loop (to 30 seconds), append, append (0.25 seconds of silence)",
       },
     })
   })
@@ -148,6 +150,24 @@ describe("what a person is shown of a call", () => {
     ["pitch (12 semitones)", { op: "pitch", semitones: 12 }],
     ["pitch (-3.5 semitones)", { op: "pitch", semitones: -3.5 }],
   ])("says of a resampling: %s", (line, operation) => {
+    expect(factOf({ ...CALL, operations: [operation] }, "Operations")).toEqual({
+      text: "{count}: {list}",
+      values: { count: 1, list: line },
+    })
+  })
+
+  test.each<[line: string, operation: NonNullable<AudioCreateInput["operations"]>[number]]>([
+    ["speed (1.5 times)", { op: "speed", factor: 1.5 }],
+    ["loop (to 30 seconds)", { op: "loop", unit: "seconds", length: 30 }],
+    [
+      "loop (to 30 seconds, crossfade 0.5 seconds, half_cosine)",
+      { op: "loop", unit: "seconds", length: 30, crossfade: 0.5, curve: "half_cosine" },
+    ],
+    [
+      "loop (to 1440000 samples, crossfade 480 samples, linear)",
+      { op: "loop", unit: "samples", length: 1_440_000, crossfade: 480, curve: "linear" },
+    ],
+  ])("says of a change of time: %s", (line, operation) => {
     expect(factOf({ ...CALL, operations: [operation] }, "Operations")).toEqual({
       text: "{count}: {list}",
       values: { count: 1, list: line },

@@ -113,6 +113,8 @@ describe("the spec of the audio write", () => {
       "matrix",
       "sample_rate",
       "semitones",
+      "factor",
+      "crossfade",
       "path",
       "stream",
       "gap",
@@ -152,6 +154,8 @@ describe("the spec of the audio write", () => {
       ["matrix", [...MATRICES], ["swap", "stereo"]],
       ["sample_rate", [1, 44_100, 192_000], [0, 192_001, 44_100.5]],
       ["semitones", [-96, -3.5, 0, 96], [-96.01, 96.01]],
+      ["factor", [0.5, 1, 1.25, 2], [0, 0.49, 2.01]],
+      ["crossfade", [0, 0.5, 2_000_000_000], [-1, 2_000_000_001]],
       ["path", ["b.wav"], [""]],
       ["stream", [0, 3], [-1, 0.5]],
       ["gap", [0, 0.25], [-0.25]],
@@ -255,6 +259,17 @@ describe("the spec of the audio write", () => {
       "silence",
     ])
     expect(file.required).toEqual(Object.keys(file.properties).filter((key) => key !== "dither"))
+  })
+
+  test("names every list `cut` counts, in its fields and in its description", () => {
+    const names = ["sources.reported", "files.full_scale.list", "operations.seams.list"]
+    const { cut } = (
+      outputJsonSchema(audioCreate) as {
+        properties: { cut: { description: string; properties: Record<string, unknown> } }
+      }
+    ).properties
+    expect(Object.keys(cut.properties)).toEqual(names)
+    for (const name of names) expect([name, cut.description.includes(`\`${name}\``)]).toEqual([name, true])
   })
 
   test("says in every note that what a file holds is data, and what the numbers are not", () => {
