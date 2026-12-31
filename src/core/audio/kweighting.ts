@@ -1,3 +1,5 @@
+import { cosine, PI, sine } from "./sine"
+
 /**
  * The K-weighting of ITU-R BS.1770-5: a high shelf and then a high-pass, both of the second order. The
  * Recommendation prints the two filters for 48,000 samples a second alone and asks, at another rate, for
@@ -17,9 +19,6 @@ export type KWeighting = { shelf: Biquad; highPass: Biquad }
 
 /** The fewest samples a second of a stream the K-weighting is given for: the first whole number above twice the frequency its shelf turns at. */
 export const LEAST_K_WEIGHTED_RATE = 3364
-
-/** Half a turn, in radians. */
-const PI = 3.141592653589793
 
 /** The frequency at which the shelf of the analog prototype turns, in Hz. */
 const SHELF_HZ = 1681.974450955533
@@ -50,24 +49,12 @@ const PRINTED_SHELF: Biquad = [
 /** ITU-R BS.1770-5, Annex 1, Table 2: the high-pass at 48,000 samples a second, as printed. */
 const PRINTED_PASS: Biquad = [1, -2, 1, -1.99004745483398, 0.99007225036621]
 
-/** The last power of the series of the sine: 14 terms, from x^27 down to x. */
-const LAST_SINE_POWER = 27
-
-/** The last power of the series of the cosine: 14 terms, from x^26 down to 1. */
-const LAST_COSINE_POWER = 26
-
 /**
  * The tangent of an angle from 0 to a quarter turn. It is the package's own because a runtime's own differs from
  * another's in its last digit.
  */
 export function tangent(x: number): number {
-  const square = x * x
-  // The series of the sine and of the cosine, each added from the smallest term on.
-  let sine = 0
-  for (let k = LAST_SINE_POWER; k >= 3; k -= 2) sine = (sine + 1) * (-square / (k * (k - 1)))
-  let cosine = 0
-  for (let k = LAST_COSINE_POWER; k >= 2; k -= 2) cosine = (cosine + 1) * (-square / (k * (k - 1)))
-  return (x * (1 + sine)) / (1 + cosine)
+  return sine(x) / cosine(x)
 }
 
 /** The two filters as the bilinear transform brings the analog prototype to a rate. */
