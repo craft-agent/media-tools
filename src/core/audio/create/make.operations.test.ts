@@ -4,9 +4,10 @@ import { faded } from "../edit/fade"
 import { gained } from "../edit/gain"
 import { matrixed } from "../edit/matrices"
 import { appended, padded, ranged, reversed } from "../edit/moves"
+import { rated } from "../edit/resample"
 import type { Sound } from "../edit/sound"
 import type { ChannelName } from "../layouts"
-import { create, makeCreatePlace, samplesAt, type CreatePlace } from "./create.testing"
+import { create, makeCreatePlace, refusal, samplesAt, type CreatePlace } from "./create.testing"
 
 /** The place a test runs in, with no program on its `PATH`. */
 let place: CreatePlace
@@ -131,6 +132,41 @@ describe("an operation through the tool", () => {
       [408, 0.051],
       [408, 0.051],
     ])
+  })
+})
+
+describe("a resampling through the tool", () => {
+  /** Writes {@link SAMPLES} as a WAV of floating point at 48,000 samples a second, and gives its path. */
+  const putAt48000 = () => putWav(place, SAMPLES, { floating: true, rate: 48_000 })
+
+  test("writes a sound brought to 44,100 at that rate, with the samples `rated` gives", async () => {
+    const operations = [{ op: "rate", sample_rate: 44_100 }]
+    const result = await create(place, { path: putAt48000(), operations })
+    expect(result.files[0]!.stream.sample_rate).toBe(44_100)
+    expect(await samplesAt(result.files[0]!.path)).toEqual(held(await rated({ ...source(), rate: 48_000 }, 44_100)))
+    expect(result.operations[0]).toMatchObject({ resampler: "kaiser_sinc_64", samples: 735 })
+  })
+
+  test("halves the samples of the file with a pitch of 12", async () => {
+    const result = await create(place, { path: putAt48000(), operations: [{ op: "pitch", semitones: 12 }] })
+    expect(result.files[0]!.stream.sample_rate).toBe(48_000)
+    expect(result.files[0]!.samples.decoded).toBe(400)
+  })
+
+  test.each([96.001, -96.001, 96.01])("refuses a pitch of %d before anything is opened", async (semitones) => {
+    const operations = [{ op: "pitch", semitones }]
+    expect(await refusal(place, { path: "absent.wav", operations })).toMatchObject({ code: "invalid_argument" })
+  })
+
+  test("runs a pitch of a part of a semitone down, and says so", async () => {
+    const result = await create(place, { path: putAt48000(), operations: [{ op: "pitch", semitones: -3.5 }] })
+    expect(result.operations[0]).toMatchObject({ semitones: -3.5 })
+  })
+
+  test("runs a rate under 8,000, and says so, with the file at that rate", async () => {
+    const result = await create(place, { path: putAt48000(), operations: [{ op: "rate", sample_rate: 4000 }] })
+    expect(result.operations[0]).toMatchObject({ sample_rate: 4000 })
+    expect(result.files[0]!.stream.sample_rate).toBe(4000)
   })
 })
 

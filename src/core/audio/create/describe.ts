@@ -34,6 +34,10 @@ function valuesOf(operation: Operation): string[] {
       return []
     case "channels":
       return [operation.matrix]
+    case "rate":
+      return [`to ${operation.sample_rate} samples a second`]
+    case "pitch":
+      return [`${operation.semitones} semitones`]
     case "append":
       return operation.unit === undefined ? [] : [`${operation.gap} ${operation.unit} of silence`]
   }

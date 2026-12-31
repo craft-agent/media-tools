@@ -5,13 +5,9 @@ import { faded } from "../edit/fade"
 import { gained } from "../edit/gain"
 import { matrixed } from "../edit/matrices"
 import { appended, padded, ranged, reversed } from "../edit/moves"
-import type { Sound } from "../edit/sound"
 import { applied, atOperation, type ApplyHow } from "./apply"
-import { operationsOf, type Operation } from "./operations"
-import type { AudioCreateInput } from "./schemas"
-
-/** The operations as a call lists them. */
-type Given = NonNullable<AudioCreateInput["operations"]>
+import { NONE, run, type Given } from "./create.testing"
+import type { Operation } from "./operations"
 
 /** So many samples that rise from 0, each a number of its own. */
 const ramp = (length: number) => Array.from({ length }, (_, index) => index / 1024)
@@ -22,18 +18,8 @@ const mono = () => soundOf(1, ramp(96), ["FC"])
 /** The same at 8 samples a second. */
 const slow = () => ({ ...soundOf(1, ramp(8)), rate: 8 })
 
-/** What an `append` of no test that lists one is given. */
-const NONE: ApplyHow = {
-  joined: () => {
-    throw new Error("Nothing is joined here.")
-  },
-}
-
 /** An `append` that joins a sound of 48 frames, the first after the source. */
 const JOINING: ApplyHow = { joined: () => ({ sound: soundOf(1, ramp(48)), source: 1 }) }
-
-/** A call's operations applied to a sound. */
-const run = (sound: Sound, given: Given, how: ApplyHow = NONE) => applied(sound, operationsOf(given), how)
 
 describe("what an operation did", () => {
   test.each<[given: Given[number], ran: object]>([

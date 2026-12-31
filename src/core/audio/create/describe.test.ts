@@ -15,6 +15,8 @@ const EVERY: AudioCreateInput["operations"] = [
   { op: "level", measure: "peak", target: -1 },
   { op: "reverse" },
   { op: "channels", matrix: "bs775_stereo" },
+  { op: "rate", sample_rate: 44_100 },
+  { op: "pitch", semitones: 12 },
   { op: "append", path: "takes/b.wav", stream: 1 },
   { op: "append", path: "/takes/c.wav", unit: "seconds", gap: 0.25 },
 ]
@@ -116,8 +118,8 @@ describe("what a person is shown of a call", () => {
     expect(factOf(CALL, "Operations")).toEqual({
       text: "{count}: {list}",
       values: {
-        count: 11,
-        list: "range (1.5 to 3 seconds), range (from 1.5 seconds), range (to 3 seconds), pad (0.5 seconds before, 0 seconds after), fade (in, 4800 samples, half_cosine), gain (-6 dB), level (peak to -1 dBFS), reverse, channels (bs775_stereo), append, append (0.25 seconds of silence)",
+        count: 13,
+        list: "range (1.5 to 3 seconds), range (from 1.5 seconds), range (to 3 seconds), pad (0.5 seconds before, 0 seconds after), fade (in, 4800 samples, half_cosine), gain (-6 dB), level (peak to -1 dBFS), reverse, channels (bs775_stereo), rate (to 44100 samples a second), pitch (12 semitones), append, append (0.25 seconds of silence)",
       },
     })
   })
@@ -135,6 +137,17 @@ describe("what a person is shown of a call", () => {
       { op: "level", measure: "peak", target: -1, max_true_peak: 0 },
     ],
   ])("says of a level: %s", (line, operation) => {
+    expect(factOf({ ...CALL, operations: [operation] }, "Operations")).toEqual({
+      text: "{count}: {list}",
+      values: { count: 1, list: line },
+    })
+  })
+
+  test.each<[line: string, operation: NonNullable<AudioCreateInput["operations"]>[number]]>([
+    ["rate (to 44100 samples a second)", { op: "rate", sample_rate: 44_100 }],
+    ["pitch (12 semitones)", { op: "pitch", semitones: 12 }],
+    ["pitch (-3.5 semitones)", { op: "pitch", semitones: -3.5 }],
+  ])("says of a resampling: %s", (line, operation) => {
     expect(factOf({ ...CALL, operations: [operation] }, "Operations")).toEqual({
       text: "{count}: {list}",
       values: { count: 1, list: line },

@@ -26,6 +26,8 @@ export type Operation =
   | { op: "level"; measure: LevelMeasure; target: number; max_true_peak?: number }
   | { op: "reverse" }
   | { op: "channels"; matrix: Matrix }
+  | { op: "rate"; sample_rate: number }
+  | { op: "pitch"; semitones: number }
   | { op: "append"; path: string; stream?: number; unit?: Unit; gap: number }
 
 /** An operation as a call gives it. */
@@ -46,6 +48,8 @@ const FIELDS = [
   "target",
   "max_true_peak",
   "matrix",
+  "sample_rate",
+  "semitones",
   "path",
   "stream",
   "gap",
@@ -63,6 +67,8 @@ const TAKEN: Readonly<Record<GivenOperation["op"], { needs: readonly Field[]; ma
   level: { needs: ["measure", "target"], may: ["max_true_peak"] },
   reverse: { needs: [] },
   channels: { needs: ["matrix"] },
+  rate: { needs: ["sample_rate"] },
+  pitch: { needs: ["semitones"] },
   append: { needs: ["path"], may: ["unit", "stream", "gap"] },
 }
 
@@ -130,7 +136,7 @@ function refuseValues(given: GivenOperation, place: number): void {
 /** An operation as it is executed, of one that gives the fields its kind takes. */
 function executed(given: GivenOperation): Operation {
   const { op, unit, start, end, before, after, direction, length, curve, decibels, matrix, path, stream, gap } = given
-  const { measure, target, max_true_peak } = given
+  const { measure, target, max_true_peak, sample_rate, semitones } = given
   switch (op) {
     case "range":
       return { op, unit: unit!, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }) }
@@ -146,6 +152,10 @@ function executed(given: GivenOperation): Operation {
       return { op }
     case "channels":
       return { op, matrix: matrix! }
+    case "rate":
+      return { op, sample_rate: sample_rate! }
+    case "pitch":
+      return { op, semitones: semitones! }
     case "append":
       return {
         op,

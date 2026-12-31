@@ -229,10 +229,10 @@ On by default. Measures the samples of a sound, and writes a new sound from
 one or several. The read saves no file, so it is registered under `read_only`
 too; the write is not.
 
-| Tool                 | What it does                                                                                                                                                                  | Class |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                                                  | read  |
-| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, brought to a level, reversed, with its channels changed or another sound joined, as a WAV | add   |
+| Tool                 | What it does                                                                                                                                                                                         | Class |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `media_audio_read`   | `measure`: a sound's loudness and its range, its peaks and levels, its samples at full scale and its silence                                                                                         | read  |
+| `media_audio_create` | writes a new sound from one or several: a range of it, with silence, fades or gain, brought to a level, reversed, with its channels, its rate or its pitch changed or another sound joined, as a WAV | add   |
 
 `measure` reads every sample of one sound stream, at the stream's own rate
 and in its own channels, as numbers where full scale is 1: of a WAV, a FLAC,
@@ -372,6 +372,8 @@ before a reversal and a reversal before a fade are two sounds.
 | `level`    | brings the sample peak, the true peak or the loudness to a target by one gain         | `measure`, `target`, and `max_true_peak` for a ceiling |
 | `reverse`  | puts the samples in the opposite order, the channels of each where they are           | nothing                                                |
 | `channels` | changes the channels by a matrix                                                      | `matrix`                                               |
+| `rate`     | brings the sound to another sample rate: its pitch and its duration stay              | `sample_rate`                                          |
+| `pitch`    | moves the pitch by resampling: the rate stays, and the duration changes               | `semitones`                                            |
 | `append`   | joins the sound of another file to the end, after a gap of silence where one is given | `path`, and `stream`, and `gap` with its `unit`        |
 
 - A place and a length are given in the operation's `unit`: `seconds`, or
@@ -440,6 +442,28 @@ before a reversal and a reversal before a fade are two sounds.
   naming its own. A sum can pass full scale, and nothing is scaled to keep it
   under: the operation gives the RMS level of the whole sound before and
   after it.
+- A `rate` brings the sound to `sample_rate` samples a second, and a `pitch`
+  moves its pitch by `semitones`, both through one filter of the package's
+  own, which a result names under `resampler`: `kaiser_sinc_64`, a sinc
+  under a Kaiser window that reaches 64 samples to each side.
+  - After a `rate` the sound has the same pitch and the same duration: so
+    many samples a second more or fewer, and what lay over half the lower of
+    the two rates filtered out. An operation after it takes its seconds at
+    the new rate, and the file is written at it.
+  - A `pitch` reads the sound faster or slower and keeps the rate, so the
+    duration is divided by two to the power of a twelfth of the semitones:
+    12 up halves it, and 12 down doubles it. Going up, what would pass half
+    the rate is filtered out first.
+  - Measured of the filter: a tone up to 0.9 of half the lower rate comes
+    out within 0.01 dB, one at 0.936 of it 3 dB down, and what lies over
+    half the lower rate 100 dB down and more.
+    [The conventions](conventions.md#numbers) give it whole. The sound's
+    ends stand against silence, and nothing is scaled: a sound at full scale
+    can come out past it, which a file of whole numbers refuses and `files`
+    shows.
+  - A rate the sound already has, and a pitch moved by 0, change nothing,
+    and the operation then names no `resampler`. A change that lowers the
+    rate, or raises the pitch, by a factor of more than 256 is refused.
 - An `append` reads another file and puts its sound after the last sample,
   after a `gap` of silence where the call gives one. The two must have one
   rate and one number of channels, or the call is refused, naming both:
@@ -491,7 +515,8 @@ call makes a second folder.
   `reached`, with a ceiling `true_peak_before` and `true_peak_after`, and
   `limited_by` where the ceiling held the gain. A `channels` gives the
   channels it left, the word of their layout, and `rms_before` and
-  `rms_after`.
+  `rms_after`. A `rate` and a `pitch` give the `resampler` the samples went
+  through.
 - `files` gives of the one file its `kind`, told from its bytes, its
   `stream`, and what the read above measures of a sound: `samples`, `peak`,
   `true_peak`, `rms`, `loudness`, `loudness_range`, `channels`, `full_scale`

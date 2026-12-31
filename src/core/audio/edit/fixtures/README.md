@@ -27,6 +27,15 @@ package, and the package's arithmetic is held to it.
   numbers.
 - The mean of the squares of a sound is added in the order its samples stand
   in, in 64-bit numbers.
+- A change of rate and a change of pitch go through the one filter the
+  conventions give, each step in 64-bit numbers and in the order written
+  there: the kernel from the sine's series and the series of the Bessel
+  function, its rows at whole phases, the place of each new sample (in whole
+  numbers for a change of rate, as the product of its count and the step for
+  a change of pitch), the two sums from the oldest sample on, and the
+  straight line between them. The step of a pitch is 2 for each whole octave
+  times ten to the power of what is left, by the series the package's own
+  exponential is, in its order.
 - Several operations in a row each take what the one before left.
 
 Python's 64-bit numbers add, multiply, divide and take a square root as
@@ -73,6 +82,15 @@ Every sample is from −1 up to 1.
 | `unnamed-pair` | 2, named none                       | 3      | 44,100           | 24 bits of `v(c + 4, n + 12)` |
 | `six-fine`     | `FL`, `FR`, `FC`, `LFE`, `BL`, `BR` | 40     | 48,000           | 53 bits of `v(c, n)`          |
 | `pair-fine`    | 2, named none                       | 12     | 48,000           | 53 bits of `v(c + 1, n)`      |
+| `long`         | 1, named none                       | 240    | 48,000           | 24 bits of `v(c, n)`          |
+| `long-pair`    | `FL`, `FR`                          | 180    | 44,100           | 53 bits of `v(c + 1, n)`      |
+| `long-low`     | 1, named none                       | 60     | 8,000            | 24 bits of `v(c + 3, n + 9)`  |
+
+`long` and `long-pair` are longer than the filter of a change of rate reaches
+to both sides, which is 64 samples each way where it is not stretched, so
+some of their new samples are made of the sound alone. `long-low` is shorter
+than one side of it: each of its new samples reaches past an end, where the
+filter takes zeros.
 
 ## What is kept
 
@@ -82,16 +100,19 @@ the operation's arguments (`args`), in frames; and what the result must be:
 its `channels`, the `names` of its channels where it names them, its `frames`,
 and its samples in `expected/<name>.f64`, kept as the sounds are. A change of
 channels has `mean_squares` too: the mean of the squares of every sample
-before it and after it. A case of the operation `chain` has `steps`, each an
+before it and after it. A case that leaves the sound at another rate than its
+source's has that `rate`. A case of the operation `chain` has `steps`, each an
 operation with its arguments, in their order.
 
-| Operation | Cases | What they show                                                                                                                                                                                                                           |
-| --------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `range`   | 5     | a range inside a sound, one with no end, an end past the last sample, the whole sound, and one frame of six channels                                                                                                                     |
-| `pad`     | 4     | silence before, after and both, and none                                                                                                                                                                                                 |
-| `fade`    | 36    | each curve, in and out, over 1 to 40 frames of one, two and six channels: a fade of one sample, of a whole sound, and of an odd and an even length                                                                                       |
-| `gain`    | 8     | no gain, whole powers of ten up and down, and five gains that are none, one of them the gain, of those measured, whose number lies farthest from the nearest one to the power                                                            |
-| `reverse` | 4     | one, two, three and six channels, an odd and an even number of frames                                                                                                                                                                    |
-| `matrix`  | 13    | `mean` of two channels named three ways and of samples of 53 bits, `copy`, and the two matrices of BS.775 of a sound with and without low frequencies, with the side pair, with its channels in another order, and of samples of 53 bits |
-| `append`  | 4     | no gap and a gap, a second sound that names other channels, a first that names none, and a sound after its like                                                                                                                          |
-| `chain`   | 5     | five operations one way and the same five another way, which give two sounds of one length; a change of channels between a range, a fade and a joining; two channels of one and back; and a range of a range with a sound joined to it   |
+| Operation | Cases | What they show                                                                                                                                                                                                                                                                                                                                                               |
+| --------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `range`   | 5     | a range inside a sound, one with no end, an end past the last sample, the whole sound, and one frame of six channels                                                                                                                                                                                                                                                         |
+| `pad`     | 4     | silence before, after and both, and none                                                                                                                                                                                                                                                                                                                                     |
+| `fade`    | 36    | each curve, in and out, over 1 to 40 frames of one, two and six channels: a fade of one sample, of a whole sound, and of an odd and an even length                                                                                                                                                                                                                           |
+| `gain`    | 8     | no gain, whole powers of ten up and down, and five gains that are none, one of them the gain, of those measured, whose number lies farthest from the nearest one to the power                                                                                                                                                                                                |
+| `reverse` | 4     | one, two, three and six channels, an odd and an even number of frames                                                                                                                                                                                                                                                                                                        |
+| `matrix`  | 13    | `mean` of two channels named three ways and of samples of 53 bits, `copy`, and the two matrices of BS.775 of a sound with and without low frequencies, with the side pair, with its channels in another order, and of samples of 53 bits                                                                                                                                     |
+| `append`  | 4     | no gap and a gap, a second sound that names other channels, a first that names none, and a sound after its like                                                                                                                                                                                                                                                              |
+| `rate`    | 9     | down and up by 160 to 147, up and down by 6, to half and to twice, down by one sample a second in 44,100, down by 240 to one sample, and the rate the sound has, which changes nothing                                                                                                                                                                                       |
+| `pitch`   | 8     | an octave up and down, which are steps of exactly 2 and a half, two octaves up, a fifth up, three and a half semitones down, a hundredth of one up, thirty and a quarter down, and none, which changes nothing                                                                                                                                                               |
+| `chain`   | 7     | five operations one way and the same five another way, which give two sounds of one length; a change of channels between a range, a fade and a joining; two channels of one and back; a range of a range with a sound joined to it; a range, a fade and silence counted in the samples a change of rate left; and a change of pitch, a reversal, a change of rate and a gain |

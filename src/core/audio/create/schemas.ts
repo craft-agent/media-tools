@@ -2,11 +2,14 @@ import { z } from "zod"
 import { MAX_PATH_LENGTH } from "../../judged"
 import { writerResult, writtenFile } from "../../output/writer"
 import { DEFAULT_LIMIT, MAX_RESULT_BYTES, REPORT_VERSION, programsUsed } from "../../result"
+import { MAX_SAMPLE_RATE } from "../../samples/limits"
 import { WRITTEN_BITS } from "../../samples/wav/write"
 import { CURVES } from "../edit/curves"
 import { MAX_GAIN } from "../edit/gain"
+import { MAX_STEP, RESAMPLER } from "../edit/kernel"
 import { LEVEL_MEASURES } from "../edit/level"
 import { MATRICES } from "../edit/matrices"
+import { MAX_SEMITONES } from "../edit/resample"
 import { ABSOLUTE_GATE } from "../loudness"
 import { AUDIO_KINDS, MAX_SECONDS, audioReadOutput } from "../schemas"
 
@@ -23,7 +26,18 @@ export const EXTENSIONS: Readonly<Record<(typeof AUDIO_FORMATS)[number], string>
 export const STORES = ["whole", "floating"] as const
 
 /** The operations a call can list, by their names. */
-export const OPERATIONS = ["range", "pad", "fade", "gain", "level", "reverse", "channels", "append"] as const
+export const OPERATIONS = [
+  "range",
+  "pad",
+  "fade",
+  "gain",
+  "level",
+  "reverse",
+  "channels",
+  "rate",
+  "pitch",
+  "append",
+] as const
 
 /** The units a call can give a place or a length in. */
 export const UNITS = ["seconds", "samples"] as const
@@ -105,7 +119,7 @@ const operation = z.strictObject({
   op: z
     .enum(OPERATIONS)
     .describe(
-      "What is done: `range` keeps a part of the sound, `pad` puts silence before it, after it or both, `fade` fades it in or out, `gain` multiplies every sample by one number, `level` brings the sound to a level by one gain, `reverse` puts its samples in the opposite order, `channels` changes its channels by a matrix, and `append` joins another sound to its end.",
+      "What is done: `range` keeps a part of the sound, `pad` puts silence before it, after it or both, `fade` fades it in or out, `gain` multiplies every sample by one number, `level` brings the sound to a level by one gain, `reverse` puts its samples in the opposite order, `channels` changes its channels by a matrix, `rate` brings it to another sample rate, `pitch` moves its pitch by resampling, and `append` joins another sound to its end.",
     ),
   unit: z
     .enum(UNITS)
@@ -196,6 +210,22 @@ const operation = z.strictObject({
     .optional()
     .describe(
       "For `channels`, required: `mean` makes one channel of two, half of their sum; `copy` makes two of one, the one in both; `bs775_stereo` and `bs775_mono` make two channels or one of a left, a right, a centre and one pair of surrounds, by the coefficients of ITU-R BS.775-4, and leave a channel of low frequencies out. A sound of other channels than the matrix takes is refused, and nothing is scaled to keep a sum under full scale. None is assumed.",
+    ),
+  sample_rate: z
+    .int()
+    .min(1)
+    .max(MAX_SAMPLE_RATE)
+    .optional()
+    .describe(
+      `For \`rate\`, required: the samples a second the sound is brought to, from 1 to ${MAX_SAMPLE_RATE.toLocaleString("en-US")}, through the package's own filter. Its pitch and its duration stay, and what lies over half the lower of the two rates is filtered out. A rate under a ${MAX_STEP}th of the sound's is refused. The filter can bring a sample past full scale, and nothing is scaled to keep it under.`,
+    ),
+  semitones: z
+    .number()
+    .min(-MAX_SEMITONES)
+    .max(MAX_SEMITONES)
+    .optional()
+    .describe(
+      `For \`pitch\`, required: by how many semitones the pitch moves, from -${MAX_SEMITONES} to ${MAX_SEMITONES}, by resampling through the same filter. The rate stays, and the duration is divided by two to the power of a twelfth of it: 12 halves it, and -12 doubles it. The filter can bring a sample past full scale, and nothing is scaled to keep it under.`,
     ),
   path: z
     .string()
@@ -376,6 +406,14 @@ const ranOperation = z.strictObject({
     .unwrap()
     .optional()
     .describe("For `channels`: the RMS level over the samples of all channels before the change, and after it."),
+  sample_rate: z.int().min(1).optional().describe("For `rate`: the rate the sound was brought to."),
+  semitones: z.number().optional().describe("For `pitch`: the semitones."),
+  resampler: z
+    .literal(RESAMPLER)
+    .optional()
+    .describe(
+      "For `rate` and `pitch`: the filter the samples went through; absent where the sound had the rate already, or the pitch moved by 0, and nothing was changed.",
+    ),
   source: z
     .int()
     .min(0)

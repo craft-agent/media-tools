@@ -1,20 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { failureOf, soundOf } from "../edit/edit.testing"
-import type { Sound } from "../edit/sound"
-import { applied, type ApplyHow } from "./apply"
-import { operationsOf } from "./operations"
-import type { AudioCreateInput } from "./schemas"
-
-/** What an `append` of no test that lists one is given. */
-const NONE: ApplyHow = {
-  joined: () => {
-    throw new Error("Nothing is joined here.")
-  },
-}
-
-/** A call's operations applied to a sound. */
-const run = (sound: Sound, given: NonNullable<AudioCreateInput["operations"]>, how: ApplyHow = NONE) =>
-  applied(sound, operationsOf(given), how)
+import { NONE, run } from "./create.testing"
 
 describe("a level", () => {
   const source = () => soundOf(1, [0.5])

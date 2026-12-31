@@ -25,6 +25,8 @@ describe("an operation that cannot be executed", () => {
     [{ op: "level" }, "measure", "(level) needs `measure`."],
     [{ op: "level", measure: "peak" }, "target", "(level) needs `target`."],
     [{ op: "channels" }, "matrix", "(channels) needs `matrix`."],
+    [{ op: "rate" }, "sample_rate", "(rate) needs `sample_rate`."],
+    [{ op: "pitch" }, "semitones", "(pitch) needs `semitones`."],
     [{ op: "append" }, "path", "(append) needs `path`."],
     [{ op: "append", gap: 1 }, "path", "(append) needs `path`."],
     [{ op: "reverse", unit: "samples" }, "unit", "(reverse) takes no `unit`."],
@@ -143,6 +145,8 @@ const VALUES = {
   target: -1,
   max_true_peak: -1,
   matrix: "mean",
+  sample_rate: 44_100,
+  semitones: 1,
   path: "b.wav",
   stream: 0,
   gap: 1,
@@ -157,6 +161,8 @@ const TAKES: [given: Given[number], takes: (keyof typeof VALUES)[]][] = [
   [{ op: "level", measure: "peak", target: -1 }, ["measure", "target", "max_true_peak"]],
   [{ op: "reverse" }, []],
   [{ op: "channels", matrix: "mean" }, ["matrix"]],
+  [{ op: "rate", sample_rate: 44_100 }, ["sample_rate"]],
+  [{ op: "pitch", semitones: -3.5 }, ["semitones"]],
   [{ op: "append", path: "b.wav" }, ["path", "stream", "gap", "unit"]],
 ]
 
@@ -192,6 +198,8 @@ describe("the operations of a call as they are executed", () => {
       { gap: 0.25, unit: "seconds", stream: 0, path: "c.wav", op: "append" },
       { target: -1, measure: "peak", op: "level" },
       { max_true_peak: -1, target: -16, measure: "loudness", op: "level" },
+      { sample_rate: 44_100, op: "rate" },
+      { semitones: 0, op: "pitch" },
     ])
     expect(operations).toStrictEqual([
       { op: "range", unit: "seconds", end: 3 },
@@ -206,6 +214,8 @@ describe("the operations of a call as they are executed", () => {
       { op: "append", path: "c.wav", stream: 0, unit: "seconds", gap: 0.25 },
       { op: "level", measure: "peak", target: -1 },
       { op: "level", measure: "loudness", target: -16, max_true_peak: -1 },
+      { op: "rate", sample_rate: 44_100 },
+      { op: "pitch", semitones: 0 },
     ])
     expect(Object.keys(operations[4]!)).toEqual(["op", "direction", "unit", "length", "curve"])
     expect(Object.keys(operations[9]!)).toEqual(["op", "path", "stream", "unit", "gap"])

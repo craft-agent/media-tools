@@ -796,7 +796,7 @@ and every entry point checks them the same way.
 - **A number is the package's own computation.** A program decodes and
   encodes; the package reads the pixels and the samples, measures them
   itself, and does itself the edits that are arithmetic: cropping, fitting,
-  compositing, fading, gain and summing. A number read from what a program
+  compositing, fading, gain, summing and resampling. A number read from what a program
   prints moves with the program's version and build, and two programs do not
   mean the same thing by one word.
 - **The package computes with the operations whose results the language
@@ -1173,7 +1173,20 @@ How a sound is changed:
 
 - **A gain multiplies every sample by one number**: ten to the power of a
   twentieth of its decibels, by the exponential of the package's own. A gain
-  of 0 dB is the number 1, and changes nothing.
+  of 0 dB is the number 1, and changes nothing. Ten to a power `x` is taken
+  in 64-bit numbers, each step as written. The whole part of `x`, the
+  largest whole number not over it, is set apart, and what is left of `x`
+  times 2.302585092994046, the natural logarithm of 10, is a power `y` of e.
+  The natural logarithm of 2 is kept in two parts, 0.6931471803691238 and
+  1.9082149292705877e-10: `k` is `y` over their sum and a half, brought down
+  to a whole number, and `r` is `y` less `k` times the first part, less `k`
+  times the second. e to the power `r` is its series up to the 20th power,
+  nested from the smallest term on, as
+  `1 + (r/1) (1 + (r/2) (1 + (r/3) (… (1 + r/20))))`, each quotient taken
+  first. That is doubled `k` times, then multiplied by ten to the whole
+  part set apart, or divided by ten to its magnitude where it lies under 0:
+  a power of ten up to the 22nd is a number of its own, and a gain takes
+  none past the 10th.
 - **A level is reached by one gain, and by nothing else.** The operation
   measures the sound, finds one gain, measures what the gain makes of the
   sound and keeps that. Nothing is limited, compressed or moved over time,
@@ -1239,6 +1252,90 @@ How a sound is changed:
   full scale, and nothing is scaled to keep it under: a result gives the RMS
   level of the whole sound before and after the change, and what was written
   is measured.
+
+- **A change of rate and a change of pitch go through one filter**, the
+  package's own, so the same sound gives the same samples under every
+  runtime and on every machine, and a result names it: `kaiser_sinc_64`. It
+  is bandlimited interpolation as Julius O. Smith's Digital Audio Resampling
+  Home Page gives it. The sound is taken as a sum of sincs, one at each
+  sample, and a new sample is that sum at its instant, with the sinc under a
+  window and read from a table.
+  - **The kernel.** With `u` the distance in samples from a sample of the
+    sound to the instant of a new one, the kernel is
+    `0.945 · sinc(0.945 u) · w(u / 64)` for a `u` under 64, and 0 from there
+    on, the three multiplied from the left. `sinc(v)` is
+    `sin(π v) / (π v)`, and 1 at 0. `w(a)` is the Kaiser window of a β of
+    10.5, `I₀(10.5 √(1 − a²)) / I₀(10.5)`, with `I₀` the modified Bessel
+    function of order 0 by its series: with `q` the square of `z/2`,
+    `1 + (q/1²) (1 + (q/2²) (1 + (q/3²) (… (1 + q/30²))))`, nested from the
+    smallest term on, each quotient taken first. The sine is the package's
+    own, of an angle brought into a quarter turn by steps that are exact:
+    `v` less twice the whole part of its half, then less 1 with the sign
+    turned where that leaves 1 or more, then taken from 1 where it is over a
+    half. The series of a fade takes π times what is left, with π the
+    number 3.141592653589793, which stands in `π v` too.
+  - **Going down, the kernel is stretched.** Where the new samples stand
+    farther apart than the old, by a step `s` over 1, the kernel is taken at
+    `u / s` and divided by `s`. It then cuts under half the new rate, and
+    reaches `64 s` samples to each side, brought up to a whole number. The
+    step is one 64-bit number, for a change of rate the quotient of the two
+    rates, and what is counted from a step is counted from that number. A
+    step is 256 at most, and a change that takes more is refused.
+  - **The table holds the kernel at whole phases**: at `P` places from one
+    sample to the next, 1,024 where the kernel is not stretched, and 1,024
+    over the step, brought up to a whole number, where it is. The
+    coefficient at phase `p` of a sample that stands `k` samples after the
+    whole place of a new one is the kernel at the magnitude of
+    `(k − p / P) / s`, over `s`, each quotient as written, with an `s` of 1
+    where the kernel is not stretched. A new sample that stands `f` of the
+    way from one sample to the next, a number from 0 up to 1, lies `f P`
+    phases along: the whole part of that product is the phase before it,
+    and what is left of it its part of the way to the next. It is taken at
+    both phases, each the sum of the sound's samples times their
+    coefficients, added from the oldest sample on, and is the first plus
+    its part of the way times their difference. What lies before the first
+    sample of the sound and after its last is 0, and every channel goes
+    through alike.
+  - **Where the new samples stand.** New sample `n`, counted from 0, stands
+    `n` steps from the first sample. A change of rate from `a` to `b`
+    samples a second has the step `a / b`, and each place is taken in whole
+    numbers: the whole part of `n a` over `b` is the sample it stands at or
+    past, and what `n a` leaves over that many times `b`, a whole number,
+    over `b` is how far past. The sound then holds the samples whose
+    instants lie before its end: `N b` over `a` of them for the `N` it held,
+    brought up to a whole number, and its pitch and its duration stay. A
+    change of pitch by `p` semitones has the step `2^(p/12)`, taken in two
+    parts. The octaves are the largest whole number not over `p / 12`, so a
+    `p` under 0 goes a whole octave further down, and `q`, what is left, is
+    `p` less 12 times the octaves: a number from 0 up to 12. The step is ten
+    to the power `(q / 12) · 0.3010299956639812`, where that number is the
+    base-10 logarithm of 2, by the exponential of a gain, then doubled for
+    each octave up or halved for each octave down, which is exact. The
+    place of sample `n` is the 64-bit product of `n` and the step: its whole
+    part, and what is left of it. The sound holds `N` over the step
+    samples, brought up to a whole number. Its rate stays, so its pitch
+    moves by `p` semitones and its duration is divided by the step. A rate
+    the sound already has, and a pitch moved by 0, change nothing: no sample
+    goes through the filter.
+  - **What was measured of it**, with tones of half of full scale through
+    fourteen changes: between 8,000, 32,000, 44,100, 48,000 and 96,000
+    samples a second, from 44,100 to 44,099, and pitches from 5 semitones
+    down to 7 up. A tone up to 0.9 of half the lower rate comes out within
+    0.01 dB of what went in, and one at 0.936 of it 3 dB down. Whatever else
+    comes out with a tone lies 105 dB or more under the tone that went in,
+    and a tone over half the lower rate comes out 103 dB or more under what
+    went in. Other changes come near those two figures and not always to
+    them: a pitch moved up by a tenth of a semitone or less, a step just
+    over 1, leaves 104.7 dB and 100.7 dB at the least found. The length, the
+    window and the cutoff are set for that: 64 samples and a β of 10.5 bring
+    what lies past half the lower rate 100 dB down across a tenth of it.
+    The straight line between two of 1,024 phases stays under that: with
+    4,096 phases in their place every figure here stays, and the samples of
+    the two lie 123 dB under the tone apart. A sound's first and last
+    samples stand against the silence outside it, as a sound that starts at
+    once does in the true peak, and no gain is taken to keep a result under
+    full scale: a sound at full scale can come out past it, and what was
+    written is measured.
 
 - **Joining puts one sound after another.** The sound a call appends follows
   the last sample of the one it has, after a gap of silence that is none
@@ -2281,10 +2378,15 @@ decodes.
   is asked for. A level goes through the sound twice to measure it, as it
   is and as its gain would leave it, and a third time where a peak takes a
   hundredth less: it took 26 to 57 seconds, and held 3.2 to 3.8 GiB, as a
-  gain does. The count stands: an edit at the bound takes a fifth of a
-  call's time at most, and what it holds is said here. A runtime that gives
-  no memory for a sound fails the call as `upstream_error`, naming the
-  samples it was asked for: the system refused what the tool asked of it.
+  gain does. A change of rate or of pitch makes a new sound too, each
+  sample of it as two sums over 128 samples of the sound or more: with the
+  most samples a tool writes on one side of it, it took 53 to 73 seconds,
+  and held 4.7 to 7.4 GiB. The count stands: a call with one operation at
+  the bound takes a quarter of its time at most, and what it holds is said
+  here. A call that lists several such operations can pass its time, and
+  then writes nothing. A runtime that gives no memory for a sound fails the
+  call as `upstream_error`, naming the samples it was asked for: the system
+  refused what the tool asked of it.
 - **A header is read whatever the file's length**: a video's and a sound's
   within the bounds of a program's run, and a picture's within the call's
   time, where a GIF and an animation are walked to their end. A read that
