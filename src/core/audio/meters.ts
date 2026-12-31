@@ -10,9 +10,12 @@ import { channelsOf, fullScaleOf, loudnessShaped, overallOf, secondsOf, silenceO
 import { measureTruePeak } from "./truepeak"
 import { sampleAt, windowOf, windowed } from "./window"
 
+/** What of a call's arguments the meters go by: its window and how it tells silence. */
+export type MeterArguments = Pick<AudioReadInput, "start" | "end" | "silence_under" | "min_silence">
+
 /** How the samples of a sound are measured, beside its geometry. */
 export type MetersHow = {
-  args: AudioReadInput
+  args: MeterArguments
   limit: number
   store?: SampleStore
   /** The weight of each channel for the loudness; none where the channels are not told apart. */

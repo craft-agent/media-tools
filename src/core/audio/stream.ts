@@ -69,7 +69,7 @@ export function pickStream(streams: readonly Stream[], asked: number | undefined
   const indexes = sounds.map((stream) => stream.index)
   const message =
     asked === undefined
-      ? `The file holds ${sounds.length} sound streams, at ${list(indexes)}, and the call names none: \`stream\` says which to measure.`
+      ? `The file holds ${sounds.length} sound streams, at ${list(indexes)}, and the call names none: \`stream\` says which.`
       : `Stream ${asked} of the file is no sound stream: ${sounds.length === 1 ? "its one sound stream is" : "its sound streams are"} at ${list(indexes)}.`
   throw new ToolError("invalid_argument", message, { details: { streams: indexes } })
 }

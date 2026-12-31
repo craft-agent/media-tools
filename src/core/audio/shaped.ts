@@ -47,15 +47,19 @@ export function truePeakOf({ peak }: Pick<TruePeak, "peak">): AudioTruePeak {
   return peakLevelOf(peak)
 }
 
+/** The RMS level of the mean of the squares of some samples, which are all 0 where `silent`. */
+export function rmsOfMean(meanSquare: number, silent: boolean): AudioRms {
+  if (meanSquare === 0) return { absent: { level: silent ? NO_RMS_LEVEL : NO_SQUARES } }
+  return { level: rounded(levelOfPower(meanSquare), LEVEL_DIGITS) }
+}
+
 /**
  * The RMS level of the sum of the squares of `count` samples whose largest magnitude is `peak`. The square of a
  * sample under some 1.5e-162, which only 64-bit floating point holds, is 0 as a number: such samples have a peak
  * and no mean square that a level could be taken of.
  */
 export function rmsOf(squares: number, count: number, peak: number): AudioRms {
-  const meanSquare = squares / count
-  if (meanSquare === 0) return { absent: { level: peak === 0 ? NO_RMS_LEVEL : NO_SQUARES } }
-  return { level: rounded(levelOfPower(meanSquare), LEVEL_DIGITS) }
+  return rmsOfMean(squares / count, peak === 0)
 }
 
 /** The seconds a count of samples lasts at a rate, to the microsecond. */

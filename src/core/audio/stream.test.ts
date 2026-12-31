@@ -92,7 +92,7 @@ describe("the sound stream a call asks for", () => {
   ])("is refused where several are there and none is named", (of, said, indexes) => {
     expect(refused(of, undefined)).toMatchObject({
       code: "invalid_argument",
-      message: `The file holds ${said}, and the call names none: \`stream\` says which to measure.`,
+      message: `The file holds ${said}, and the call names none: \`stream\` says which.`,
       details: { streams: indexes },
     })
   })
