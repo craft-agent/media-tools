@@ -1,6 +1,7 @@
 import { ToolError, isToolError } from "../../errors"
 import { faded } from "../edit/fade"
 import { gained } from "../edit/gain"
+import { leveled } from "../edit/level"
 import { matrixed } from "../edit/matrices"
 import { appended, padded, ranged, reversed } from "../edit/moves"
 import { framesOf, meanSquareOf, type Sound } from "../edit/sound"
@@ -26,6 +27,8 @@ export type ApplyHow = {
    * operations.
    */
   before?: (place: number) => void | Promise<void>
+  /** Waited for between the pieces of an operation that goes through the sound more than once. */
+  pause?: () => void | Promise<void>
 }
 
 /** What one operation gave: the sound, and what it did, without the length it left. */
@@ -44,7 +47,12 @@ function rmsOfSound(sound: Sound): AudioRms {
 }
 
 /** One operation applied to a sound, with the sound it joins where it is an `append`. */
-function ranOn(sound: Sound, operation: Operation, joined: Joined | undefined): Step {
+async function ranOn(
+  sound: Sound,
+  operation: Operation,
+  joined: Joined | undefined,
+  pause: ApplyHow["pause"],
+): Promise<Step> {
   switch (operation.op) {
     case "range": {
       const { unit, start, end } = operation
@@ -69,6 +77,23 @@ function ranOn(sound: Sound, operation: Operation, joined: Joined | undefined): 
     }
     case "gain":
       return { sound: gained(sound, operation.decibels), did: { ...operation } }
+    case "level": {
+      const { measure, target, max_true_peak: ceiling } = operation
+      const made = await leveled(sound, { measure, target, ceiling }, pause)
+      const { before, decibels, after, reached, limited, truePeak } = made
+      return {
+        sound: made.sound,
+        did: {
+          ...operation,
+          measure_before: before,
+          decibels,
+          measure_after: after,
+          reached,
+          ...(limited ? { limited_by: "max_true_peak" as const } : {}),
+          ...(truePeak === undefined ? {} : { true_peak_before: truePeak.before, true_peak_after: truePeak.after }),
+        },
+      }
+    }
     case "reverse":
       return { sound: reversed(sound), did: { ...operation } }
     case "channels": {
@@ -122,7 +147,7 @@ export async function applied(
     await how.before?.(place)
     const joined = operation.op === "append" ? await how.joined(place) : undefined
     try {
-      const step = ranOn(sound, operation, joined)
+      const step = await ranOn(sound, operation, joined, how.pause)
       // The sound that was replaced is held no longer.
       sound = step.sound
       const samples = framesOf(sound)

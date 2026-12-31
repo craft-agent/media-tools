@@ -1,9 +1,13 @@
 import { basename, resolve } from "node:path"
 import type { CallDescription, CallFact, CallValue, ToolContext } from "../../tool"
 import type { Translations } from "../../words"
+import type { LevelMeasure } from "../edit/level"
 import { encodingOf, type Encoding } from "./encoding"
 import { operationsOf, type Operation } from "./operations"
 import { DEFAULT_NAME, EXTENSIONS, type AudioCreateInput } from "./schemas"
+
+/** The unit the target of a level is in, by its measure. */
+const LEVEL_UNITS: Readonly<Record<LevelMeasure, string>> = { peak: "dBFS", true_peak: "dBTP", loudness: "LUFS" }
 
 /** The values of an operation as a person reads them, in the order of its keys, without its file. */
 function valuesOf(operation: Operation): string[] {
@@ -21,6 +25,11 @@ function valuesOf(operation: Operation): string[] {
       return [operation.direction, `${operation.length} ${operation.unit}`, operation.curve]
     case "gain":
       return [`${operation.decibels} dB`]
+    case "level": {
+      const { measure, target, max_true_peak } = operation
+      const reached = `${measure} to ${target} ${LEVEL_UNITS[measure]}`
+      return max_true_peak === undefined ? [reached] : [reached, `true peak at most ${max_true_peak} dBTP`]
+    }
     case "reverse":
       return []
     case "channels":

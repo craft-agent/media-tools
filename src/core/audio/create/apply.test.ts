@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { ToolError } from "../../errors"
-import { soundOf } from "../edit/edit.testing"
+import { failureOf, soundOf } from "../edit/edit.testing"
 import { faded } from "../edit/fade"
 import { gained } from "../edit/gain"
 import { matrixed } from "../edit/matrices"
@@ -34,16 +34,6 @@ const JOINING: ApplyHow = { joined: () => ({ sound: soundOf(1, ramp(48)), source
 
 /** A call's operations applied to a sound. */
 const run = (sound: Sound, given: Given, how: ApplyHow = NONE) => applied(sound, operationsOf(given), how)
-
-/** What a call that must fail fails with. */
-async function failureOf(running: Promise<unknown>): Promise<unknown> {
-  try {
-    await running
-  } catch (error) {
-    return error
-  }
-  throw new Error("Nothing was thrown.")
-}
 
 describe("what an operation did", () => {
   test.each<[given: Given[number], ran: object]>([
